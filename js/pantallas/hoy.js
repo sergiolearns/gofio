@@ -1,7 +1,7 @@
 // «Hoy»: la casa, antes de moler (lienzo: Hoy.dc.html; G76, G87-G89). Qué toca y por qué (R15), «Otro día»,
 // vuelta tras días sin ir (R14) y modo «día malo» (R21). Arriba, la muela gigante: un círculo de verdad que gira.
 import * as G from '../cerebro/index.js';
-import { estado, ajuste, hoy, planDeHoy, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen,
+import { estado, ajuste, hoy, planDeHoy, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
   siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion } from '../logica.js';
 import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar } from '../ui.js';
 import { aMoler } from '../amoler.js';
@@ -10,9 +10,26 @@ import { reordenable } from '../reordenar.js';
 import * as C from '../comida/cocina.js';
 import { toque } from '../sonidos.js';
 import * as S from '../sonidos.js';
+import { descansoEnCurso, molienda } from '../avisos.js';
 
 let diaMaloActivo = false;
 let eleccion = null; // {fecha, diaId|'combinada'} si el usuario eligió «Otro día»
+// G136 · Lo que eliges en «Otro día» (y el día malo) se guarda: si iOS recarga la app antes de empezar, sigue ahí.
+// Se lee al abrir la app y al cambiar de día. Con una molienda ya hecha hoy no se guarda («Otra molienda» es de un rato:
+// si recargas, vuelve «Hecho gofio»).
+let fechaLeida = null;
+function leerEleccion(fecha) {
+  if (fechaLeida === fecha) return;
+  fechaLeida = fecha;
+  const e = ajuste('eleccionHoy');
+  const vale = e?.fecha === fecha && (!e.diaId || e.diaId === 'combinada' || ajuste('plantilla').dias.some((d) => d.id === e.diaId));
+  eleccion = vale && e.diaId ? { fecha, diaId: e.diaId } : null;
+  diaMaloActivo = vale && !!e.malo;
+}
+const guardarEleccion = () => ponerAjuste('eleccionHoy', (eleccion || diaMaloActivo) && !sesionesHechas().some((x) => x.fecha === hoy())
+  ? { fecha: hoy(), diaId: eleccion?.diaId ?? null, malo: diaMaloActivo } : null);
+const nEj = (n) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
+const nSer = (n) => `${n} ${n === 1 ? 'serie' : 'series'}`;
 
 // La muela del lienzo, medida en una pantalla de 430 × 932 con la barra de iOS incluida (G88):
 // círculo de 1600 px con el centro en (−80, −250), hoyuelo de 18 px a 765 px del centro y a 37 px del borde derecho.
@@ -21,7 +38,11 @@ const barra = () => window.gofioPantalla?.barra ?? (parseFloat(getComputedStyle(
 
 export function hoyPantalla(params = {}, nav) {
   const fecha = hoy();
-  if (eleccion?.fecha !== fecha) eleccion = null;
+  leerEleccion(fecha);
+  // G136 · Una molienda de otro día que se quedó abierta: se cierra sola con lo hecho, y se dice.
+  const olvidada = cerrarOlvidada();
+  if (olvidada) { molienda(null); descansoEnCurso(null); }
+  let olvidadaDicha = false;
   let enCurso = sesionEnCurso();
   // Una molienda empezada sin ninguna serie guardada no cuenta: se deshace al volver a casa (no se pierde nada).
   const mantener = params.mantener; delete params.mantener;   // la que acaba de abrir el primer arranque
@@ -106,7 +127,7 @@ export function hoyPantalla(params = {}, nav) {
       <div class="relleno"></div>
       <div class="hoy-pie-hecho"><button class="enlace" type="button" data-resumen>Ver la molienda</button><button class="enlace tenue" type="button" data-otro>Otra molienda</button></div>`;
   } else {
-    cabezaTexto = `<p class="hoy-por-que">${porque}</p><p class="hoy-meta">${enCurso ? `${ejercicios.length} ejercicios · quedan ${totalSeries - hechasTotal} series · ~${minutos} min` : `${ejercicios.length} ejercicios · ${totalSeries} series · ~${minutos} min`}</p>`;
+    cabezaTexto = `<p class="hoy-por-que">${porque}</p><p class="hoy-meta">${enCurso ? `${nEj(ejercicios.length)} · ${totalSeries - hechasTotal === 1 ? 'queda 1 serie' : `quedan ${totalSeries - hechasTotal} series`} · ~${minutos} min` : `${nEj(ejercicios.length)} · ${nSer(totalSeries)} · ~${minutos} min`}</p>`;
     cuerpo = `<div class="fila-titulo"><h2>${esc(etiqueta)}</h2>${enCurso ? '' : '<button class="enlace" data-otro type="button">Otro día</button>'}</div>
       <ul class="lista-hoy">${filas}</ul>
       <div class="relleno"></div>
@@ -172,8 +193,9 @@ export function hoyPantalla(params = {}, nav) {
     vibrar();
     let s = enCurso;
     const enOrden = ulHoy ? [...ulHoy.querySelectorAll('li[data-i]')].map((li) => ejercicios[Number(li.dataset.i)]) : ejercicios;
+    if (!s && !enOrden.length) { delete boton.dataset.va; return; }   // sin ejercicios no hay molienda (G136)
     if (!s) s = await empezarSesion({ diaId: sesion.diaId, nombre: sesion.nombre + (diaMaloActivo ? ' (día malo)' : ''), ejercicios: enOrden, modo: diaMaloActivo ? 'dia-malo' : sesion.tipo === 'combinada' ? 'combinada' : 'normal' });
-    diaMaloActivo = false; eleccion = null;
+    diaMaloActivo = false; eleccion = null; guardarEleccion();
     const i = Math.max(0, siguienteHueco(s, s.actual ?? 0));
     const total = s.plan.reduce((a, x) => a + x.series, 0);
     const hechas = seriesDe(s.id).length;
@@ -190,6 +212,13 @@ export function hoyPantalla(params = {}, nav) {
   return {
     nodo, pestana: 'hoy', cinta: false,
     alEntrar({ refresco } = {}) {
+      // G136 · La molienda que se quedó abierta otro día: se dice una vez, cuando ya se ve Hoy.
+      if (olvidada && !olvidadaDicha) {
+        olvidadaDicha = true;
+        const dias = G.diasEntre(olvidada.fecha, fecha);
+        const cuando = dias === 1 ? 'de ayer' : `del ${G.NOMBRE_DIA[G.diaSemana(olvidada.fecha)]}`;
+        cuandoRevelada(() => setTimeout(() => avisar(`La molienda ${cuando} quedó abierta: cerrada con lo hecho.`, { texto: 'Ver', hacer: () => nav.ir('hecho', { sesionId: olvidada.id, soloVer: true }) }), 1400));
+      }
       requestAnimationFrame(() => {
         // En un iPhone bajo, con la molienda hecha, el título va en una línea para que la cuenta y su sello se vean enteros.
         ajustarTitulo(nodo.querySelector('.hoy-titulo'), bajo ? { max: 64, min: 36, lineas: 1, alto: 0.9 } : { max: 92, min: 56, lineas: 2, alto: 0.86 });
@@ -495,15 +524,15 @@ function otroDia(plan, nav) {
     // G133 · Si más de la mitad de sus series son de músculos que aún se recuperan, se dice (y lo eliges tú).
     const cansadas = plan.recuperacion ? d.ejercicios.filter((e) => G.principalesCansados(e.ej, plan.recuperacion).length).reduce((s, e) => s + e.series, 0) : 0;
     const marca = d.id === plan.diaId ? 'Toca hoy' : cansadas > series / 2 ? 'Aún se recupera' : hechos.has(d.id) ? `Hecho el ${G.NOMBRE_DIA[G.diaSemana(hechos.get(d.id))]}` : '';
-    return `<li><button type="button" data-dia="${d.id}"><span class="que"><b>${esc(d.nombre)}</b><span>${d.ejercicios.length} ejercicios · ${series} series</span></span><span class="marca">${esc(marca)}</span></button></li>`;
+    return `<li><button type="button" data-dia="${d.id}"><span class="que"><b>${esc(d.nombre)}</b><span>${nEj(d.ejercicios.length)} · ${nSer(series)}</span></span><span class="marca">${esc(marca)}</span></button></li>`;
   });
   if (plan.tipo === 'combinada') opciones.unshift(`<li><button type="button" data-dia="combinada"><span class="que"><b>Combinada</b><span>${plan.razon === 'recuperacion' ? 'Lo que falta, con lo que está fresco' : 'Lo que más falta, en una'}</span></span><span class="marca">Toca hoy</span></button></li>`);
   const malo = `<li><button type="button" data-malo><span class="icono-fila">${icono('malo')}</span><span class="que"><b>${diaMaloActivo ? 'Volver a lo normal' : 'Día malo'}</b><span>${diaMaloActivo ? 'La molienda entera' : 'Un fisco de lo importante. Cuenta igual.'}</span></span></button></li>`;
   const { nodo, cerrar } = hoja(`<h2>Otro día</h2><p class="sub">Elige tú.</p><ul class="opciones">${malo}${opciones.join('')}</ul>`);
   escalonar(nodo.querySelectorAll('.opciones li'), { desde: 120, retraso: 35 });
-  nodo.querySelector('[data-malo]').addEventListener('click', () => { diaMaloActivo = !diaMaloActivo; cerrar(); vibrar(); nav.refrescar(); });
+  nodo.querySelector('[data-malo]').addEventListener('click', () => { diaMaloActivo = !diaMaloActivo; guardarEleccion(); cerrar(); vibrar(); nav.refrescar(); });
   nodo.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => {
-    eleccion = { fecha: hoy(), diaId: b.dataset.dia }; diaMaloActivo = false;
+    eleccion = { fecha: hoy(), diaId: b.dataset.dia }; diaMaloActivo = false; guardarEleccion();
     cerrar(); vibrar(); nav.refrescar();
   }));
 }

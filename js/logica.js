@@ -59,7 +59,10 @@ export function ultimaVez(ejId, antesDe = Infinity, { sinDiaMalo = false } = {})
   if (!s.length) return null;
   const sesionId = s[s.length - 1].sesionId;
   const series = s.filter((x) => x.sesionId === sesionId).sort((a, b) => a.ts - b.ts);
-  return { sesionId, fecha: series[0].fecha, peso: series[series.length - 1].peso, series };
+  // G136 · Las series que tocaban esa vez (sin la ñapa, con las que dejaste sin hacer): R12 solo sube si las hiciste todas.
+  const hueco = estado.sesiones.find((x) => x.id === sesionId)?.plan?.[series[0].slot];
+  const previstas = hueco ? hueco.series + (hueco.quitadas ?? 0) - (hueco.extra ?? 0) : null;
+  return { sesionId, fecha: series[0].fecha, peso: series[series.length - 1].peso, series, previstas };
 }
 
 /** R14 · La vuelta según las fechas de sesiones terminadas. */
@@ -75,7 +78,7 @@ export function prescripcion(slot, vuelta = vueltaHoy()) {
   const uv = ultimaVez(slot.ej, Infinity, { sinDiaMalo: true });
   let p;
   if (uv) {
-    const r = G.proximaVez({ peso: uv.peso, series: uv.series, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon });
+    const r = G.proximaVez({ peso: uv.peso, series: uv.series, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, previstas: uv.previstas });
     p = { peso: r.peso, accion: r.accion, rir: r.rir, reps: Array.from({ length: slot.series }, (_, i) => r.reps[i] ?? r.reps[r.reps.length - 1] ?? slot.repMin), otraVez: uv };
   } else {
     const inicial = ajuste('cargasIniciales')[slot.ej];
@@ -121,13 +124,19 @@ const VA_CORTO = { pecho: 'el pecho va corto', dorsal: 'la espalda va corta', 'h
   'hombro-posterior': 'el hombro de atrás va corto', biceps: 'el bíceps va corto', triceps: 'el tríceps va corto', cuadriceps: 'la pierna va corta',
   isquios: 'la pierna va corta', gluteo: 'el glúteo va corto', gemelos: 'los gemelos van cortos', abdomen: 'el abdomen va corto' };
 
-/** G133 · Qué se está recuperando, dicho corto. */
+/** G133 · Qué se está recuperando, dicho corto: lo que ha sacado ejercicios de hoy (G136: «la pierna» solo si es la pierna). */
 export function frasePierna(plan) {
-  return (plan.recuperando ?? []).some((m) => ['cuadriceps', 'isquios', 'gluteo'].includes(m)) ? 'la pierna' : 'lo de ayer';
+  const PIERNA = ['cuadriceps', 'isquios', 'gluteo'];
+  const rec = plan.recuperando ?? [];
+  const culpables = [...new Set((plan.fuera ?? []).flatMap((id) => Object.entries(G.ejercicio(id).musculos).filter(([m, f]) => f >= 1 && rec.includes(m)).map(([m]) => m)))];
+  const ms = culpables.length ? culpables : rec;
+  if (ms.length && ms.every((m) => PIERNA.includes(m))) return 'la pierna';
+  return ms.some((m) => PIERNA.includes(m)) ? 'lo de estos días' : 'lo de ayer';
 }
 /** R15.8 · El porqué en una frase corta. */
 export function porQue(plan) {
   const { musculo } = plan.motivo ?? {};
+  if (plan.razon === 'todo-cansado') return 'Todo se recupera aún: hoy tocaría descansar.';
   if (!musculo) return 'Semana hecha. Lo de hoy, de regalo.';
   if (plan.razon === 'recuperacion') return `Combinada con lo fresco: ${frasePierna(plan)} aún se recupera.`;
   if (plan.tipo === 'dia' && plan.fuera?.length) {
@@ -232,6 +241,26 @@ export async function terminarSesion(sesion) {
   sesion.estado = 'hecha'; sesion.fin = Date.now();
   await D.guardar('sesiones', sesion);
   return sesion;
+}
+
+/** G136 · Horas que una molienda de otro día tiene que llevar quieta para darla por olvidada (⚪ diseño de Gofio). */
+export const HORAS_OLVIDO = 4;
+/**
+ * G136 · Una molienda que se quedó abierta de otro día (te fuiste sin «Terminar») se cierra sola con lo hecho y con la
+ * hora de su última serie; sin series, se deshace. Si la empezaste ayer y sigues en ella pasada la medianoche no se
+ * toca: solo cuando lleva más de 4 horas quieta. Devuelve la sesión cerrada (o null si no había nada que cerrar).
+ */
+export function cerrarOlvidada(ahora = Date.now()) {
+  const s = sesionEnCurso();
+  if (!s || s.fecha >= hoy()) return null;
+  const ss = seriesDe(s.id);
+  const ultima = Math.max(s.inicio ?? 0, s.moliendo?.desde ?? 0, ...ss.map((x) => x.ts), ...(s.calentamientos ?? []).map((c) => c.ts ?? 0));
+  if (ahora - ultima < HORAS_OLVIDO * 3600000) return null;
+  delete s.moliendo; delete s.prep; delete s.descanso;
+  if (!ss.length) { estado.sesiones = estado.sesiones.filter((x) => x.id !== s.id); D.borrar('sesiones', s.id); return null; }
+  s.estado = 'hecha'; s.fin = Math.max(...ss.map((x) => x.ts)); s.cerradaSola = true;
+  D.guardar('sesiones', s);
+  return s;
 }
 
 /** G124 · «Me faltó algo: seguir moliendo»: la molienda terminada hoy vuelve a estar en curso, tal como la dejaste. */

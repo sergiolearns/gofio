@@ -83,9 +83,12 @@ export function planificar({ plantilla, series = [], sesiones = [], hoy, ahora, 
     const total = dia.ejercicios.reduce((n, e) => n + e.series, 0);
     if (fuera.length && quedanSeries < total / 2) {
       const fresca = sesionCombinada({ pendientes: plantilla.dias, deuda, relativa, frescura, minutos: mins, quedoSinHacer, catalogo });
-      if (fresca.reduce((n, e) => n + e.series, 0) >= quedanSeries) {
+      if (fresca.length && fresca.reduce((n, e) => n + e.series, 0) >= quedanSeries) {
         return { ...base, tipo: 'combinada', diaId: null, razon: 'recuperacion', ejercicios: fresca, fuera: fuera.map((e) => e.ej), motivo: motivo(volumen(fresca, catalogo), deuda, relativa, frescura) };
       }
+      // G136 · No queda nada fresco (ni del día ni para una combinada): nunca una sesión vacía. Se enseña el día
+      // entero y se dice que hoy tocaría descansar; decides tú.
+      if (quedanSeries === 0) return { ...base, tipo: 'dia', diaId, razon: 'todo-cansado', fuera: [], cansado: fuera.map((e) => e.ej), motivo: motivo(aporteDia[diaId], deuda, relativa, frescura) };
     }
     return { ...base, tipo: 'dia', diaId, razon, fuera: fuera.map((e) => e.ej), motivo: motivo(aporteDia[diaId], deuda, relativa, frescura) };
   };
@@ -105,7 +108,7 @@ export function planificar({ plantilla, series = [], sesiones = [], hoy, ahora, 
     const cubre = grandes.reduce((s, m) => s + Math.min(aporteDia[mejor][m], deuda[m]), 0);
     if (grandes.length >= 3 && cubre < 0.5 * total) {
       const combinada = sesionCombinada({ pendientes, deuda, relativa, frescura, minutos: mins, quedoSinHacer, catalogo });
-      return { ...base, tipo: 'combinada', diaId: null, razon: 'combinada', ejercicios: combinada, grandes,
+      if (combinada.length) return { ...base, tipo: 'combinada', diaId: null, razon: 'combinada', ejercicios: combinada, grandes,
         motivo: motivo(volumen(combinada, catalogo), deuda, relativa, frescura) };
     }
   }

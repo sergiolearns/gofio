@@ -1,0 +1,96 @@
+// Situaciones fuera del plan (auditoría del 28 nov 2026, 12-gofio/investigacion/auditoria-fuera-del-plan.md).
+// Cada prueba es una situación real en la que no sigues lo que Gofio propone. Las marcadas con `todo` fallan HOY:
+// son huecos conocidos, con el arreglo propuesto pendiente de que Sergio lo decida (los números de cada una son la
+// propuesta, no una regla del libro todavía). Al arreglar un hueco, se quita su `todo` y la prueba se queda para siempre:
+// así un arreglo no puede romper otro caso sin que se vea.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as G from '../js/cerebro/index.js';
+
+const P = G.PLANTILLA_SERGIO;
+const PENDIENTE = { todo: 'hueco de la auditoría: pendiente de decidir' };
+const DISCOS = { base: 0, paso: 5 };
+const ms = (fecha, hora) => Date.parse(`${fecha}T${hora}:00`);
+/** Un día entero de la plantilla hecho en una fecha y hora, con la reserva dada. */
+function hacer(h, fecha, hora, diaId, rir = 2) {
+  let k = 0;
+  h.sesiones.push({ fecha, diaId });
+  for (const e of G.diaDe(P, diaId).ejercicios) for (let i = 0; i < e.series; i++) h.series.push({ ejercicioId: e.ej, fecha, ts: ms(fecha, hora) + (k++) * 180000, peso: 50, reps: e.repMin, rir });
+  return h;
+}
+const plan = (h, fecha, hora, extra = {}) => G.planificar({ plantilla: P, series: h.series, sesiones: h.sesiones, hoy: fecha, ahora: ms(fecha, hora), minutos: 75, ...extra });
+
+// ── Ya resueltas (0.3.1): se quedan como red ──────────────────────────────────
+test('Fuera del plan · hack al fallo: no es lo mismo quedarse en 7 que en 4', () => {
+  const s = (reps) => G.siguienteSerie({ hecha: { peso: 100, reps, rir: 0 }, repsObjetivo: 8, repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS }).peso;
+  assert.ok(s(4) < s(7) && s(7) < 100);
+});
+test('Fuera del plan · bajaste el peso serie a serie: la próxima vez no empieza con el que no aguantaste', () => {
+  const r = G.proximaVez({ peso: 100, series: [{ peso: 120, reps: 6, rir: 0 }, { peso: 110, reps: 6, rir: 0 }, { peso: 100, reps: 7, rir: 0 }], repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS });
+  assert.ok(r.peso < 120 && r.peso >= 100);
+});
+test('Fuera del plan · pierna ayer: hoy no hay sentadilla hack ni peso muerto rumano', () => {
+  const h = hacer({ sesiones: [], series: [] }, '2026-11-27', '18:00', 'd2', 0);
+  const p = plan(h, '2026-11-28', '15:30', { diasPorSemana: 5 });
+  const ejs = p.tipo === 'combinada' ? p.ejercicios.map((e) => e.ej) : G.diaDe(P, p.diaId).ejercicios.map((e) => e.ej).filter((id) => !(p.fuera ?? []).includes(id));
+  assert.ok(!ejs.includes('sentadilla-hack') && !ejs.includes('peso-muerto-rumano'));
+});
+
+// ── Huecos conocidos (fallan hoy) ─────────────────────────────────────────────
+test('Hueco · con lastre: dominadas con +10 kg, 4 al fallo buscando 6-8 → la siguiente baja', PENDIENTE, () => {
+  // Hoy la cuenta se hace solo con el lastre (10 kg) y no con lastre + tu peso: 4 o 7 repes dan casi lo mismo.
+  const r = G.siguienteSerie({ hecha: { peso: 10, reps: 4, rir: 0 }, repsObjetivo: 6, repMin: 6, repMax: 8, tipo: 'multi', escalon: 2.5, pesoCorporal: 75 });
+  assert.equal(r.senal, 'baja');
+});
+test('Fuera del plan · subiendo el peso serie a serie (80×10, 90×9, 100×8): la próxima vez empieza por la mejor serie', () => {
+  const r = G.proximaVez({ peso: 100, series: [{ peso: 80, reps: 10, rir: 3 }, { peso: 90, reps: 9, rir: 2 }, { peso: 100, reps: 8, rir: 1 }], repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS });
+  assert.ok(r.peso >= 95, `empieza en ${r.peso}`);
+});
+test('Fuera del plan · hiciste 1 serie de 4 y lo dejaste: una sola serie arriba del rango no sube el peso', () => {
+  const r = G.proximaVez({ peso: 100, series: [{ peso: 100, reps: 10, rir: 2 }], previstas: 4, repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS });
+  assert.notEqual(r.accion, 'subir');
+});
+test('Hueco · empezaste muy ligero (60 kg y salen 15 con 3 en reserva, rango 8-10): sube más de un escalón', PENDIENTE, () => {
+  const r = G.siguienteSerie({ hecha: { peso: 60, reps: 15, rir: 3 }, repsObjetivo: 8, repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS });
+  assert.ok(r.peso >= 70, `propone ${r.peso}`);
+});
+test('Hueco · el plan de hoy no cambia según la hora: torso ayer a las 20:00, hoy a las 19:00 y a las 21:00', PENDIENTE, () => {
+  const h = hacer({ sesiones: [], series: [] }, '2026-11-23', '20:00', 'd1', 2);
+  assert.deepEqual(plan(h, '2026-11-24', '19:00', { diasPorSemana: 5 }).recuperando, plan(h, '2026-11-24', '21:00', { diasPorSemana: 5 }).recuperando);
+});
+test('Hueco · pierna el lunes por la tarde al fallo: el jueves por la mañana (3 noches) ya está fresca', PENDIENTE, () => {
+  const h = hacer({ sesiones: [], series: [] }, '2026-11-23', '20:00', 'd2', 0);
+  assert.ok(!plan(h, '2026-11-26', '09:00', { diasPorSemana: 3 }).recuperando.includes('cuadriceps'));
+});
+test('Hueco · dos series muy fáciles (4 o más en reserva) no cuentan como trabajo fuerte', PENDIENTE, () => {
+  const t = ms('2026-11-23', '18:00');
+  const rec = G.recuperacion([{ ejercicioId: 'sentadilla-hack', ts: t, rir: 4 }, { ejercicioId: 'sentadilla-hack', ts: t + 1, rir: 4 }], t + 30 * 3600000);
+  assert.equal(rec.cuadriceps.recuperando, false);
+});
+test('Hueco · casi todo recuperándose: Gofio dice «hoy, descanso» en vez de una molienda mínima', PENDIENTE, () => {
+  const h = { sesiones: [], series: [] };
+  hacer(h, '2026-11-23', '18:00', 'd1', 0); hacer(h, '2026-11-24', '18:00', 'd2', 0); hacer(h, '2026-11-25', '18:00', 'd3', 0); hacer(h, '2026-11-26', '18:00', 'd4', 0);
+  const p = plan(h, '2026-11-27', '17:00');
+  const series = (p.ejercicios ?? []).reduce((n, e) => n + e.series, 0);
+  assert.ok(p.tipo === 'descanso' || series >= 12, `${p.tipo} con ${series} series`);
+});
+test('Fuera del plan · todo recuperándose: nunca una sesión vacía', () => {
+  const h = { sesiones: [], series: [] };
+  hacer(h, '2026-11-23', '10:00', 'd1', 0); hacer(h, '2026-11-23', '18:00', 'd2', 0); hacer(h, '2026-11-24', '10:00', 'd3', 0); hacer(h, '2026-11-24', '17:00', 'd4', 0); hacer(h, '2026-11-24', '20:00', 'd5', 0);
+  const p = plan(h, '2026-11-25', '10:00', { diasPorSemana: 5 });
+  assert.ok(p.tipo !== 'combinada' || p.ejercicios.length > 0);
+  const quedan = p.tipo === 'combinada' ? p.ejercicios : G.diaDe(P, p.diaId).ejercicios.filter((e) => !(p.fuera ?? []).includes(e.ej));
+  assert.ok(quedan.length > 0, 'ningún ejercicio');
+  assert.equal(p.razon, 'todo-cansado');
+});
+test('Fuera del plan · una ñapa sin hacer no impide subir, y dejar una serie sin hacer sí', () => {
+  const tres = [{ peso: 100, reps: 10, rir: 2 }, { peso: 100, reps: 10, rir: 2 }, { peso: 100, reps: 10, rir: 1 }];
+  const base = { peso: 100, series: tres, repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS };
+  assert.equal(G.proximaVez({ ...base, previstas: 3 }).accion, 'subir');
+  assert.equal(G.proximaVez({ ...base }).accion, 'subir');            // sin saber cuántas tocaban, como antes
+  assert.equal(G.proximaVez({ ...base, previstas: 4 }).accion, 'mantener');
+});
+test('Fuera del plan · una bajada de peso al final (100×9, 100×8, 60×12): la próxima vez sigue en 100', () => {
+  const r = G.proximaVez({ peso: 60, series: [{ peso: 100, reps: 9, rir: 1 }, { peso: 100, reps: 8, rir: 1 }, { peso: 60, reps: 12, rir: 0 }], repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS });
+  assert.equal(r.peso, 100);
+});

@@ -110,24 +110,26 @@ export function pesoDeSubida(peso, { repMin, repMax, tipo, escalon }) {
  * @returns {{accion:'subir'|'mantener'|'bajar', peso:number, reps:number[], rir:{min,max}}}
  *   reps = repeticiones objetivo para cada serie de la próxima vez.
  */
-export function proximaVez({ peso, series, repMin, repMax, tipo, escalon }) {
+export function proximaVez({ peso, series, repMin, repMax, tipo, escalon, previstas = null }) {
   const rir = rirObjetivo(tipo);
   if (!series?.length) return { accion: 'mantener', peso, reps: [], rir };
-  // G134 · Si cambiaste el peso entre series (empezaste fuerte y fuiste bajando), la próxima vez se empieza con el peso
-  // que tu primera serie dice que puedes mover haciendo repMin con la reserva objetivo: ni el de la primera (que no
-  // aguantaste) ni el de la última (que llevaba toda la fatiga).
+  // G134 (afinado en G136) · Si cambiaste el peso entre series, la próxima vez se empieza con el peso que tu mejor
+  // serie del día (la de más fuerza estimada, R11) dice que puedes mover haciendo repMin con la reserva objetivo.
+  // Si fuiste bajando, la mejor es la primera (ni su peso, que no aguantaste, ni el de la última, que llevaba toda la
+  // fatiga); si fuiste subiendo, es la última. Antes se miraba solo la primera, y al subir serie a serie salía bajo.
   const pesos = series.map((s) => s.peso).filter((p) => p > 0);
   if (pesos.length === series.length && Math.max(...pesos) - Math.min(...pesos) > 1e-9) {
-    const p0 = series[0];
-    const fuerza = p0.peso * (1 + (p0.reps + Math.max(0, p0.rir ?? rir.max)) / 30);
-    const ideal = fuerza / (1 + (repMin + rir.max) / 30);
+    const fz = (s) => s.peso * (1 + (s.reps + Math.max(0, s.rir ?? rir.max)) / 30);
+    const mejor = series.reduce((m, s) => (fz(s) > fz(m) + 1e-9 ? s : m), series[0]);
+    const ideal = fz(mejor) / (1 + (repMin + rir.max) / 30);
     let nuevo = redondearAEscalon(ideal, escalon, 'abajo');
     if (!(nuevo > 0)) nuevo = Math.min(...pesos);
-    const accion = nuevo > p0.peso + 1e-9 ? 'subir' : nuevo < p0.peso - 1e-9 ? 'ajustar' : 'mantener';
-    return { accion, peso: nuevo, reps: series.map(() => repMin), rir, mixto: true, empezo: p0.peso };
+    const accion = nuevo > mejor.peso + 1e-9 ? 'subir' : nuevo < mejor.peso - 1e-9 ? 'ajustar' : 'mantener';
+    return { accion, peso: nuevo, reps: series.map(() => repMin), rir, mixto: true, empezo: series[0].peso };
   }
   // 1) Todas las series en el tope del rango, con el RIR objetivo o con más margen → siguiente escalón y parte baja del rango.
-  const todasArriba = series.every((s) => s.reps >= repMax && s.rir >= rir.min);
+  //    «Todas» son las que tocaban (G136): si hiciste 1 de 4 y lo dejaste, esa sola no sube el peso.
+  const todasArriba = series.every((s) => s.reps >= repMax && s.rir >= rir.min) && !(previstas > series.length);
   if (todasArriba) {
     const nuevo = pesoDeSubida(peso, { repMin, repMax, tipo, escalon });
     if (nuevo > peso) return { accion: 'subir', peso: nuevo, reps: series.map(() => repMin), rir };

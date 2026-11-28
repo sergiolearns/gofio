@@ -196,7 +196,7 @@ export function seriePantalla(params, nav) {
       </div>
       <div class="contador">
         <button class="redondo" type="button" data-reps="-1" data-son="-1" aria-label="Una rep menos">${icono('menos')}</button>
-        <div class="valor"><span class="cifra reps num" data-v-reps>${reps}</span><span class="unidad">reps</span></div>
+        <div class="valor"><button type="button" data-escribir-reps data-son="0" aria-label="Escribir las reps"><span class="cifra reps num" data-v-reps>${reps}</span></button><span class="unidad">reps</span></div>
         <button class="redondo" type="button" data-reps="1" data-son="1" aria-label="Una rep más">${icono('mas')}</button>
       </div>
       <p class="como-pista" data-como-pista></p>
@@ -295,10 +295,13 @@ export function seriePantalla(params, nav) {
   }
   nodo.querySelector('[data-escribir-peso]').onclick = escribirPeso;
   nodo.querySelector('[data-escribir-peso-a]')?.addEventListener('click', escribirPeso);
-  nodo.querySelector('[data-escribir-reps-a]')?.addEventListener('click', async () => {
+  // G106 en «Ahora» y, desde G136, también en «¿Cómo fue?»: el número de las reps se toca para escribirlo.
+  async function escribirReps() {
     const v = await pedirNumero({ titulo: 'Reps', valor: reps, unidad: 'reps', decimal: false });
     if (v != null) { reps = Math.max(0, Math.min(60, Math.round(v))); pintarReps(); }
-  });
+  }
+  nodo.querySelector('[data-escribir-reps-a]')?.addEventListener('click', escribirReps);
+  nodo.querySelector('[data-escribir-reps]')?.addEventListener('click', escribirReps);
   nodo.querySelectorAll('[data-reps]').forEach((b) => repetir(b, (v) => pasoReps(Number(b.dataset.reps), v)));
   // R27 · La píldora de la reserva: deja lo de Gofio o al fallo, solo esta serie.
   const pildora = nodo.querySelector('[data-deja]');
@@ -703,7 +706,7 @@ function porqueSenal(prep, ultima) {
   const t = {
     sube: `<b>Sube (R29):</b> ${de} Te sobró margen y ya estás arriba del rango: un escalón más, sin pasar de un 10 % sobre tu mejor fuerza reciente (ley 7).`,
     mas: `<b>Una más (R29):</b> ${de} Te sobró margen, pero aún no estás arriba del rango: mismo peso y una rep más.`,
-    baja: `<b>Baja (R29):</b> ${de} Costó más de lo que tocaba: un escalón menos para que la serie salga con buena técnica.`,
+    baja: `<b>Baja (R29):</b> ${de} Costó más de lo que tocaba: el peso baja hasta el que hoy te deja llegar a las repes. Cuanto más corto te quedaste, más baja.`,
     igual: `<b>Igual (R29):</b> ${de} Fue justo lo que tocaba: repite.`,
   };
   return [t[prep?.senal ?? 'igual'], 'Lo que dejes aquí es lo que sale al empezar. Solo esta serie.'];
@@ -782,7 +785,7 @@ export function descansoPantalla(params, nav) {
     const antes = mejorAntes(desde.ej, s.id);
     const pct = antes > 0 ? Math.round((G.e1rm(mejor.peso, mejor.reps, mejor.rir) / antes - 1) * 100) : null;
     const pesoTrabajo = hechasDesde.at(-1).peso;
-    const px = G.proximaVez({ peso: pesoTrabajo, series: hechasDesde.map((x) => ({ peso: x.peso, reps: x.reps, rir: x.rir })), repMin: desde.repMin, repMax: desde.repMax, tipo: ejDesde.tipo, escalon: escalonDe(desde.ej) });
+    const px = G.proximaVez({ peso: pesoTrabajo, series: hechasDesde.map((x) => ({ peso: x.peso, reps: x.reps, rir: x.rir })), repMin: desde.repMin, repMax: desde.repMax, tipo: ejDesde.tipo, escalon: escalonDe(desde.ej), previstas: desde.series + (desde.quitadas ?? 0) - (desde.extra ?? 0) });
     // G134 · Si fuiste cambiando el peso, la próxima empieza por lo que dice tu primera serie.
     const proxima = px.mixto ? `Empieza en ${kg(px.peso)} kg` : px.accion === 'subir' ? `${icono('sube')}${kg(px.peso)} kg` : px.accion === 'bajar' ? `${icono('baja')}${kg(px.peso)} kg` : `${kg(px.peso)} kg, una más`;
     const dato = pct != null && pct >= 1
