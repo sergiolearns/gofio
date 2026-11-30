@@ -377,6 +377,7 @@
 .rd-casa { --tierra-tinta: #665C51; --almagre-tinta: #A43B29; padding-top: max(calc(env(safe-area-inset-top, 0px) + 4px), calc(62px - var(--barra)), 12px); }
 .rd-casa > * { position: relative; z-index: 1; }
 .rd-casa > .rd-grano-caja { position: absolute; z-index: 0; }
+.rd-casa > .c-pie, .rd-casa > .hecho-pie { position: sticky; z-index: 3; }
 .rd-casa .rd-grano { top: -404px; }
 .rd-casa .semana-encabezado { margin: 0; }
 .rd-casa .semana-encabezado .etiqueta { min-height: 44px; display: flex; align-items: center; margin: 0; font-size: var(--t15); font-weight: 700; line-height: 1.2; color: var(--basalto); letter-spacing: 0; text-transform: none; }
@@ -545,3 +546,232 @@
 .rd-moliendas .fm-txt b { font-size: var(--t17); color: var(--basalto); }
 .pantalla.clara.rd-moliendas .fm-txt small { font-size: var(--t13); color: var(--tierra-tinta); }
 .pantalla.clara.rd-moliendas .fila-molienda .flecha-der { color: var(--almagre-tinta); }
+
+/* ── Comida (G149-G150; tableros 29 y 33) ───────────────────────────────────────────── */
+.rd-comida .c-fecha { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 -12px; font-size: var(--t15); font-weight: 700; color: var(--basalto); }
+.rd-comida .c-fecha span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-comida .c-dia-flecha { flex: none; width: 44px; height: 44px; margin: 0; border-radius: 50%; display: grid; place-items: center; color: var(--basalto); transition: transform .14s var(--curva-salida); }
+.rd-comida .c-dia-flecha:active { transform: scale(.86); }
+.rd-comida .c-dia-flecha svg { width: 20px; height: 20px; }
+.rd-comida .c-dia-flecha[disabled] { opacity: .3; }
+.rd-comida .rd-cab .c-tit { margin: 6px 0 0; font-size: var(--titular-2); line-height: .9; letter-spacing: -.005em; color: var(--basalto); text-wrap: balance; }
+/* La pella y la proteína, en la tarjeta oscura */
+.rd-comida > .rd-tarjeta.c-pella { display: flex; align-items: center; gap: 16px; margin: 20px -8px 0; padding: 14px 20px 14px 16px; background: var(--basalto); }
+.rd-comida .c-pella.sin-numeros { display: block; padding: 20px; }
+.rd-comida .c-prot { gap: 6px; }
+.rd-comida .c-prot .rd-sobre { font-size: var(--t15); }
+.rd-comida .c-prot .c-g { display: flex; align-items: baseline; gap: 8px; font-size: var(--t64); line-height: .86; color: var(--millo); }
+.rd-comida .c-prot .c-g b { font-variant-numeric: tabular-nums; }
+.rd-comida .c-prot .c-g span { font-size: var(--t15); font-weight: 600; line-height: 1.2; color: var(--harina-texto); white-space: nowrap; }
+.rd-comida .c-prot .c-frase { margin: 2px 0 4px; font-size: var(--t28); line-height: 1; color: var(--harina-texto); }
+.rd-comida .c-granos { gap: 5px; margin-top: 4px; }
+.rd-comida .c-granos .grano { width: 13px; height: 16px; }
+.rd-comida .c-granos .grano .vacio { stroke: var(--millo); stroke-opacity: .7; }
+.rd-comida .c-macros { margin-top: 4px; font-size: var(--t13); color: var(--piedra); }
+.rd-comida .c-pie-tarjeta { margin: 16px 0 0; padding-top: 14px; box-shadow: 0 -1px 0 var(--basalto-3); font-size: var(--t15); line-height: 1.35; color: var(--piedra); text-wrap: pretty; }
+.rd-comida .c-pie-tarjeta b { font-weight: 700; color: var(--harina-texto); }
+/* Tu gasto real y tu peso: filas sin caja */
+.rd-comida .c-filas { list-style: none; margin: 12px 0 0; padding: 0; }
+.rd-comida .c-filas > li + li { border-top: 1px solid var(--harina-2); }
+.rd-comida .c-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 0; text-align: left; color: var(--basalto); }
+.rd-comida button.c-fila { transition: transform .14s var(--curva-salida); }
+.rd-comida button.c-fila:active { transform: scale(.98); }
+.rd-comida .c-chip { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--basalto); color: var(--millo); display: grid; place-items: center; }
+.rd-comida .c-chip svg { width: 20px; height: 20px; }
+.rd-comida .c-fila-txt { flex: 1; min-width: 0; }
+.rd-comida .c-fila-txt b { display: block; font-size: var(--t17); font-weight: 700; line-height: 1.2; }
+.rd-comida .c-fila-txt small { display: block; margin-top: 1px; font-size: var(--t13); line-height: 1.3; color: var(--tierra-tinta); text-wrap: pretty; }
+.rd-comida .c-fila .c-chispa { flex: none; width: 84px; height: 28px; overflow: visible; }
+.rd-comida .c-fila-kg { flex: none; display: flex; align-items: baseline; gap: 4px; }
+.rd-comida .c-fila-kg b { font-size: var(--t21); line-height: 1; }
+.rd-comida .c-fila-kg small { font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-comida .c-enlace { flex: none; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); }
+/* Lo que comiste, por momentos */
+.rd-comida .c-mom { margin-top: 20px; }
+.rd-comida .c-mom h3 { margin: 0 0 2px; align-items: baseline; gap: 12px; font-size: var(--t17); font-weight: 700; color: var(--basalto); }
+.rd-comida .c-mom h3 span { font-size: var(--t13); font-weight: 500; color: var(--tierra-tinta); text-align: right; }
+.rd-comida .c-item { gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 0; font-size: var(--t17); transition: transform .14s var(--curva-salida); }
+.rd-comida .c-item:active { transform: scale(.98); }
+.rd-comida .c-item + .c-item { box-shadow: 0 -1px 0 var(--harina-2); }
+.rd-comida .c-dib { width: 44px; height: 44px; margin: 0; border-radius: 50%; background: #FBF5EA; box-shadow: inset 0 0 0 1px var(--harina-2); }
+.rd-comida .c-item .c-txt b { font-size: var(--t17); font-weight: 600; line-height: 1.2; }
+.rd-comida .c-item .c-txt small { margin-top: 1px; font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-comida .c-item .c-der { display: flex; align-items: baseline; gap: 4px; color: var(--tierra-tinta); }
+.rd-comida .c-item .c-der b { font-size: var(--t21); line-height: 1; color: var(--basalto); }
+.rd-comida .c-item .c-der small { display: inline; margin: 0; font-size: var(--t13); }
+.rd-comida .c-vacio { padding: 6px 0 2px; border: 0; font-size: var(--t15); color: var(--tierra-tinta); }
+.rd-comida .c-medias { margin-top: 18px; gap: 12px; font-size: var(--t15); color: var(--tierra-tinta); }
+.rd-comida .c-medias i { width: 24px; height: 24px; border-radius: 50%; border-color: var(--tierra-tinta); }
+.rd-comida .c-pie .boton { min-height: 64px; border-radius: var(--r-redondo); font-size: 32px; }
+@media (max-width: 400px) {
+  .rd-comida > .rd-tarjeta.c-pella { gap: 12px; padding: 12px 16px 12px 12px; }
+  .rd-comida .c-granos { gap: 4px; }
+  .rd-comida .c-granos .grano { width: 12px; height: 15px; }
+  .rd-comida .c-fila .c-chispa { display: none; }
+  .rd-comida .c-pie .boton { min-height: 56px; font-size: 28px; }
+}
+@media (max-height: 700px) { .rd-comida .c-prot .c-g { font-size: var(--t40); } }
+
+/* ── Las hojas de Comida: «¿Esmayado?», la ración, tu peso de hoy y el alimento nuevo (tableros 29 y 33) ── */
+.hoja .c-buscar { margin-top: 14px; height: 52px; padding: 0 18px; gap: 10px; border-radius: var(--r-redondo); background: var(--basalto); }
+.hoja .c-buscar svg { flex: none; width: 20px; height: 20px; }
+.hoja .c-buscar input { font-size: var(--t17); }
+.hoja .c-acciones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 20px; }
+.hoja .c-acc { flex-direction: column; align-items: center; gap: 8px; padding: 0; border-radius: 0; background: none; font-size: var(--t13); font-weight: 600; line-height: 1.2; text-align: center; }
+.hoja .c-acc-ic { width: 60px; height: 60px; border-radius: 50%; background: var(--basalto-3); display: grid; place-items: center; transition: transform .16s var(--curva-salida), background-color .16s; }
+.hoja .c-acc:active .c-acc-ic { transform: scale(.9); background: #4A443E; }
+.hoja .c-acc svg { width: 26px; height: 26px; color: var(--millo); }
+.hoja .c-h3 { margin: 22px 0 2px; font-size: var(--t17); font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--harina-texto); }
+.hoja .c-lista { margin-top: 2px; }
+.hoja .c-lista li { gap: 12px; min-height: 60px; border-bottom: 0; transition: transform .14s var(--curva-salida); }
+.hoja .c-lista li:active { transform: scale(.98); }
+.hoja .c-lista li + li { box-shadow: 0 -1px 0 var(--basalto-3); }
+.hoja .c-lista li .c-dib { width: 44px; height: 44px; margin: 0; border-radius: 50%; background: var(--basalto-3); box-shadow: none; }
+.hoja .c-lista li b { font-size: var(--t17); font-weight: 600; line-height: 1.2; }
+.hoja .c-lista li small { margin-top: 1px; font-size: var(--t13); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hoja .c-lista li .c-r { flex: none; display: flex; align-items: baseline; gap: 4px; font-size: var(--t13); }
+.hoja .c-lista li .c-r b { display: inline; overflow: visible; font-size: var(--t21); line-height: 1; color: var(--harina-texto); }
+.hoja .c-lista li .c-r small { display: inline; margin: 0; }
+.hoja .c-anadir { font-size: var(--t15); color: var(--millo); }
+.hoja .c-anadir svg { width: 20px; height: 20px; }
+.hoja .c-viaja { margin: -6px 0 8px; font-size: var(--t13); color: var(--piedra); }
+.hoja .c-nada { font-size: var(--t15); line-height: 1.35; }
+/* La ración: la cifra, en su papel */
+.rd-racion .r-cab { display: flex; align-items: center; gap: 12px; }
+.rd-racion .r-cab .c-dib { flex: none; width: 44px; height: 44px; margin: 0; border-radius: 50%; background: var(--basalto-3); }
+.rd-racion .r-cab h2 { flex: 1; min-width: 0; margin: 0; text-wrap: balance; }
+.rd-racion .sub { margin-top: 8px; }
+.rd-racion .c-medidas { gap: 8px; margin-top: 12px; }
+.rd-racion .c-medidas button { height: 44px; padding: 0 16px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 600; transition: background-color .18s, color .18s; }
+.rd-racion .r-papel { margin-top: 14px; padding: 16px 16px 14px; border-radius: var(--r16); background: var(--harina); color: var(--basalto); }
+.rd-racion .r-cont { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rd-racion .r-menos, .rd-racion .r-mas { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; transition: transform .14s var(--curva-salida); }
+.rd-racion .r-menos:active, .rd-racion .r-mas:active { transform: scale(.88); }
+.rd-racion .r-menos { background: var(--harina-2); color: var(--basalto); }
+.rd-racion .r-mas { background: var(--basalto); color: var(--millo); }
+.rd-racion .r-menos svg, .rd-racion .r-mas svg { width: 22px; height: 22px; }
+.rd-racion .r-valor { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.rd-racion .r-valor button { min-width: 88px; min-height: 76px; color: var(--basalto); }
+.rd-racion [data-cant] { display: block; font-size: var(--t92); line-height: .84; font-variant-numeric: tabular-nums; }
+.rd-racion .r-unidad { margin-top: 8px; font-size: var(--t13); color: #665C51; text-align: center; }
+.rd-racion .c-res { margin: 14px 0 0; padding-top: 12px; box-shadow: 0 -1px 0 var(--harina-2); gap: 24px; align-items: baseline; font-size: var(--t13); color: #665C51; }
+.rd-racion .c-res span { display: flex; align-items: baseline; gap: 6px; }
+.rd-racion .c-res b, .rd-racion .c-res .p b { display: inline-block; font-size: var(--t28); line-height: 1; color: var(--basalto); font-variant-numeric: tabular-nums; }
+.rd-racion .r-nota { margin: 10px 0 0; font-size: var(--t13); color: var(--piedra); text-align: center; }
+.rd-racion .c-momentos { gap: 8px; margin-top: 16px; }
+.rd-racion .c-momentos button { height: 44px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 600; white-space: nowrap; transition: background-color .18s, color .18s; }
+.rd-racion > .boton { width: 100%; margin-top: 16px; }
+.rd-racion > .boton:not(.plano) { min-height: 64px; border-radius: var(--r-redondo); }
+.rd-racion > .boton.plano { margin-top: 4px; }
+@media (max-width: 400px) { .rd-racion .c-momentos { gap: 6px; } .rd-racion .c-momentos button { font-size: var(--t13); } }
+@media (max-height: 700px) { .rd-racion [data-cant] { font-size: var(--t64); } .rd-racion .r-valor button { min-height: 56px; } .rd-racion .r-papel { padding: 12px 14px; } }
+/* Tu peso de hoy */
+.hoja .c-kg-grande b { font-size: var(--t92); min-height: 84px; }
+.hoja .c-kg-grande span { font-size: var(--t15); font-weight: 600; }
+.hoja .c-teclado { gap: 8px; margin-top: 16px; }
+.hoja .c-teclado button { height: 56px; border-radius: var(--r16); font-size: var(--t28); transition: transform .12s var(--curva-salida), background-color .12s; }
+.hoja .c-teclado button:active { transform: scale(.94); background: #4A443E; }
+@media (max-height: 700px) { .hoja .c-kg-grande b { font-size: var(--t64); min-height: 58px; } .hoja .c-teclado button { height: 46px; } .hoja .c-teclado { margin-top: 10px; } }
+/* Los campos de las hojas: el alimento nuevo, una medida tuya */
+.hoja:not(.clara) .c-campo { min-height: 60px; border-bottom: 0; font-size: var(--t17); font-weight: 600; }
+.hoja:not(.clara) .c-campo + .c-campo:not(.nombre) { box-shadow: 0 -1px 0 var(--basalto-3); }
+.hoja:not(.clara) .c-campo.nombre { margin-top: 12px; min-height: 56px; box-shadow: none; }
+.hoja:not(.clara) .c-campo.nombre + .c-campo { box-shadow: none; }
+.hoja:not(.clara) .c-campo span.c-v { width: 132px; min-width: 0; height: 44px; padding: 0 16px; border-radius: var(--r-redondo); background: var(--harina); color: var(--basalto); font-size: var(--t21); }
+.hoja:not(.clara) .c-campo span.c-v small { flex: none; font-size: var(--t13); font-weight: 500; color: #665C51; }
+.hoja:not(.clara) .c-campo input.c-texto { width: 100%; height: 48px; padding: 0 20px; border-radius: var(--r-redondo); background: var(--harina); color: var(--basalto); font-size: var(--t17); font-weight: 600; text-align: left; }
+.hoja:not(.clara) .c-campo input::placeholder { color: #9C8F7C; }
+.hoja:not(.clara) .c-campo span.c-v.leido { box-shadow: 0 0 0 3px var(--millo); }
+.rd-racion .c-res small { font-size: var(--t13); }
+
+/* ── Tu peso y «Lo tuyo» (tableros 29 y 33) ─────────────────────────────────────── */
+.rd-peso .rd-cab .c-tit, .rd-tuyo .rd-cab .c-tit, .rd-olla .rd-cab .c-tit { margin: 6px 0 0; font-size: var(--titular-2); line-height: .9; letter-spacing: -.005em; color: var(--basalto); text-wrap: balance; }
+.rd-peso > .rd-tarjeta { padding: 18px 20px 20px; }
+.rd-peso .p-graf { margin: 10px -8px 0; }
+.rd-peso .p-graf svg { display: block; overflow: visible; }
+.rd-peso .p-leyenda { margin: 8px 0 0; font-size: var(--t13); line-height: 1.35; color: var(--piedra); text-wrap: pretty; }
+.rd-peso .p-vacio { display: block; margin: 6px 0 0; font-size: var(--t28); line-height: 1; color: var(--harina-texto); }
+.rd-peso .p-cifras { display: flex; gap: 28px; margin-top: 14px; padding-top: 14px; box-shadow: 0 -1px 0 var(--basalto-3); }
+.rd-peso .p-cifras span { display: flex; flex-direction: column; gap: 2px; }
+.rd-peso .p-cifras b { font-size: var(--t28); line-height: 1; color: var(--harina-texto); white-space: nowrap; }
+.rd-peso .p-cifras small { font-size: var(--t13); color: var(--piedra); }
+.rd-peso .c-pie-tarjeta { margin: 14px 0 0; padding-top: 14px; box-shadow: 0 -1px 0 var(--basalto-3); font-size: var(--t15); line-height: 1.35; color: var(--piedra); }
+.rd-peso .c-pie-tarjeta b { font-weight: 700; color: var(--harina-texto); }
+.rd-peso .p-frase { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.rd-peso .c-chip { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--basalto); color: var(--millo); display: grid; place-items: center; }
+.rd-peso .c-chip svg { width: 20px; height: 20px; }
+.rd-peso .p-frase p { margin: 0; font-size: var(--t15); line-height: 1.35; color: var(--basalto); text-wrap: pretty; }
+.rd-peso .p-frase b { font-weight: 700; }
+.rd-casa .p-h2 { margin: 24px 0 2px; font-size: var(--t17); font-weight: 700; line-height: 1.2; color: var(--basalto); }
+.rd-casa .p-h2.primero { margin-top: 88px; }
+.rd-peso .p-lista, .rd-tuyo .t-lista { list-style: none; margin: 0; padding: 0; }
+.rd-peso .p-lista li + li, .rd-tuyo .t-lista li + li { border-top: 1px solid var(--harina-2); }
+.rd-peso .p-pesaje { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; text-align: left; font-size: var(--t17); font-weight: 500; color: var(--basalto); transition: transform .14s var(--curva-salida); }
+.rd-peso .p-pesaje:active { transform: scale(.98); }
+.rd-peso .c-fila-kg { display: flex; align-items: baseline; gap: 4px; }
+.rd-peso .c-fila-kg b { font-size: var(--t21); line-height: 1; }
+.rd-peso .c-fila-kg small { font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-casa .c-vacio { padding: 6px 0 2px; border: 0; font-size: var(--t15); color: var(--tierra-tinta); }
+.rd-peso .c-pie .boton, .rd-olla .c-pie .boton { min-height: 64px; border-radius: var(--r-redondo); font-size: 32px; }
+.rd-tuyo .t-lista li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px 0; }
+.rd-tuyo .c-dib { flex: none; width: 44px; height: 44px; margin: 0; border-radius: 50%; background: #FBF5EA; box-shadow: inset 0 0 0 1px var(--harina-2); }
+.rd-tuyo .t-abrir { flex: 1; min-width: 0; min-height: 44px; text-align: left; color: var(--basalto); }
+.rd-tuyo .t-abrir b { display: block; font-size: var(--t17); font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-tuyo .t-abrir small { display: block; margin-top: 1px; font-size: var(--t13); line-height: 1.3; color: var(--tierra-tinta); }
+.rd-tuyo .c-borrar { flex: none; min-height: 44px; padding: 0 0 0 8px; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); }
+
+/* ── La olla (tablero 29): lo que echaste, la olla ya hecha en la tarjeta oscura y tus medidas ────── */
+.rd-olla .o-sobre { margin: 4px 0 0; font-size: var(--t15); font-weight: 700; color: var(--basalto); }
+.rd-olla .rd-cab .c-nombre { display: block; width: 100%; margin: 4px 0 0; padding: 0 0 6px; border: 0; border-bottom: 2px solid rgba(27,25,23,.45); border-radius: 0; background: none; font-size: var(--t40); line-height: 1.05; color: var(--basalto); outline: none; }
+.rd-olla .rd-cab .c-nombre::placeholder { color: rgba(27,25,23,.34); }
+.rd-olla .rd-cab .c-nombre:focus { border-bottom-color: var(--basalto); }
+.rd-olla .o-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 24px; }
+.rd-olla .o-cab.primero { margin-top: 88px; }
+.rd-olla .o-cab .p-h2 { margin: 0; }
+.rd-olla .o-cab span { font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-olla .o-lista { list-style: none; margin: 2px 0 0; padding: 0; }
+.rd-olla .o-lista li { display: flex; align-items: center; gap: 8px; min-height: 60px; }
+.rd-olla .o-lista li + li { border-top: 1px solid var(--harina-2); }
+.rd-olla .o-nombre { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; text-align: left; color: var(--basalto); transition: transform .14s var(--curva-salida); }
+.rd-olla .o-nombre:active { transform: scale(.98); }
+.rd-olla .c-dib { flex: none; width: 44px; height: 44px; margin: 0; border-radius: 50%; background: #FBF5EA; box-shadow: inset 0 0 0 1px var(--harina-2); }
+.rd-olla .o-txt { flex: 1; min-width: 0; }
+.rd-olla .o-txt b { display: block; font-size: var(--t17); font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-olla .o-txt small { display: block; margin-top: 1px; font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-olla .o-g { flex: none; display: flex; align-items: baseline; gap: 4px; min-height: 44px; padding: 8px 0; }
+.rd-olla .o-g input { width: 84px; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--t28); line-height: 1; text-align: right; color: var(--basalto); outline: none; }
+.rd-olla .o-g input:focus { box-shadow: 0 2px 0 var(--millo); }
+.rd-olla .o-g small { width: 10px; font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-olla .c-anadir { min-height: 48px; gap: 10px; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); text-align: left; }
+.rd-olla .c-anadir svg { flex: none; width: 20px; height: 20px; }
+.rd-olla .o-borrar { margin-top: 12px; color: var(--tierra-tinta); }
+.rd-olla > .rd-tarjeta.o-hecha { margin-top: 12px; }
+.rd-olla .o-seg { position: relative; display: flex; margin: 10px -4px 0; padding: 4px; border-radius: var(--r-redondo); background: var(--basalto-2); }
+.rd-olla .o-seg-ficha { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); border-radius: var(--r-redondo); background: var(--harina); }
+.rd-olla .o-seg button { position: relative; flex: 1; height: 44px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 600; color: var(--piedra); transition: color .2s; }
+.rd-olla .o-seg button[aria-pressed="true"] { color: var(--basalto); font-weight: 700; }
+.rd-olla .o-dato { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.rd-olla .o-dato b { display: block; font-size: var(--t17); font-weight: 700; color: var(--harina-texto); }
+.rd-olla .o-dato small { display: block; margin-top: 1px; font-size: var(--t13); color: var(--piedra); }
+.rd-olla .o-dato .o-g input { width: 110px; font-size: var(--t40); color: var(--millo); }
+.rd-olla .o-dato .o-g input::placeholder { color: var(--basalto-3); }
+.rd-olla .o-dato .o-g small { color: var(--piedra); }
+.rd-olla .o-sale { margin: 14px 0 0; padding-top: 14px; box-shadow: 0 -1px 0 var(--basalto-3); font-size: var(--t15); line-height: 1.35; color: var(--harina-texto); text-wrap: pretty; }
+.rd-olla .o-sale b { display: inline-block; font-weight: 700; color: var(--millo); }
+
+/* ── Escanear (tablero 33): la tarjeta de lo encontrado, oscura como las hojas ───────────── */
+.c-escaner .c-arriba .c-volver { color: var(--harina-texto); font-size: var(--t17); font-weight: 700; }
+.c-escaner .c-ayuda { font-size: var(--t17); font-weight: 600; }
+.c-escaner .c-manual input { height: 52px; padding: 0 20px; border-radius: var(--r-redondo); font-size: var(--t17); }
+.c-escaner .c-manual button { height: 52px; padding: 0 22px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 700; }
+.c-escaner .c-tarjeta-off { left: 16px; right: 16px; bottom: calc(var(--abajo, 0px) + 24px); padding: 20px; border-radius: var(--r26); background: var(--basalto-2); color: var(--harina-texto); box-shadow: 0 18px 40px -12px rgba(0,0,0,.7); }
+.c-escaner .c-tarjeta-off h4 { margin: 4px 0 0; font-size: var(--t28); line-height: 1; color: var(--harina-texto); text-wrap: balance; }
+.c-escaner .e-marca { margin: 4px 0 0; font-size: var(--t15); color: var(--piedra); }
+.c-escaner .e-cien { margin: 10px 0 0; font-size: var(--t15); line-height: 1.35; color: var(--harina-texto); }
+.c-escaner .e-cien b { font-weight: 700; color: var(--millo); }
+.c-escaner .e-nota { margin: 6px 0 0; font-size: var(--t13); line-height: 1.3; color: var(--piedra); }
+.c-escaner .e-botones { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 16px; }
+.c-escaner .e-botones .boton { width: 100%; min-height: 56px; margin: 0; border-radius: var(--r-redondo); font-size: 26px; }
+.c-escaner .e-otro { min-height: 56px; padding: 0 24px; border-radius: var(--r-redondo); background: var(--basalto-3); font-size: var(--t15); font-weight: 700; color: var(--harina-texto); transition: transform .14s var(--curva-salida); }
+.c-escaner .e-otro:active { transform: scale(.94); }
+.c-escaner .c-tarjeta-off:not(.visible) { transform: translateY(calc(100% + 80px)); }

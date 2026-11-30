@@ -2,7 +2,8 @@
 // («la pesé») o repartida («da para N raciones»); y tus medidas (un cucharón, un plato), pesadas una vez.
 // Al guardarla, la olla al fuego del tablero 21 (en 3/4 y de barro, como el tostador).
 import * as G from '../cerebro/index.js';
-import { el, esc, num, icono, avisar, vibrar, confirmar, pedirNumero, hoja, reduceMovimiento } from '../ui.js';
+import { el, esc, num, icono, avisar, vibrar, confirmar, pedirNumero, hoja, reduceMovimiento, escalonar, colocarGrano, GRANO_GRANDE } from '../ui.js';
+import { dibujo } from '../comida/dibujos.js';
 import * as S from '../sonidos.js';
 import * as C from '../comida/cocina.js';
 import { esmayado } from './comida.js';
@@ -15,36 +16,53 @@ export function ollaPantalla(params = {}, nav) {
   const vieja = params.id ? C.misCosas().find((x) => x.id === params.id)?.olla : null;
   const o = vieja ? structuredClone(vieja) : { nombre: '', ingredientes: [], pesoCocinado: null, raciones: null, medidas: [], modo: 'pesada' };
   o.modo ??= o.pesoCocinado ? 'pesada' : o.raciones ? 'raciones' : 'pesada';
-  const nodo = el('<section class="comida col"></section>');
+  const nodo = el('<section class="comida rd-casa rd-olla col" aria-label="La olla"></section>');
+  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab', 96); };
+  let nuevo = null; // el ingrediente o la medida recién añadidos: entran con un bote
 
-  function pintar() {
+  function cuenta() {
     const r = G.olla({ ingredientes: o.ingredientes, pesoCocinado: o.modo === 'pesada' ? o.pesoCocinado : null, raciones: o.modo === 'raciones' ? o.raciones : null });
     const sn = C.sinNumeros();
-    let cien = '';
-    if (o.ingredientes.length) {
-      if (r.por100) {
-        const plato = (o.medidas ?? [])[0];
-        cien = `<div class="c-cien">${sn ? '' : `<span><b>${Math.round(r.por100.kcal)}</b>kcal/100 g</span>`}<span><b>${num(r.por100.prot, 0)} g</b>proteína/100 g</span>${plato ? `<span><b>${Math.floor(o.pesoCocinado / plato.g)}</b>de «${esc(plato.nombre.toLowerCase())}»</span>` : ''}</div>`;
-      } else if (r.porRacion) cien = `<div class="c-cien">${sn ? '' : `<span><b>${Math.round(r.porRacion.kcal)}</b>kcal/ración</span>`}<span><b>${num(r.porRacion.prot, 0)} g</b>proteína/ración</span></div>`;
-      else cien = `<p class="c-nota">Pon ${o.modo === 'pesada' ? 'cuánto pesa lo cocinado' : 'cuántas raciones salen'} y Gofio hace la cuenta.</p>`;
+    if (!o.ingredientes.length) return '<p class="o-sale">Añade lo que echaste y Gofio hace la cuenta.</p>';
+    if (r.por100) {
+      const plato = (o.medidas ?? [])[0];
+      return `<p class="o-sale">Sale a ${sn ? '' : `<b>${Math.round(r.por100.kcal)} kcal</b> y `}${num(r.por100.prot, 1)} g de proteína por 100 g.${plato ? ` Da para ${Math.floor(o.pesoCocinado / plato.g)} de «${esc(plato.nombre.toLowerCase())}».` : ''}</p>`;
     }
-    nodo.innerHTML = `<button class="c-volver" type="button" data-volver>${icono('atras')}Comida</button>
-      <p class="c-fecha" style="margin-top:4px">${vieja ? 'Tu olla' : 'Nueva olla'}</p>
-      <input class="c-nombre" data-nombre placeholder="Sudado de pollo" value="${esc(o.nombre)}" aria-label="Nombre de la olla" autocomplete="off">
-      <p class="c-h3" style="color:var(--tierra)">Lo que echaste, en crudo</p>
-      ${o.ingredientes.map((i, k) => `<div class="c-ing"><span>${esc(i.nombre)}<small>${esc(C.FUENTE[i.fuente] ?? '')}${sn ? '' : ` · ${miles(i.por100.kcal * i.g / 100)} kcal`} · <button type="button" class="enlace" data-quitar="${k}" style="font-size:12px;color:var(--almagre)">Quitar</button></small></span><input class="c-gr" data-g="${k}" inputmode="decimal" value="${miles(i.g)}" aria-label="Gramos de ${esc(i.nombre)}"></div>`).join('')}
+    if (r.porRacion) return `<p class="o-sale">Sale a ${sn ? '' : `<b>${Math.round(r.porRacion.kcal)} kcal</b> y `}${num(r.porRacion.prot, 0)} g de proteína por ración.</p>`;
+    return `<p class="o-sale">Pon ${o.modo === 'pesada' ? 'cuánto pesa lo cocinado' : 'cuántas raciones salen'} y Gofio hace la cuenta.</p>`;
+  }
+  const total = () => (C.sinNumeros() || !o.ingredientes.length ? '' : `${miles(o.ingredientes.reduce((t, i) => t + i.por100.kcal * i.g / 100, 0))} kcal en total`);
+
+  function pintar() {
+    const sn = C.sinNumeros();
+    const dib = (i) => i.dib ?? C.alimentoPorRef(i.ref)?.dib;
+    nodo.innerHTML = `${GRANO_GRANDE}<div class="rd-cab"><div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}Comida</button></div>
+      <p class="o-sobre">${vieja ? 'Tu olla' : 'Nueva olla'}</p>
+      <input class="titular c-nombre" data-nombre placeholder="Sudado de pollo" value="${esc(o.nombre)}" aria-label="Nombre de la olla" autocomplete="off"></div>
+      <div class="o-cab primero"><h2 class="p-h2">Lo que echaste, en crudo</h2><span data-total>${total()}</span></div>
+      <ul class="o-lista">${o.ingredientes.map((i, k) => `<li data-fila="i${k}"><button type="button" class="o-nombre" data-quitar="${k}" aria-label="${esc(i.nombre)}. Quitar de la olla"><span class="c-dib" aria-hidden="true">${dibujo(dib(i), { tam: 32 })}</span><span class="o-txt"><b>${esc(i.nombre)}</b><small>${esc([C.FUENTE[i.fuente], sn ? null : `${miles(i.por100.kcal * i.g / 100)} kcal`].filter(Boolean).join(', '))}</small></span></button><label class="o-g"><input class="cifra num" data-g="${k}" inputmode="decimal" value="${miles(i.g)}" aria-label="Gramos de ${esc(i.nombre)}"><small>g</small></label></li>`).join('')}</ul>
       <button class="c-anadir" type="button" data-anadir>${icono('mas')}Añadir ingrediente</button>
-      <div class="c-olla"><span class="c-et">La olla, ya hecha</span>
-        <div class="c-seg" role="radiogroup"><button type="button" data-modo="pesada" aria-pressed="${o.modo === 'pesada'}">La pesé</button><button type="button" data-modo="raciones" aria-pressed="${o.modo === 'raciones'}">Da para raciones</button></div>
-        ${o.modo === 'pesada' ? `<div class="c-ing"><span>Peso de lo cocinado<small>olla llena − olla vacía, en gramos</small></span><input class="c-gr" data-cocinado inputmode="decimal" value="${o.pesoCocinado ? miles(o.pesoCocinado) : ''}" placeholder="—" aria-label="Peso de lo cocinado"></div>`
-          : `<div class="c-ing"><span>Raciones<small>cuántos platos salen</small></span><input class="c-gr" data-raciones inputmode="decimal" value="${o.raciones ?? ''}" placeholder="—" aria-label="Raciones"></div>`}
-        <div data-cien>${cien}</div></div>
-      ${o.modo === 'pesada' ? `<p class="c-h3" style="color:var(--tierra)">Tus medidas</p>
-      ${(o.medidas ?? []).map((m, k) => `<div class="c-ing"><span>${esc(m.nombre)}<small>pesado una vez · <button type="button" class="enlace" data-quitar-m="${k}" style="font-size:12px;color:var(--almagre)">Quitar</button></small></span><input class="c-gr" data-m="${k}" inputmode="decimal" value="${miles(m.g)}" aria-label="Gramos de ${esc(m.nombre)}"></div>`).join('')}
-      <button class="c-anadir" type="button" data-medida>${icono('mas')}Medir ${o.medidas?.length ? 'otra' : 'una'} (un cucharón, un plato, un tupper…)</button>` : ''}
-      ${vieja ? '<button class="c-anadir" type="button" data-borrar style="color:var(--tierra)">Borrar esta olla</button>' : ''}
+      <div class="rd-tarjeta o-hecha"><span class="rd-sobre">La olla, ya hecha</span>
+        <div class="o-seg" role="radiogroup"><i class="o-seg-ficha" data-ficha aria-hidden="true"></i><button type="button" data-modo="pesada" aria-pressed="${o.modo === 'pesada'}">La pesé</button><button type="button" data-modo="raciones" aria-pressed="${o.modo === 'raciones'}">Da para raciones</button></div>
+        ${o.modo === 'pesada' ? `<label class="o-dato"><span><b>Peso de lo cocinado</b><small>La olla llena menos la olla vacía.</small></span><span class="o-g"><input class="cifra num" data-cocinado inputmode="decimal" value="${o.pesoCocinado ? miles(o.pesoCocinado) : ''}" placeholder="—" aria-label="Peso de lo cocinado, en gramos"><small>g</small></span></label>`
+          : `<label class="o-dato"><span><b>Raciones</b><small>Cuántos platos salen.</small></span><span class="o-g"><input class="cifra num" data-raciones inputmode="decimal" value="${o.raciones ?? ''}" placeholder="—" aria-label="Raciones"></span></label>`}
+        <div data-cien>${cuenta()}</div></div>
+      ${o.modo === 'pesada' ? `<div class="o-cab"><h2 class="p-h2">Tus medidas</h2></div>
+      <ul class="o-lista">${(o.medidas ?? []).map((m, k) => `<li data-fila="m${k}"><button type="button" class="o-nombre" data-quitar-m="${k}" aria-label="${esc(m.nombre)}. Quitar esta medida"><span class="o-txt"><b>${esc(m.nombre)}</b><small>Pesado una vez.</small></span></button><label class="o-g"><input class="cifra num" data-m="${k}" inputmode="decimal" value="${miles(m.g)}" aria-label="Gramos de ${esc(m.nombre)}"><small>g</small></label></li>`).join('')}</ul>
+      <button class="c-anadir" type="button" data-medida>${icono('mas')}Medir ${o.medidas?.length ? 'otra' : 'una'}: un cucharón, un plato, un tupper</button>` : ''}
+      ${vieja ? '<button class="c-anadir o-borrar" type="button" data-borrar>Borrar esta olla</button>' : ''}
       <div class="c-pie sin-pestanas"><button class="boton" type="button" data-guardar data-son="none">Guardar la olla</button></div>`;
     conectar();
+    medir(); ficha(false);
+    if (nuevo && !reduceMovimiento()) nodo.querySelector(`[data-fila="${nuevo}"]`)?.animate([{ opacity: 0, transform: 'translateY(-14px) scale(.97)' }, { opacity: 1, transform: 'translateY(2px)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+    nuevo = null;
+  }
+  // La ficha clara del selector se desliza de un lado al otro (solo transform).
+  function ficha(animar, de = null) {
+    const f = nodo.querySelector('[data-ficha]'); if (!f) return;
+    const x = o.modo === 'raciones' ? '100%' : '0%';
+    f.style.transform = `translateX(${x})`;
+    if (animar && de != null && !reduceMovimiento()) f.animate([{ transform: `translateX(${de})` }, { transform: `translateX(${x})` }], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)' });
   }
   const leer = () => {
     o.nombre = nodo.querySelector('[data-nombre]').value.trim();
@@ -61,21 +79,41 @@ export function ollaPantalla(params = {}, nav) {
       esmayado({ modo: 'ingrediente', nav, alElegir: async (a) => {
         const g = await pedirNumero({ titulo: a.nombre, sub: 'Gramos, en crudo.', unidad: 'g', decimal: false });
         if (!(g > 0)) return;
-        o.ingredientes.push({ ref: a.id, nombre: a.nombre, fuente: a.fuente, g, por100: { ...a.por100 } });
+        o.ingredientes.push({ ref: a.id, nombre: a.nombre, fuente: a.fuente, dib: a.dib, g, por100: { ...a.por100 } });
+        nuevo = `i${o.ingredientes.length - 1}`;
         vibrar(); pintar();
       } });
     });
-    nodo.querySelectorAll('[data-quitar]').forEach((b) => b.addEventListener('click', () => { leer(); o.ingredientes.splice(Number(b.dataset.quitar), 1); pintar(); }));
-    nodo.querySelectorAll('[data-quitar-m]').forEach((b) => b.addEventListener('click', () => { leer(); o.medidas.splice(Number(b.dataset.quitarM), 1); pintar(); }));
-    nodo.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { leer(); o.modo = b.dataset.modo; vibrar(); pintar(); }));
-    nodo.querySelector('[data-medida]')?.addEventListener('click', () => { leer(); nuevaMedida((m) => { (o.medidas ??= []).push(m); pintar(); }); });
+    // Tocar la fila (el nombre) pregunta si se quita; los gramos se escriben a la derecha.
+    const quitar = async (b, lista, que) => {
+      leer();
+      const k = Number(b.dataset.quitar ?? b.dataset.quitarM);
+      if (!(await confirmar({ titulo: `¿Quitar «${lista[k].nombre}»?`, texto: que, si: 'Quitar', peligro: true }))) return;
+      const li = b.closest('li');
+      if (li && !reduceMovimiento()) await li.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-36px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+      lista.splice(k, 1); const y = nodo.scrollTop; pintar(); nodo.scrollTop = y;
+    };
+    nodo.querySelectorAll('[data-quitar]').forEach((b) => b.addEventListener('click', () => quitar(b, o.ingredientes, 'Sale de esta olla.')));
+    nodo.querySelectorAll('[data-quitar-m]').forEach((b) => b.addEventListener('click', () => quitar(b, o.medidas, 'La medida deja de salir al apuntar esta olla.')));
+    nodo.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
+      if (o.modo === b.dataset.modo) return;
+      leer(); const de = o.modo === 'raciones' ? '100%' : '0%'; o.modo = b.dataset.modo; vibrar();
+      const y = nodo.scrollTop; pintar(); nodo.scrollTop = y; ficha(true, de);
+      if (!reduceMovimiento()) nodo.querySelectorAll('.o-dato, [data-cien]').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 60 + k * 50, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+    }));
+    nodo.querySelector('[data-medida]')?.addEventListener('click', () => { leer(); nuevaMedida((m) => { (o.medidas ??= []).push(m); nuevo = `m${o.medidas.length - 1}`; const y = nodo.scrollTop; pintar(); nodo.scrollTop = y; }); });
     nodo.querySelector('[data-borrar]')?.addEventListener('click', async () => {
       if (!(await confirmar({ titulo: '¿Borrar esta olla?', texto: 'Lo que ya apuntaste se queda como estaba.', si: 'Borrar', peligro: true }))) return;
       await C.borrarOlla(vieja.id); nav.volver();
     });
     nodo.querySelector('[data-guardar]').addEventListener('click', guardar);
   }
-  function pintarCien() { const n = nodo.querySelector('[data-cien]'); const y = nodo.scrollTop; pintar(); nodo.scrollTop = y; return n; }
+  function pintarCien() {
+    const n = nodo.querySelector('[data-cien]'); if (!n) return;
+    n.innerHTML = cuenta();
+    const t = nodo.querySelector('[data-total]'); if (t) t.textContent = total();
+    if (!reduceMovimiento()) n.querySelector('b')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+  }
   async function guardar() {
     leer();
     if (!o.nombre) { avisar('Ponle nombre a la olla.'); nodo.querySelector('[data-nombre]').focus(); return; }
@@ -89,14 +127,27 @@ export function ollaPantalla(params = {}, nav) {
     nav.volver();
   }
   pintar();
-  return { nodo, clara: true };
+  // Los dibujos de los ingredientes de una olla vieja salen de la base: si aún no estaba abierta, se repinta al llegar.
+  if (o.ingredientes.some((i) => !i.dib) && !C.baseCargada()) C.cargarBase().then(() => { if (nodo.isConnected || !nodo.parentNode) { const y = nodo.scrollTop; leer(); pintar(); nodo.scrollTop = y; } }).catch(() => {});
+  return {
+    nodo, clara: true, cinta: false,
+    alEntrar({ refresco } = {}) {
+      medir(); requestAnimationFrame(medir); ficha(false);
+      if (refresco || reduceMovimiento()) return;
+      const sal = 'cubic-bezier(.22,1,.36,1)';
+      nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: sal });
+      nodo.querySelectorAll('.rd-cab > *').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 60 + k * 60, easing: sal, fill: 'backwards' }));
+      escalonar(nodo.querySelectorAll('.o-cab, .o-lista li, .c-anadir, .o-hecha'), { desde: 200, retraso: 40 });
+      nodo.querySelector('.c-pie .boton')?.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });
+    },
+  };
 }
 
 function nuevaMedida(alGuardar) {
   const { nodo, cerrar } = hoja(`<h2>Una medida tuya</h2><p class="sub">Pésala una vez llena (sin el cacharro) y ya está.</p>
-    <label class="c-campo"><span>Nombre</span><input class="c-texto" data-n placeholder="Un cucharón" autocomplete="off"></label>
-    <label class="c-campo"><span>Gramos</span><span class="c-v"><input class="c-v" data-g inputmode="decimal" placeholder="—"><small>g</small></span></label>
-    <div class="botones"><button class="boton" type="button" data-ok>Guardar medida</button></div>`, { clara: true });
+    <label class="c-campo nombre"><input class="c-texto" data-n placeholder="Un cucharón" autocomplete="off" aria-label="Nombre de la medida"></label>
+    <label class="c-campo"><span>Lo que pesa</span><span class="c-v"><input class="c-v" data-g inputmode="decimal" placeholder="—" aria-label="Gramos"><small>g</small></span></label>
+    <div class="botones"><button class="boton" type="button" data-ok>Guardar medida</button></div>`);
   nodo.querySelector('[data-ok]').addEventListener('click', () => {
     const n = nodo.querySelector('[data-n]').value.trim(); const g = numero(nodo.querySelector('[data-g]').value);
     if (!n || !(g > 0)) { avisar('Falta el nombre o los gramos.'); return; }

@@ -369,10 +369,13 @@ export function hojaOpciones(pie) {
  * modo que la tarjeta lo pisa. Con más texto (un aviso de dos líneas, «¿Te pesaste?»), baja con él. Mide 752 × 865 px:
  * tapa todo el ancho hasta en un iPhone de 430 y sube por encima de la barra de iOS, así que arriba solo se ve millo.
  */
-export function colocarGrano(nodo, cabeza = '.hoy-cabeza') {
+export function colocarGrano(nodo, cabeza = '.hoy-cabeza', sube = 0) {
   const grano = nodo.querySelector('.rd-grano'), cab = nodo.querySelector(cabeza);
   if (!grano || !cab) return;
   const abajo = cab.offsetTop + cab.offsetHeight;
   // El centro, 214 px por encima del final del texto: a la izquierda el borde queda unos 88 px por debajo de él.
-  grano.style.top = `${abajo - 214 - 432}px`;
+  // «sube»: en las pantallas que siguen con una lista (sin tarjeta que lo pise), el grano acaba antes.
+  grano.style.top = `${abajo - 214 - 432 - sube}px`;
 }
+/** El grano grande de las pantallas de la casa. */
+export const GRANO_GRANDE = '<div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>';

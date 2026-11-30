@@ -45,6 +45,14 @@ export function amasar(bola, deFrac, aFrac) {
   }
 }
 
+/** Al entrar en Comida, la pella se llena desde abajo hasta donde va: sin sonido y sin granos cayendo (no se ha apuntado nada). */
+export function llenar(bola, aFrac, espera = 0) {
+  if (!bola || reduceMovimiento()) return;
+  const fill = bola.querySelector('.c-fill'); if (!fill) return;
+  fill.animate([{ transform: 'translateY(0px)' }, { transform: `translateY(${nivel(aFrac) - 124}px)` }], { duration: 900, delay: espera, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+  bola.querySelector('.c-masa')?.animate([{ transform: 'scale(.94,.94)' }, { transform: 'scale(1.03,.98)', offset: 0.55 }, { transform: 'scale(1,1)' }], { duration: 620, delay: Math.max(0, espera - 200), easing: 'ease-out', fill: 'backwards' });
+}
+
 /** La proteína en 10 granos: cada décima parte del objetivo es un grano. */
 export const granos10 = (frac) => `<div class="c-granos" aria-hidden="true">${Array.from({ length: 10 }, (_, k) => grano(k < Math.min(10, Math.floor(frac * 10 + 1e-9)))).join('')}</div>`;
 /** Los granos nuevos caen a su hueco y rebotan; al llegar al objetivo, los diez saltan a la vez. */
@@ -79,17 +87,29 @@ export function chispa(puntos, w = 170, h = 56) {
     <circle cx="${xs.at(-1)}" cy="${Y(puntos.at(-1).tendencia)}" r="4.5" fill="#1B1917"/></svg>`;
 }
 
+/** La chispa fina de la fila «Tu peso»: solo la tendencia (lo que importa) y el punto de hoy. */
+export function chispaFina(puntos, w = 84, h = 28) {
+  if (puntos.length < 2) return '';
+  const xs = puntos.map((_, i) => 4 + i * (w - 10) / (puntos.length - 1));
+  const vals = puntos.map((p) => p.tendencia);
+  const mn = Math.min(...vals), mx = Math.max(...vals), d = Math.max(0.6, mx - mn), m = (mn + mx) / 2;
+  const Y = (v) => h / 2 - (v - m) / d * (h - 10);
+  return `<svg class="c-chispa" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="#8A7F72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${puntos.map((p, i) => `${xs[i].toFixed(1)},${Y(p.tendencia).toFixed(1)}`).join(' ')}"/><circle cx="${xs.at(-1).toFixed(1)}" cy="${Y(puntos.at(-1).tendencia).toFixed(1)}" r="3.5" fill="#1B1917"/></svg>`;
+}
+
 /** La gráfica de Tu peso: puntos, tendencia y la franja de la recomposición (R6) desde la tendencia de hace 21 días. */
-export function graficaPeso(puntos, { franja = null, w = 360, h = 190 } = {}) {
+export function graficaPeso(puntos, { franja = null, w = 360, h = 190, oscura = false } = {}) {
   if (!puntos.length) return '';
   const xs = puntos.map((_, i) => 14 + (puntos.length === 1 ? (w - 28) / 2 : i * (w - 28) / (puntos.length - 1)));
   const vals = puntos.flatMap((p) => [p.kg, p.tendencia]);
   if (franja) vals.push(franja.de, franja.a);
   const mn = Math.min(...vals) - 0.3, mx = Math.max(...vals) + 0.3;
   const Y = (v) => h - 10 - (v - mn) / (mx - mn) * (h - 20);
-  const banda = franja ? `<path d="M14 ${Y(franja.inicio)} L${w - 14} ${Y(franja.a)} L${w - 14} ${Y(franja.de)} Z" fill="#F1E6D2"/>` : '';
+  const banda = franja ? `<path d="M14 ${Y(franja.inicio)} L${w - 14} ${Y(franja.a)} L${w - 14} ${Y(franja.de)} Z" fill="${oscura ? '#3A3531' : '#F1E6D2'}"/>` : '';
+  // «c-cubre»: una tapa del color del fondo que se recoge hacia la derecha; así la línea se dibuja sola al entrar.
   return `<svg viewBox="0 0 ${w} ${h}" width="100%" aria-hidden="true">${banda}
-    ${puntos.map((p, i) => `<circle cx="${xs[i]}" cy="${Y(p.kg)}" r="3.4" fill="#BBA987"/>`).join('')}
+    ${puntos.map((p, i) => `<circle class="c-pt" cx="${xs[i]}" cy="${Y(p.kg)}" r="3.4" fill="${oscura ? '#A89D8F' : '#BBA987'}"/>`).join('')}
     <polyline class="c-linea-peso" fill="none" stroke="#D4922B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="${puntos.map((p, i) => `${xs[i]},${Y(p.tendencia)}`).join(' ')}"/>
-    <circle class="c-punto-peso" cx="${xs.at(-1)}" cy="${Y(puntos.at(-1).tendencia)}" r="6" fill="#1B1917"/></svg>`;
+    ${oscura ? `<rect class="c-cubre" x="0" y="0" width="${w}" height="${h}" fill="#1B1917" style="transform-origin:${w}px 0;transform:scaleX(0)"/>` : ''}
+    <circle class="c-punto-peso" cx="${xs.at(-1)}" cy="${Y(puntos.at(-1).tendencia)}" r="7" fill="${oscura ? '#D4922B' : '#1B1917'}"/></svg>`;
 }
