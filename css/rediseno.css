@@ -775,3 +775,90 @@
 .c-escaner .e-otro { min-height: 56px; padding: 0 24px; border-radius: var(--r-redondo); background: var(--basalto-3); font-size: var(--t15); font-weight: 700; color: var(--harina-texto); transition: transform .14s var(--curva-salida); }
 .c-escaner .e-otro:active { transform: scale(.94); }
 .c-escaner .c-tarjeta-off:not(.visible) { transform: translateY(calc(100% + 80px)); }
+
+/* ── Ajustes (G149-G150; tableros 30 y 33): el zurrón en la tarjeta oscura y listas sin caja ───────── */
+.rd-ajustes .a-zurron { padding: 18px 20px 8px; }
+.rd-ajustes .a-z-cab { display: flex; align-items: center; gap: 14px; }
+.rd-ajustes .a-z-ic { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--basalto-3); color: var(--millo); display: grid; place-items: center; }
+.rd-ajustes .a-z-ic svg { width: 26px; height: 26px; }
+.rd-ajustes .a-z-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 6px; }
+.rd-ajustes .a-pil { min-height: 48px; padding: 0 12px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 700; transition: transform .14s var(--curva-salida); }
+.rd-ajustes .a-pil:active { transform: scale(.95); }
+.rd-ajustes .a-pil.millo { background: var(--millo); color: var(--basalto); }
+.rd-ajustes .a-pil.hueco { box-shadow: inset 0 0 0 2px var(--basalto-3); color: var(--harina-texto); }
+.rd-ajustes .a-h2 { margin: 30px 0 4px; font-family: var(--letra-titulo); font-stretch: var(--estrecha, 75%); font-weight: 800; font-size: var(--t28); line-height: 1; color: var(--basalto); }
+.rd-ajustes .a-lista { list-style: none; margin: 0; padding: 0; }
+.rd-ajustes .a-lista > li + li { border-top: 1px solid var(--harina-2); }
+.rd-ajustes .a-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 9px 0; text-align: left; color: var(--basalto); }
+.rd-ajustes button.a-fila { transition: transform .14s var(--curva-salida); }
+.rd-ajustes button.a-fila:active { transform: scale(.985); }
+.rd-ajustes .a-fila.en-columna { flex-direction: column; align-items: stretch; gap: 10px; }
+.rd-ajustes .a-txt { flex: 1; min-width: 0; }
+.rd-ajustes .a-txt b { display: block; font-size: var(--t17); font-weight: 600; line-height: 1.2; }
+.rd-ajustes .a-txt small { display: block; margin-top: 2px; font-size: var(--t13); font-weight: 400; line-height: 1.35; color: var(--tierra-tinta); text-wrap: pretty; }
+.rd-ajustes .a-zurron .a-txt b { font-weight: 700; color: var(--harina-texto); }
+.rd-ajustes .a-zurron .a-txt small { color: var(--piedra); }
+.rd-ajustes .a-zurron .a-fila { min-height: 56px; margin-top: 4px; box-shadow: 0 -1px 0 var(--basalto-3); color: var(--harina-texto); }
+.rd-ajustes .a-zurron .a-fila .a-txt b { font-weight: 500; font-size: var(--t15); }
+.rd-ajustes .a-enlace { flex: none; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); }
+.rd-ajustes .a-chev { flex: none; width: 20px; height: 20px; color: var(--tierra-tinta); }
+.rd-ajustes .a-fila.peligro .a-txt b { color: var(--almagre-tinta); }
+/* El interruptor es el de siempre (el grano que cruza, tablero 16); dentro de la tarjeta oscura, con sus colores de noche */
+.rd-ajustes .a-zurron .interruptor i { background: var(--basalto-2); box-shadow: inset 0 0 0 2px var(--basalto-3); }
+.rd-ajustes .a-zurron .interruptor input:checked + i { background: #3A2E18; box-shadow: inset 0 0 0 2px var(--millo); }
+/* Días por semana: fichas redondas; la elegida, oscura */
+.rd-ajustes .a-dias { display: flex; gap: 6px; }
+.rd-ajustes .a-dias button { flex: 1 1 0; min-width: 0; height: 44px; border-radius: var(--r-redondo); background: var(--harina-2); font-size: var(--t15); font-weight: 600; color: var(--basalto); transition: background-color .18s, color .18s, transform .14s var(--curva-salida); }
+.rd-ajustes .a-dias button:first-child { flex: 1.9 1 0; }
+.rd-ajustes .a-dias button:active { transform: scale(.92); }
+.rd-ajustes .a-dias button[aria-checked="true"] { background: var(--basalto); color: var(--millo); font-weight: 700; }
+/* − cifra + */
+.rd-ajustes .a-paso { flex: none; display: flex; align-items: center; gap: 4px; }
+.rd-ajustes .a-paso button { width: 44px; height: 44px; border-radius: 50%; background: var(--harina-2); color: var(--basalto); display: grid; place-items: center; transition: transform .14s var(--curva-salida), opacity .18s; }
+.rd-ajustes .a-paso button:active { transform: scale(.88); }
+.rd-ajustes .a-paso button[disabled] { opacity: .35; }
+.rd-ajustes .a-paso svg { width: 20px; height: 20px; }
+.rd-ajustes .a-paso b { min-width: 56px; font-size: var(--t21); line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.rd-ajustes .pie-ajustes { display: block; margin-top: 28px; padding: 0; text-align: left; }
+.rd-ajustes .pie-ajustes p { margin: 0; font-size: var(--t15); font-weight: 700; color: var(--basalto); }
+.rd-ajustes .pie-ajustes .a-enlace { min-height: 44px; }
+.rd-ajustes .legal { margin-top: 8px; font-size: var(--t13); line-height: 1.4; color: var(--tierra-tinta); text-align: left; }
+.rd-ajustes .legal a { color: var(--almagre-tinta); }
+@media (max-width: 400px) { .rd-ajustes .a-dias { gap: 4px; } .rd-ajustes .a-paso b { min-width: 48px; } }
+
+/* ── Las hojas de Ajustes, oscuras: el material, sobre ti, tu objetivo y los pesos de partida (tablero 33) ── */
+.hoja:not(.clara) .fila { min-height: 60px; padding: 8px 0; border-bottom: 0; color: var(--harina-texto); }
+.hoja:not(.clara) .fila + .fila { box-shadow: 0 -1px 0 var(--basalto-3); }
+.hoja:not(.clara) .fila > .que { font-size: var(--t17); font-weight: 600; }
+.hoja:not(.clara) .fila > .que small { margin-top: 1px; font-size: var(--t13); color: var(--piedra); }
+.hoja:not(.clara) .fila .campo { width: 112px; height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-redondo); background: var(--harina); color: var(--basalto); font-family: var(--letra-titulo); font-stretch: var(--estrecha, 75%); font-weight: 800; font-size: var(--t21); text-align: right; }
+.hoja:not(.clara) .fila .campo::placeholder { color: #9C8F7C; }
+.hoja:not(.clara) .fila .campo:focus { box-shadow: 0 0 0 3px var(--millo); }
+.hoja:not(.clara) .fila .campo[data-mat="mancuernas"] { width: 148px; }
+.hoja .mat-titulo { margin: 18px 0 2px; font-size: var(--t15); font-weight: 700; color: var(--harina-texto); opacity: 1; }
+.hoja .mat-nota { margin: 10px 0 0; font-size: var(--t13); line-height: 1.35; color: var(--piedra); }
+.hoja:not(.clara) .par-chips { display: flex; gap: 6px; }
+.hoja:not(.clara) .par-chips button { min-width: 56px; height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-redondo); background: var(--basalto-3); font-family: var(--letra-titulo); font-stretch: var(--estrecha, 75%); font-weight: 800; font-size: var(--t17); color: var(--harina-texto); transition: background-color .18s, color .18s, transform .14s var(--curva-salida); }
+.hoja:not(.clara) .par-chips button:active { transform: scale(.92); }
+.hoja:not(.clara) .par-chips button[aria-checked="true"] { background: var(--millo); color: var(--basalto); }
+.hoja:not(.clara) .par-chips button[data-sexo] { font-family: var(--letra-texto); font-stretch: normal; font-weight: 600; font-size: var(--t15); }
+/* Tu objetivo: una lista de elegir, con su círculo */
+.hoja .elecciones { gap: 0; margin: 10px -12px 0; }
+.hoja .tarjeta-eleccion { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 12px; border: 0; border-radius: var(--r16); background: none; text-align: left; transition: background-color .2s, transform .14s var(--curva-salida); }
+.hoja .tarjeta-eleccion[aria-checked="true"] { background: var(--basalto-3); }
+.hoja .tarjeta-eleccion b { font-size: var(--t17); font-weight: 600; color: var(--harina-texto); }
+.hoja .tarjeta-eleccion span.d { display: block; margin-top: 1px; font-size: var(--t13); line-height: 1.3; color: var(--piedra); }
+.hoja .ob-radio { flex: none; position: relative; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px #6A625A; transition: background-color .2s, box-shadow .2s; }
+.hoja .ob-radio::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--basalto); transform: scale(0); transition: transform .28s var(--curva-muelle, cubic-bezier(.34,1.56,.64,1)); }
+.hoja .tarjeta-eleccion[aria-checked="true"] .ob-radio { background: var(--millo); box-shadow: none; }
+.hoja .tarjeta-eleccion[aria-checked="true"] .ob-radio::after { transform: scale(1); }
+.hoja .ob-ritmo { min-height: 0; margin-top: 8px; padding-bottom: 0; }
+.hoja .ob-ritmo + .c-medidas { margin-top: 8px; }
+.hoja .ob-ritmo + .c-medidas button { height: 44px; padding: 0 18px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 600; }
+
+/* El campo con su unidad dentro (kg, cm, años): una píldora clara en las hojas oscuras */
+.hoja:not(.clara) .campo-u { flex: none; display: flex; align-items: baseline; justify-content: flex-end; gap: 5px; min-width: 112px; height: 44px; padding: 0 16px; border-radius: var(--r-redondo); background: var(--harina); line-height: 44px; }
+.hoja:not(.clara) .campo-u:focus-within { box-shadow: 0 0 0 3px var(--millo); }
+.hoja:not(.clara) .fila .campo-u .campo { width: 56px; height: 44px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.hoja:not(.clara) .fila .campo-u .campo[data-mat="mancuernas"] { width: 96px; }
+.hoja:not(.clara) .campo-u small { font-size: var(--t13); font-weight: 500; color: #665C51; }

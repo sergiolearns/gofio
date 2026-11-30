@@ -2,7 +2,7 @@
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
 import { estado, ajuste, ponerAjuste, arrancar, DESCANSO_POR_DEFECTO } from '../logica.js';
-import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pedirNumero, nombreCorto, materialDe } from '../ui.js';
+import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as S from '../sonidos.js';
 import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
 import { fuentes } from './comida.js';
@@ -73,62 +73,80 @@ export function ajustesPantalla(_, nav) {
   const avisosOn = avisosActivos();
   const avisosSub = !SERVIDOR ? 'Pronto: falta montar el servidor' : !avisosPosibles() ? 'Solo con la app instalada en el iPhone' : 'Al acabar el descanso y, si sales a mitad de una serie, «¿Hecha?»';
   const interruptor = (dato, on, extra = '') => `<span class="interruptor"><input type="checkbox" role="switch" ${dato} ${on ? 'checked' : ''} ${extra}><i></i></span>`;
-  const resumenEsc = `Discos de ${kg(mat.disco)} · barra ${kg(mat.barra)} · mancuernas ${verEscalon(mat.mancuernas)}`;
+  const disc = (v) => String(v).replace('.', ',');
+  const manc = Array.isArray(mat.mancuernas) ? `mancuernas de ${mat.mancuernas.length} pesos` : `mancuernas de ${disc(mat.mancuernas)} en ${disc(mat.mancuernas)}`;
+  const resumenEsc = `Discos de ${disc(mat.disco)}, barra de ${disc(mat.barra)} y ${manc}.`;
+  const CHEV = icono('sigue', 'class="a-chev"');
+  // Las piezas de una fila: el texto (con su línea pequeña), un interruptor, un paso de − y +, o una flecha.
+  const txt = (t, sub = '', dato = '') => `<span class="a-txt"><b>${t}</b>${sub ? `<small ${dato}>${sub}</small>` : ''}</span>`;
+  const paso = (k, v, etiqueta) => `<span class="a-paso"><button type="button" data-paso="${k}" data-d="-1" data-son="-1" aria-label="Menos ${etiqueta}">${icono('menos')}</button><b class="cifra num" data-v="${k}">${v}</b><button type="button" data-paso="${k}" data-d="1" data-son="1" aria-label="Más ${etiqueta}">${icono('mas')}</button></span>`;
+  const p = ajuste('perfil');
+  const cargasN = Object.keys(ajuste('cargasIniciales')).length;
 
-  const nodo = el(`<section class="ajustes" aria-labelledby="titulo-ajustes">
-    <h1 class="titular grande" id="titulo-ajustes">Ajustes</h1>
+  const nodo = el(`<section class="ajustes rd-casa rd-ajustes" aria-labelledby="titulo-ajustes">
+    ${GRANO_GRANDE}
+    <div class="rd-cab"><h1 class="titular grande" id="titulo-ajustes">Ajustes</h1></div>
+
+    <div class="rd-tarjeta a-zurron">
+      <div class="a-z-cab"><span class="a-z-ic" aria-hidden="true">${icono('zurron')}</span><span class="a-txt"><b>Todo vive solo en este móvil</b><small>${nSes} ${nSes === 1 ? 'molienda' : 'moliendas'}, ${copiaTxt}.</small></span></div>
+      <div class="a-z-botones"><button class="a-pil millo" type="button" data-exportar>Guardar copia</button><button class="a-pil hueco" type="button" data-importar>Importar</button></div>
+      <label class="a-fila"><span class="a-txt"><b>Recuérdamelo los domingos</b></span>${interruptor('data-recordatorio', ajuste('recordatorio'))}</label>
+    </div>
 ${instalacionVieja() ? `
-    <div class="grupo"><h2>Falta un paso</h2><div class="tarjeta">
-      <div class="fila"><span class="que">Vuelve a instalar Gofio<small>Tu iPhone guardó cómo se veía la app al instalarla. Para que llegue al borde de abajo:<br>1. Guarda una copia (en «El zurrón»).<br>2. Quita Gofio de la pantalla de inicio.<br>3. En Safari, abre gofio.sergiolearns.com. Si sale «Hay versión nueva», toca «Actualizar».<br>4. Compartir → Añadir a pantalla de inicio.<br>5. Ábrela y toca «Tengo una copia».</small></span></div>
-    </div></div>` : ''}
+    <h2 class="a-h2">Falta un paso</h2>
+    <div class="a-fila"><span class="a-txt"><b>Vuelve a instalar Gofio</b><small>Tu iPhone guardó cómo se veía la app al instalarla. Para que llegue al borde de abajo:<br>1. Guarda una copia, aquí arriba.<br>2. Quita Gofio de la pantalla de inicio.<br>3. En Safari, abre gofio.sergiolearns.com. Si sale «Hay versión nueva», toca «Actualizar».<br>4. Compartir y «Añadir a pantalla de inicio».<br>5. Ábrela y toca «Tengo una copia».</small></span></div>` : ''}
 
-    <div class="grupo"><h2>Tu plan</h2><div class="tarjeta">
-      <button class="fila tocable" type="button" data-plan style="width:100%;text-align:left"><span class="que">${esc(plantilla.propuesta ? 'La rutina de Gofio' : 'Tu rutina')}<small>${esc(objetivo)} · ${plantilla.dias.length} días · ${plantilla.dias.map((d) => esc(d.nombre)).join(', ')}</small></span><span class="enlace">Cambiar</span></button>
-    </div></div>
+    <h2 class="a-h2">Tu plan</h2>
+    <ul class="a-lista">
+      <li><button class="a-fila" type="button" data-plan>${txt(esc(plantilla.propuesta ? 'La rutina de Gofio' : 'Tu rutina'), `${esc(objetivo)}, ${plantilla.dias.length} días. ${plantilla.dias.map((d) => esc(d.nombre)).join(', ')}.`)}<span class="a-enlace">Cambiar</span></button></li>
+    </ul>
 
-    <div class="grupo"><h2>El zurrón</h2><div class="tarjeta">
-      <div class="fila" style="border:0;padding-bottom:4px"><span class="que">Todo vive solo en este móvil<small>${nSes} ${nSes === 1 ? 'molienda' : 'moliendas'} · ${copiaTxt}</small></span></div>
-      <div class="botones-zurron"><button class="boton oscuro" type="button" data-exportar>Guardar copia</button><button class="boton harina" type="button" data-importar>Importar</button></div>
-      <label class="fila"><span class="que">Recuérdamelo los domingos</span>${interruptor('data-recordatorio', ajuste('recordatorio'))}</label>
-    </div></div>
+    <h2 class="a-h2">Sonidos</h2>
+    <ul class="a-lista">
+      <li><label class="a-fila">${txt('Sonidos', 'Piedra, madera y aire. Solo en lo importante.')}${interruptor('data-sonidos', sonidos)}</label></li>
+      <li><label class="a-fila">${txt('Tic-tac en el descanso', 'El reloj y la muela de fondo, muy bajo.')}${interruptor('data-tictac', tictac, sonidos ? '' : 'disabled')}</label></li>
+      <li><label class="a-fila">${txt('Avisos al salir de la app', esc(avisosSub), 'data-avisos-sub')}${interruptor('data-avisos', avisosOn, avisosPosibles() ? '' : 'disabled')}</label></li>
+    </ul>
 
-    <div class="grupo"><h2>Sonidos</h2><div class="tarjeta">
-      <label class="fila"><span class="que">Sonidos<small>Piedra, madera y aire. Solo en lo importante.</small></span>${interruptor('data-sonidos', sonidos)}</label>
-      <label class="fila"><span class="que">Tic-tac en el descanso<small>Reloj y la muela de fondo, muy bajo</small></span>${interruptor('data-tictac', tictac, sonidos ? '' : 'disabled')}</label>
-      <label class="fila"><span class="que">Avisos al salir de la app<small data-avisos-sub>${esc(avisosSub)}</small></span>${interruptor('data-avisos', avisosOn, avisosPosibles() ? '' : 'disabled')}</label>
-    </div></div>
+    <h2 class="a-h2">Entreno</h2>
+    <ul class="a-lista">
+      <li><div class="a-fila en-columna">${txt('Días por semana', 'En Auto, tu media.')}
+        <div class="a-dias" role="radiogroup" aria-label="Días por semana">${['auto', 1, 2, 3, 4, 5, 6].map((v) => `<button type="button" role="radio" data-dps="${v}" data-son="pop" aria-checked="${String(dps ?? 'auto') === String(v)}">${v === 'auto' ? 'Auto' : v}</button>`).join('')}</div></div></li>
+      <li><div class="a-fila">${txt('Minutos por sesión')}${paso('min', ajuste('minutos'), 'minutos')}</div></li>
+      <li><div class="a-fila">${txt('Descanso largo', 'Ejercicios grandes.')}${paso('multi', mmss(desc.multi), 'descanso largo')}</div></li>
+      <li><div class="a-fila">${txt('Descanso corto', 'Ejercicios pequeños.')}${paso('aislamiento', mmss(desc.aislamiento), 'descanso corto')}</div></li>
+      <li><button class="a-fila" type="button" data-escalones>${txt('El material del gimnasio', esc(resumenEsc))}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-cargas>${txt('Pesos de partida', cargasN ? `${cargasN} con peso. El resto, en la primera serie.` : 'En la primera serie de cada ejercicio.')}${CHEV}</button></li>
+      <li><label class="a-fila">${txt('Tostar antes de moler', 'Movilidad del día, de 5 a 8 minutos. Se salta con un toque.')}${interruptor('data-tostar', ajuste('tostar') !== false)}</label></li>
+    </ul>
 
-    <div class="grupo"><h2>Entreno</h2><div class="tarjeta">
-      <label class="fila"><span class="que">Días por semana<small>Auto = tu media</small></span><span class="valor-caja"><span data-dps-v>${dps ?? 'Auto'}</span>
-        <select data-dps aria-label="Días por semana">${['auto', 1, 2, 3, 4, 5, 6].map((v) => `<option value="${v}" ${String(dps ?? 'auto') === String(v) ? 'selected' : ''}>${v === 'auto' ? 'Auto' : v}</option>`).join('')}</select></span></label>
-      <button class="fila tocable" type="button" data-min style="width:100%;text-align:left"><span class="que">Minutos por sesión</span><span class="valor-caja">${ajuste('minutos')}</span></button>
-      <button class="fila tocable" type="button" data-desc="multi" style="width:100%;text-align:left"><span class="que">Descanso largo<small>Ejercicios grandes</small></span><span class="valor-caja">${mmss(desc.multi)}</span></button>
-      <button class="fila tocable" type="button" data-desc="aislamiento" style="width:100%;text-align:left"><span class="que">Descanso corto<small>Ejercicios pequeños</small></span><span class="valor-caja">${mmss(desc.aislamiento)}</span></button>
-      <button class="fila tocable" type="button" data-escalones style="width:100%;text-align:left"><span class="que">El material del gimnasio<small>${esc(resumenEsc)}</small></span><span class="valor-caja">Ver</span></button>
-      <button class="fila tocable" type="button" data-cargas style="width:100%;text-align:left"><span class="que">Pesos de partida<small>${Object.keys(ajuste('cargasIniciales')).length} con peso · el resto, en la primera serie</small></span><span class="valor-caja">Ver</span></button>
-      <label class="fila"><span class="que">Tostar antes de moler<small>Movilidad del día, 5-8 min. Se salta con un toque.</small></span>${interruptor('data-tostar', ajuste('tostar') !== false)}</label>
-    </div></div>
+    <h2 class="a-h2">Comida</h2>
+    <ul class="a-lista">
+      <li><button class="a-fila" type="button" data-objetivo>${txt('Objetivo', esc(objetivoTxt()))}<span class="a-enlace">Cambiar</span></button></li>
+      <li><label class="a-fila">${txt('Sin números', 'Oculta calorías y peso. Quedan la proteína y si apuntaste.')}${interruptor('data-sin-numeros', !!ajuste('sinNumeros'))}</label></li>
+      <li><button class="a-fila" type="button" data-miscosas>${txt('Mis alimentos y ollas', `${estado.ollas.length} ${estado.ollas.length === 1 ? 'olla' : 'ollas'} y ${estado.alimentos.length} ${estado.alimentos.length === 1 ? 'alimento tuyo' : 'alimentos tuyos'}.`)}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-fuentes>${txt('De dónde salen los números', 'BEDCA, TCAC, USDA y Open Food Facts.')}${CHEV}</button></li>
+    </ul>
 
-    <div class="grupo"><h2>Comida</h2><div class="tarjeta">
-      <button class="fila tocable" type="button" data-objetivo style="width:100%;text-align:left"><span class="que">Objetivo<small>${esc(objetivoTxt())}</small></span><span class="valor-caja">Cambiar</span></button>
-      <label class="fila"><span class="que">Sin números<small>Oculta calorías y peso. Quedan la proteína y si apuntaste.</small></span>${interruptor('data-sin-numeros', !!ajuste('sinNumeros'))}</label>
-      <button class="fila tocable" type="button" data-miscosas style="width:100%;text-align:left"><span class="que">Mis alimentos y ollas<small>${estado.ollas.length} ${estado.ollas.length === 1 ? 'olla' : 'ollas'} · ${estado.alimentos.length} ${estado.alimentos.length === 1 ? 'alimento tuyo' : 'alimentos tuyos'}</small></span><span class="valor-caja">Ver</span></button>
-      <button class="fila tocable" type="button" data-fuentes style="width:100%;text-align:left"><span class="que">De dónde salen los números<small>BEDCA (AESAN), TCAC (ICBF), USDA y Open Food Facts</small></span><span class="valor-caja">Ver</span></button>
-    </div></div>
+    <h2 class="a-h2">Sobre ti</h2>
+    <ul class="a-lista">
+      <li><button class="a-fila" type="button" data-perfil>${txt('Peso, altura y edad', perfilTxt())}<span class="a-enlace">${p.altura && p.edad ? 'Editar' : 'Poner'}</span></button></li>
+    </ul>
 
-    <div class="grupo"><h2>Sobre ti</h2><div class="tarjeta">
-      <button class="fila tocable" type="button" data-perfil style="width:100%;text-align:left"><span class="que">Peso, altura y edad<small>${perfilTxt()}</small></span><span class="enlace">Editar</span></button>
-    </div></div>
+    <h2 class="a-h2">Pantalla</h2>
+    <ul class="a-lista">
+      <li><div class="a-fila">${txt('Reducir movimiento', `Lo decide tu iPhone.${matchMedia('(prefers-reduced-motion: reduce)').matches ? ' Ahora, sí.' : ''}`)}</div></li>
+      <li><div class="a-fila">${txt('Medidas', ' ', 'data-medidas')}</div></li>
+    </ul>
 
-    <div class="grupo"><h2>Pantalla</h2><div class="tarjeta">
-      <div class="fila"><span class="que">Reducir movimiento<small>Lo decide tu iPhone${matchMedia('(prefers-reduced-motion: reduce)').matches ? ' · ahora, sí' : ''}</small></span></div>
-      <div class="fila"><span class="que">Medidas<small data-medidas></small></span></div>
-    </div></div>
+    <h2 class="a-h2">Tus datos</h2>
+    <ul class="a-lista">
+      <li><button class="a-fila peligro" type="button" data-borrar>${txt('Borrar todo', 'Lo de este móvil. Sin copia en el zurrón, no hay vuelta atrás.')}${CHEV}</button></li>
+    </ul>
 
     <div class="pie-ajustes">
-      <button class="enlace" type="button" data-borrar>Borrar todo</button>
-      <p>Gofio ${VERSION} · Hecho en Canarias</p>
-      <button class="enlace" type="button" data-version style="font-size:14px">Buscar versión nueva</button>
+      <p>Gofio ${VERSION}. Hecho en Canarias.</p>
+      <button class="a-enlace" type="button" data-version>Buscar versión nueva</button>
     </div>
     <p class="legal">App de bienestar, no médica. Si notas dolor en el pecho, mareo fuerte o dolor en una articulación, para y consulta. Letras: Bricolage Grotesque y Hanken Grotesk (licencia OFL). <a href="https://sergiolearns.com" target="_blank" rel="noopener">Hecho por Sergio Learns</a>.</p>
   </section>`);
@@ -155,12 +173,28 @@ ${instalacionVieja() ? `
       if (fallo) { e.target.checked = false; avisar(fallo); } else avisar('Te aviso al acabar cada descanso.');
     } else await apagarAvisos();
   };
-  $('[data-dps]').onchange = (e) => { ponerAjuste('diasPorSemana', e.target.value === 'auto' ? null : Number(e.target.value)); $('[data-dps-v]').textContent = e.target.value === 'auto' ? 'Auto' : e.target.value; };
-  $('[data-min]').onclick = async () => {
-    const v = await pedirNumero({ titulo: 'Minutos por sesión', sub: 'Lo que sueles tener, de 15 a 180.', valor: ajuste('minutos'), unidad: 'min', decimal: false });
-    if (v >= 15 && v <= 180) { await ponerAjuste('minutos', Math.round(v)); nav.refrescar(); }
+  // Días por semana: una fila de fichas; la elegida, oscura.
+  nodo.querySelectorAll('[data-dps]').forEach((b) => b.addEventListener('click', () => {
+    ponerAjuste('diasPorSemana', b.dataset.dps === 'auto' ? null : Number(b.dataset.dps)); vibrar();
+    nodo.querySelectorAll('[data-dps]').forEach((x) => x.setAttribute('aria-checked', String(x === b))); pop(b, 1.1);
+  }));
+  // Minutos y descansos: − y + sin salir de la pantalla. Minutos de 5 en 5 (15 a 180); descansos de 30 en 30 s, nunca
+  // menos de 1:00 (R24). La cifra entra por el lado hacia el que cambia.
+  const PASOS = {
+    min: { lee: () => ajuste('minutos'), paso: 5, de: 15, a: 180, ver: (v) => v, pon: (v) => ponerAjuste('minutos', v) },
+    multi: { lee: () => ajuste('descanso').multi, paso: 30, de: 60, a: 240, ver: mmss, pon: (v) => ponerAjuste('descanso', { ...ajuste('descanso'), multi: v }) },
+    aislamiento: { lee: () => ajuste('descanso').aislamiento, paso: 30, de: 60, a: 240, ver: mmss, pon: (v) => ponerAjuste('descanso', { ...ajuste('descanso'), aislamiento: v }) },
   };
-  nodo.querySelectorAll('[data-desc]').forEach((b) => b.addEventListener('click', () => elegirDescanso(b.dataset.desc, () => nav.refrescar())));
+  const topes = (k) => { const P = PASOS[k], v = P.lee(); nodo.querySelectorAll(`[data-paso="${k}"]`).forEach((b) => { b.disabled = Number(b.dataset.d) < 0 ? v <= P.de : v >= P.a; }); };
+  Object.keys(PASOS).forEach(topes);
+  nodo.querySelectorAll('[data-paso]').forEach((b) => b.addEventListener('click', async () => {
+    const k = b.dataset.paso, P = PASOS[k], d = Number(b.dataset.d);
+    const v = Math.min(P.a, Math.max(P.de, Math.round((P.lee() + d * P.paso) / P.paso) * P.paso));
+    if (v === P.lee()) return;
+    await P.pon(v); vibrar(); topes(k);
+    const c = nodo.querySelector(`[data-v="${k}"]`); c.textContent = P.ver(v);
+    if (!reduceMovimiento()) c.animate([{ transform: `translateY(${d * 10}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }));
   $('[data-escalones]').onclick = () => editarMaterial(() => nav.refrescar());
   $('[data-cargas]').onclick = () => editarCargas(() => nav.refrescar());
   $('[data-perfil]').onclick = () => editarPerfil(() => nav.refrescar());
@@ -174,6 +208,8 @@ ${instalacionVieja() ? `
     e.currentTarget.textContent = hay ? 'Actualizando…' : 'Ya tienes la última';
   };
   $('[data-plan]').onclick = () => nav.ir('bienvenida', { paso: 1, desdeAjustes: true });
+  // Al encender o apagar, la fila da un bote corto: se nota qué ha cambiado.
+  nodo.querySelectorAll('.interruptor input').forEach((i) => i.addEventListener('change', () => pop(i.closest('.interruptor'), 1.08)));
   $('[data-borrar]').onclick = async () => {
     const ok = await confirmar({ titulo: '¿Borrar todo?', texto: 'Sesiones, series, notas y ajustes de este móvil. Sin nada en el zurrón, no hay vuelta atrás.', si: 'Borrar todo', peligro: true });
     if (!ok) return;
@@ -184,40 +220,44 @@ ${instalacionVieja() ? `
   const cs = getComputedStyle(document.documentElement);
   const ar = window.gofioPantalla?.arriba;
   const barra = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content;
-  med.textContent = `${screen.width} × ${screen.height} · falta ${cs.getPropertyValue('--falta').trim() || '0px'}`.replace('px', ' px')
-    + (navigator.standalone ? ` · barra ${ar > 0 ? 'translúcida' : 'opaca'}` : ` · en Safari · al instalar, barra ${barra === 'default' ? 'opaca' : 'translúcida'}`);
-  // G153 · La letra de leer que manda el sistema (17 px por defecto en iOS): con esto se ve si Gofio sigue el tamaño de letra del iPhone.
-  med.textContent += ` · letra ${Math.round(parseFloat(cs.fontSize) * 10) / 10} px`.replace('.', ',');
-  return { nodo, clara: true, pestana: 'ajustes', alEntrar({ refresco } = {}) { if (!refresco) escalonar(nodo.querySelectorAll('.grupo, .pie-ajustes'), { desde: 40, retraso: 50 }); } };
+  const falta = (cs.getPropertyValue('--falta').trim() || '0px').replace('px', ' px');
+  med.textContent = `${screen.width} × ${screen.height}, falta ${falta}, `
+    + (navigator.standalone ? `barra ${ar > 0 ? 'translúcida' : 'opaca'}` : `en Safari (al instalar, barra ${barra === 'default' ? 'opaca' : 'translúcida'})`)
+    // G153 · La letra de leer que manda el sistema (17 px por defecto en iOS): con esto se ve si Gofio sigue el tamaño de letra del iPhone.
+    + `, letra de ${String(Math.round(parseFloat(cs.fontSize) * 10) / 10).replace('.', ',')} px.`;
+  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab'); };
+  return {
+    nodo, clara: true, pestana: 'ajustes', cinta: false,
+    alEntrar({ refresco } = {}) {
+      medir(); requestAnimationFrame(medir);
+      if (refresco || reduceMovimiento()) return;
+      const sal = 'cubic-bezier(.22,1,.36,1)';
+      nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: sal });
+      nodo.querySelector('.rd-cab h1')?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 60, easing: sal, fill: 'backwards' });
+      nodo.querySelector('.a-zurron')?.animate([{ opacity: 0, transform: 'translateY(26px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 140, easing: sal, fill: 'backwards' });
+      nodo.querySelector('.a-z-ic svg')?.animate([{ transform: 'translateY(-10px) rotate(-12deg)' }, { transform: 'translateY(2px) rotate(4deg)', offset: 0.6 }, { transform: 'none' }], { duration: 520, delay: 360, easing: 'ease-out', fill: 'backwards' });
+      escalonar([...nodo.querySelectorAll('.a-h2, .a-lista > li')].slice(0, 10), { desde: 260, retraso: 36 });
+    },
+  };
 }
 
-/** Descanso largo o corto (R24): por defecto 2:30 y 1:30; nunca menos de 60 s. */
-function elegirDescanso(clave, alTerminar) {
-  const actual = ajuste('descanso')[clave];
-  const opciones = [60, 90, 120, 150, 180, 210, 240];
-  const { nodo, cerrar } = hoja(`<h2>${clave === 'multi' ? 'Descanso largo' : 'Descanso corto'}</h2><p class="sub">${clave === 'multi' ? 'Ejercicios grandes. Gofio propone 2:30.' : 'Ejercicios pequeños. Gofio propone 1:30.'}</p>
-    <div class="fila-opciones" style="flex-wrap:wrap">${opciones.map((v) => `<button class="chip" type="button" data-v="${v}" aria-pressed="${v === actual}" style="flex:1 0 22%">${mmss(v)}</button>`).join('')}</div>`, { clara: true });
-  nodo.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', async () => {
-    await ponerAjuste('descanso', { ...ajuste('descanso'), [clave]: Number(b.dataset.v) }); vibrar(); cerrar(); alTerminar?.();
-  }));
-}
 /** G123 · El material del gimnasio (R12): el disco más pequeño, las barras y lo demás. Gofio solo propone pesos que se montan. */
 function editarMaterial(alTerminar) {
   const m = ajuste('material');
-  const fila = (k, t, sub) => `<label class="fila"><span class="que">${t}${sub ? `<small>${sub}</small>` : ''}</span><input class="campo" data-mat="${k}" inputmode="${k === 'mancuernas' ? 'text' : 'decimal'}" value="${esc(verEscalon(m[k]))}"></label>`;
+  const fila = (k, t, sub) => `<label class="fila"><span class="que">${t}${sub ? `<small>${sub}</small>` : ''}</span><span class="campo-u"><input class="campo" data-mat="${k}" inputmode="${k === 'mancuernas' ? 'text' : 'decimal'}" value="${esc(verEscalon(m[k]))}" aria-label="${t}, en kilos"><small>kg</small></span></label>`;
   const { nodo, cerrar } = hoja(`<h2>El material del gimnasio</h2><p class="sub">Gofio solo propone pesos que puedes montar.</p>
     <h3 class="mat-titulo">Discos</h3>
-    <div class="fila mat-disco"><span class="que">El más pequeño<small>el que usas de verdad</small></span>
+    <div class="fila mat-disco"><span class="que">El más pequeño<small>El que usas de verdad.</small></span>
       <span class="par-chips" role="radiogroup" aria-label="El disco más pequeño">${[1.25, 2.5, 5].map((v) => `<button type="button" role="radio" data-disco="${v}" data-son="pop" aria-checked="${v === m.disco}">${kg(v)}</button>`).join('')}</span></div>
-    ${fila('barra', 'Barra', 'se apunta con su peso')}
-    ${fila('barraZ', 'Barra Z', 'press francés')}
+    ${fila('barra', 'Barra', 'Se apunta con su peso.')}
+    ${fila('barraZ', 'Barra Z', 'Press francés.')}
     <p class="mat-nota">En la Smith y en las máquinas de discos apuntas solo los discos.</p>
-    <h3 class="mat-titulo">Lo demás</h3>
-    ${fila('mancuernas', 'Mancuernas', 'cada una · el salto o la lista: 10; 12,5; 15')}
+    <h3 class="mat-titulo">Lo demás, de cuánto en cuánto sube</h3>
+    ${fila('mancuernas', 'Mancuernas', 'Cada una. El salto o la lista: 10; 12,5; 15.')}
     ${fila('placas', 'Máquinas de placas')}
     ${fila('polea', 'Poleas')}
     ${fila('lastre', 'Lastre')}
-    <div class="botones"><button class="boton" type="button" data-guardar-mat>Guardar</button></div>`, { clara: true });
+    <div class="botones"><button class="boton" type="button" data-guardar-mat>Guardar</button></div>`);
   let disco = m.disco;
   nodo.querySelectorAll('[data-disco]').forEach((b) => b.addEventListener('click', () => {
     disco = Number(b.dataset.disco); vibrar();
@@ -233,23 +273,23 @@ function editarMaterial(alTerminar) {
   };
 }
 /** Peso, altura, edad y sexo (para la comida, v0.3: R1 y R7). Opcional. */
-const perfilTxt = () => { const p = ajuste('perfil'); return p.altura && p.edad ? `${p.altura} cm · ${p.edad} años · ${p.sexo === 'mujer' ? 'mujer' : 'hombre'}` : 'Para tu proteína y tu gasto en reposo'; };
+const perfilTxt = () => { const p = ajuste('perfil'); return p.altura && p.edad ? `${p.altura} cm, ${p.edad} años, ${p.sexo === 'mujer' ? 'mujer' : 'hombre'}.` : 'Para tu proteína y tu gasto en reposo.'; };
 const objetivoTxt = () => {
   const o = ajuste('objetivo'), r = ajuste('ritmo');
   const base = G.OBJETIVOS[o]?.nombre ?? 'Recomposición';
-  if (o === 'perder-grasa') return `${base} · ${String(r ?? 0.5).replace('.', ',')} % del peso por semana`;
-  if (o === 'ganar-musculo') return `${base} · ${String(r ?? 0.25).replace('.', ',')} % del peso por semana`;
-  return `${base} · casi plano y la fuerza subiendo`;
+  if (o === 'perder-grasa') return `${base}: ${String(r ?? 0.5).replace('.', ',')} % del peso por semana.`;
+  if (o === 'ganar-musculo') return `${base}: ${String(r ?? 0.25).replace('.', ',')} % del peso por semana.`;
+  return `${base}: casi plano y la fuerza subiendo.`;
 };
 function editarPerfil(alTerminar) {
   const perfil = ajuste('perfil');
   let sexo = perfil.sexo ?? 'hombre';
   const { nodo, cerrar } = hoja(`<h2>Sobre ti</h2><p class="sub">Opcional. Tu proteína sale de tu peso; tu gasto en reposo, de los cuatro (Mifflin-St Jeor). Tu peso de cada mañana manda sobre este.</p>
-    <div><label class="fila"><span class="que">Peso<small>kg</small></span><input class="campo" data-perfil="peso" inputmode="decimal" value="${perfil.peso ?? ''}"></label>
-    <label class="fila"><span class="que">Altura<small>cm</small></span><input class="campo" data-perfil="altura" inputmode="numeric" value="${perfil.altura ?? ''}"></label>
-    <label class="fila"><span class="que">Edad</span><input class="campo" data-perfil="edad" inputmode="numeric" value="${perfil.edad ?? ''}"></label>
-    <div class="fila"><span class="que">Sexo<small>Solo para la fórmula</small></span><span class="par-chips" role="radiogroup" aria-label="Sexo">${[['hombre', 'Hombre'], ['mujer', 'Mujer']].map(([v, t]) => `<button type="button" role="radio" data-sexo="${v}" data-son="pop" aria-checked="${v === sexo}">${t}</button>`).join('')}</span></div></div>
-    <div class="botones"><button class="boton" type="button">Guardar</button></div>`, { clara: true });
+    <div><label class="fila"><span class="que">Peso</span><span class="campo-u"><input class="campo" data-perfil="peso" inputmode="decimal" placeholder="—" value="${perfil.peso ?? ''}" aria-label="Peso, en kilos"><small>kg</small></span></label>
+    <label class="fila"><span class="que">Altura</span><span class="campo-u"><input class="campo" data-perfil="altura" inputmode="numeric" placeholder="—" value="${perfil.altura ?? ''}" aria-label="Altura, en centímetros"><small>cm</small></span></label>
+    <label class="fila"><span class="que">Edad</span><span class="campo-u"><input class="campo" data-perfil="edad" inputmode="numeric" placeholder="—" value="${perfil.edad ?? ''}" aria-label="Edad, en años"><small>años</small></span></label>
+    <div class="fila"><span class="que">Sexo<small>Solo para la fórmula.</small></span><span class="par-chips" role="radiogroup" aria-label="Sexo">${[['hombre', 'Hombre'], ['mujer', 'Mujer']].map(([v, t]) => `<button type="button" role="radio" data-sexo="${v}" data-son="pop" aria-checked="${v === sexo}">${t}</button>`).join('')}</span></div></div>
+    <div class="botones"><button class="boton" type="button">Guardar</button></div>`);
   nodo.querySelectorAll('[data-sexo]').forEach((b) => b.addEventListener('click', () => { sexo = b.dataset.sexo; nodo.querySelectorAll('[data-sexo]').forEach((x) => x.setAttribute('aria-checked', String(x === b))); vibrar(); }));
   nodo.querySelector('.boton').onclick = async () => {
     const p = { sexo }; nodo.querySelectorAll('[data-perfil]').forEach((i) => { const v = parseFloat(i.value.replace(',', '.')); if (Number.isFinite(v)) p[i.dataset.perfil] = v; });
@@ -264,10 +304,10 @@ function editarObjetivo(alTerminar) {
     const xs = RIT[o];
     const por = G.RITMOS[o]?.porDefecto;
     if (r == null || !xs?.includes(r)) r = por ?? null;
-    return xs ? `<div class="fila"><span class="que">Ritmo<small>% de tu peso por semana${o === 'perder-grasa' ? '. Más de 1 % no se ofrece.' : ''}</small></span></div><div class="c-medidas" role="radiogroup" aria-label="Ritmo">${xs.map((v) => `<button type="button" role="radio" data-ritmo="${v}" aria-pressed="${v === r}">${String(v).replace('.', ',')} %</button>`).join('')}</div>` : '';
+    return xs ? `<div class="fila ob-ritmo"><span class="que">Ritmo<small>En % de tu peso por semana.${o === 'perder-grasa' ? ' Más de 1 % no se ofrece.' : ''}</small></span></div><div class="c-medidas" role="radiogroup" aria-label="Ritmo">${xs.map((v) => `<button type="button" role="radio" data-ritmo="${v}" aria-pressed="${v === r}">${String(v).replace('.', ',')} %</button>`).join('')}</div>` : '';
   };
   const { nodo, cerrar } = hoja(`<h2>Tu objetivo</h2><p class="sub">Cambia las calorías del día y tu proteína. La rutina no cambia.</p>
-    <div class="elecciones" role="radiogroup">${Object.entries(G.OBJETIVOS).map(([id, x]) => `<button class="tarjeta-eleccion" type="button" role="radio" aria-checked="${id === o}" data-obj="${id}"><span><b>${esc(x.nombre)}</b><span class="d">${esc(x.texto)}</span></span></button>`).join('')}</div>
+    <div class="elecciones" role="radiogroup">${Object.entries(G.OBJETIVOS).map(([id, x]) => `<button class="tarjeta-eleccion" type="button" role="radio" aria-checked="${id === o}" data-obj="${id}"><i class="ob-radio" aria-hidden="true"></i><span><b>${esc(x.nombre)}</b><span class="d">${esc(x.texto)}</span></span></button>`).join('')}</div>
     <div data-ritmos>${pintarRitmo()}</div>
     <div class="botones"><button class="boton" type="button" data-ok>Guardar</button></div>`);
   const conectarRitmo = () => nodo.querySelectorAll('[data-ritmo]').forEach((b) => b.addEventListener('click', () => { r = Number(b.dataset.ritmo); nodo.querySelectorAll('[data-ritmo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); }));
@@ -275,7 +315,8 @@ function editarObjetivo(alTerminar) {
   nodo.querySelectorAll('[data-obj]').forEach((b) => b.addEventListener('click', () => {
     o = b.dataset.obj; r = null;
     nodo.querySelectorAll('[data-obj]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    nodo.querySelector('[data-ritmos]').innerHTML = pintarRitmo(); conectarRitmo(); vibrar();
+    const caja = nodo.querySelector('[data-ritmos]'); caja.innerHTML = pintarRitmo(); conectarRitmo(); vibrar();
+    if (!reduceMovimiento()) [...caja.children].forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: k * 40, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
   }));
   nodo.querySelector('[data-ok]').onclick = async () => { await ponerAjuste('objetivo', o); await ponerAjuste('ritmo', r); cerrar(); avisar('Guardado.'); alTerminar?.(); };
 }
@@ -285,9 +326,9 @@ export function formularioCargas() {
   const cargas = ajuste('cargasIniciales');
   const plantilla = ajuste('plantilla');
   const vistos = new Set();
-  return plantilla.dias.map((d) => `<h3 style="font-size:13px;font-weight:700;margin:16px 0 4px;color:inherit;opacity:.75">${esc(d.nombre)}</h3>` + d.ejercicios.filter((e) => !vistos.has(e.ej) && vistos.add(e.ej)).map((e) => {
+  return plantilla.dias.map((d) => `<h3 class="mat-titulo">${esc(d.nombre)}</h3>` + d.ejercicios.filter((e) => !vistos.has(e.ej) && vistos.add(e.ej)).map((e) => {
     const ej = G.ejercicio(e.ej);
-    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? 'Mancuernas · kg cada una' : `${materialDe(ej)} · kg`}</small></span><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}"></label>`;
+    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'Lo que te cuelgas.' : ej.equipo === 'mancuernas' ? 'Mancuernas, cada una.' : `${materialDe(ej)}.`}</small></span><span class="campo-u"><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}" aria-label="${esc(nombreCorto(ej))}, en kilos"><small>kg</small></span></label>`;
   }).join('')).join('');
 }
 export async function guardarCargas(nodo) {
