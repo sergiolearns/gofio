@@ -2,7 +2,7 @@
 // Se llega desde Mi semana. Tocar una abre «Ver la molienda», donde se corrige lo apuntado (G139).
 import * as G from '../cerebro/index.js';
 import { estado, sesionesHechas, historial } from '../logica.js';
-import { el, esc, icono, escalonar, colocarGrano, reduceMovimiento } from '../ui.js';
+import { el, esc, icono, escalonar, colocarGrano, reduceMovimiento, PIE_VOLVER } from '../ui.js';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIA = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
@@ -39,6 +39,7 @@ export function moliendasPantalla(params, nav) {
       <p class="moliendas-sub">${esc(sub)}</p>
     </div>
     ${bloques}
+    ${PIE_VOLVER}
   </section>`);
   nodo.querySelector('[data-volver]').onclick = () => nav.volver();
   nodo.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => nav.ir('hecho', { sesionId: b.dataset.s, soloVer: true }); });

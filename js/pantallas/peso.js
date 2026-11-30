@@ -2,7 +2,7 @@
 // margen y, si recompones, la franja de R6. Debajo, los pesajes: se tocan para corregirlos.
 import * as G from '../cerebro/index.js';
 import { ajuste, hoy } from '../logica.js';
-import { el, num, icono, escalonar, reduceMovimiento, ajustarTitulo, colocarGrano, GRANO_GRANDE } from '../ui.js';
+import { el, num, icono, escalonar, reduceMovimiento, ajustarTitulo, colocarGrano, GRANO_GRANDE, VOLVER_ABAJO } from '../ui.js';
 import * as S from '../sonidos.js';
 import * as C from '../comida/cocina.js';
 import { graficaPeso } from '../comida/piezas.js';
@@ -51,7 +51,7 @@ export function pesoPantalla(_, nav) {
       <h1 class="titular c-tit" id="titulo-peso">${tit}</h1></div>
       ${tarjeta}${fila}
       <h2 class="p-h2">Pesajes</h2>${lista ? `<ul class="p-lista">${lista}</ul>` : '<p class="c-vacio">Aún ninguno.</p>'}
-      <div class="c-pie sin-pestanas"><button class="boton" type="button" data-pesar data-son="none">${C.pesoDe(hoy()) ? 'Cambiar el de hoy' : 'Apuntar el de hoy'}</button></div>`;
+      <div class="c-pie sin-pestanas con-atras">${VOLVER_ABAJO}<button class="boton" type="button" data-pesar data-son="none">${C.pesoDe(hoy()) ? 'Cambiar el de hoy' : 'Apuntar el de hoy'}</button></div>`;
     nodo.querySelector('[data-volver]').addEventListener('click', () => nav.volver());
     nodo.querySelector('[data-pesar]').addEventListener('click', () => pesarse({ alGuardar: () => pintar(true) }));
     nodo.querySelectorAll('[data-fecha]').forEach((b) => b.addEventListener('click', () => pesarse({ fecha: b.dataset.fecha, alGuardar: () => pintar(true) })));

@@ -3,7 +3,7 @@
 import * as G from '../cerebro/index.js';
 import { ajuste, ponerAjuste } from '../logica.js';
 import { pedirPersistencia } from '../datos.js';
-import { el, esc, icono, vibrar, grano, escalonar, pop, avisar, cuandoRevelada, reduceMovimiento, ajustarTitulo, colocarGrano, GRANO_GRANDE } from '../ui.js';
+import { el, esc, icono, vibrar, grano, escalonar, pop, avisar, cuandoRevelada, reduceMovimiento, ajustarTitulo, colocarGrano, GRANO_GRANDE, VOLVER_ABAJO } from '../ui.js';
 import * as S from '../sonidos.js';
 import { formularioCargas, guardarCargas, importarCopia } from './ajustes.js';
 
@@ -18,7 +18,7 @@ const cabeza = (paso, titulo, lema = '') => `${GRANO_GRANDE}<div class="rd-cab">
   <h1 class="titular b-tit" id="titulo-paso">${titulo}</h1>${lema ? `<p class="b-lema">${lema}</p>` : ''}</div>`;
 // La opción elegida lleva su círculo lleno.
 const marca = '<i class="ob-radio" aria-hidden="true"></i>';
-const pie = (t, extra = '') => `<div class="relleno"></div><div class="pie-fijo"><button class="boton" type="button" data-sig ${extra}>${t}</button></div>`;
+const pie = (t, extra = '') => `<div class="relleno"></div><div class="pie-fijo con-atras">${VOLVER_ABAJO}<button class="boton" type="button" data-sig ${extra}>${t}</button></div>`;
 const rutinaGofio = () => G.proponerRutina({ dias: ajuste('diasDisponibles') ?? 3, minutos: ajuste('minutos'), objetivo: ajuste('objetivo') });
 
 export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav) {

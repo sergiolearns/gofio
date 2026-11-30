@@ -359,8 +359,12 @@ export function hojaOpciones(pie) {
     const fin = o && /terminar/.test(o[0]);
     return `<li><button type="button" data-k="${k}" data-son="0"${fin ? ' class="fin"' : ''}><span class="ej-mat" aria-hidden="true">${icono(ico)}</span><span class="ej-nom"><b>${esc(titulo)}</b>${que ? `<small>${esc(que)}</small>` : ''}</span></button></li>`;
   }).join('');
-  const { nodo: h, cerrar } = hoja(`<div class="rd-opciones"><h2>Opciones</h2><p class="sub">Lo que puedes hacer ahora.</p><ul>${filas}</ul></div>`);
+  // G167 · Volver, también aquí abajo: lo mismo que el «‹ Hoy» de arriba, que con una mano queda lejos.
+  const arriba = pie.closest('section')?.querySelector('.volver');
+  const volver = arriba ? `<li><button type="button" data-volver-op data-son="none"><span class="ej-mat" aria-hidden="true">${icono('hoy')}</span><span class="ej-nom"><b>Volver a ${esc(arriba.textContent.trim() || 'Hoy')}</b><small>La molienda se queda abierta</small></span></button></li>` : '';
+  const { nodo: h, cerrar } = hoja(`<div class="rd-opciones"><h2>Opciones</h2><p class="sub">Lo que puedes hacer ahora.</p><ul>${volver}${filas}</ul></div>`);
   h.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { cerrar(); setTimeout(() => chips[Number(b.dataset.k)].click(), 260); }; });
+  h.querySelector('[data-volver-op]')?.addEventListener('click', () => { cerrar(); setTimeout(() => arriba.click(), 260); });
   escalonar(h.querySelectorAll('.rd-opciones li'), { desde: 80, retraso: 30 });
 }
 
@@ -420,5 +424,8 @@ export function colocarGrano(nodo, cabeza = '.hoy-cabeza', { lista = false } = {
   }
   grano.style.top = `${top}px`;
 }
+/** G167 · Volver, abajo y al alcance del pulgar. Solo: `PIE_VOLVER` (un pie con el botón). Junto a un botón grande: `VOLVER_ABAJO` dentro de su pie (`con-atras`). */
+export const VOLVER_ABAJO = `<button class="rd-atras" type="button" data-volver-abajo data-son="none" aria-label="Volver">${I.atras ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${I.atras}</svg>` : '‹'}</button>`;
+export const PIE_VOLVER = `<div class="relleno"></div><div class="rd-pie-atras">${VOLVER_ABAJO}</div>`;
 /** El grano grande de las pantallas de la casa. */
 export const GRANO_GRANDE = '<div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>';

@@ -3,7 +3,7 @@
 // caen escalonados, la sierra se dibuja de izquierda a derecha y «Lo más fino» entra al final. Sonido: G83.
 import * as G from '../cerebro/index.js';
 import { estado, resumen, planDeHoy, seriesDe, ponerSensacion, quedaAlgo, seguirMoliendo, siguienteHueco, hoy, moverSeries, borrarSesion } from '../logica.js';
-import { el, esc, kg, num, grano, contar, vibrar, reduceMovimiento, escalonar, avisar, hoja, icono, confirmar, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo } from '../ui.js';
+import { el, esc, kg, num, grano, contar, vibrar, reduceMovimiento, escalonar, avisar, hoja, icono, confirmar, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo, PIE_VOLVER } from '../ui.js';
 import { hojaSerie } from './molienda.js';
 import { suena } from '../sonidos.js';
 
@@ -116,6 +116,7 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
     ${proxima && !soloVer ? `<div class="bloque"><h3>La próxima</h3><p>${esc(proxima)}</p></div>` : ''}
     <div class="relleno" style="min-height:28px"></div>
     <div class="hecho-pie">${!soloVer && s.fecha === hoy() && quedaAlgo(s) ? '<button class="enlace hecho-seguir" type="button" data-seguir data-son="-1">‹ Me faltó algo: seguir moliendo</button>' : ''}<button class="boton oscuro" type="button" data-cerrar data-son="barrido">${soloVer ? 'Volver' : 'A casa'}</button></div>
+    ${soloVer ? PIE_VOLVER : ''}
   </section>`);
 
   // R13.2 · La señal de cansancio o molestias, opcional. Si molesta una articulación, R8: parar y consultar.

@@ -2,7 +2,7 @@
 // («la pesé») o repartida («da para N raciones»); y tus medidas (un cucharón, un plato), pesadas una vez.
 // Al guardarla, la olla al fuego del tablero 21 (en 3/4 y de barro, como el tostador).
 import * as G from '../cerebro/index.js';
-import { el, esc, num, icono, avisar, vibrar, confirmar, pedirNumero, hoja, reduceMovimiento, escalonar, encajar, colocarGrano, GRANO_GRANDE } from '../ui.js';
+import { el, esc, num, icono, avisar, vibrar, confirmar, pedirNumero, hoja, reduceMovimiento, escalonar, encajar, colocarGrano, GRANO_GRANDE, VOLVER_ABAJO } from '../ui.js';
 import { dibujo } from '../comida/dibujos.js';
 import * as S from '../sonidos.js';
 import * as C from '../comida/cocina.js';
@@ -51,7 +51,7 @@ export function ollaPantalla(params = {}, nav) {
       <ul class="o-lista">${(o.medidas ?? []).map((m, k) => `<li data-fila="m${k}"><button type="button" class="o-nombre" data-med="${k}" aria-label="${esc(m.nombre)}, ${miles(m.g)} gramos. Cambiar lo que pesa o quitarla"><span class="o-txt"><b>${esc(m.nombre)}</b><small>Pesado una vez.</small></span><span class="o-g"><b class="cifra num">${miles(m.g)}</b><small>g</small></span></button></li>`).join('')}</ul>
       <button class="c-anadir" type="button" data-medida>${icono('mas')}Medir ${o.medidas?.length ? 'otra' : 'una'}: un cucharón, un plato, un tupper</button>` : ''}
       ${vieja ? '<button class="c-anadir o-borrar" type="button" data-borrar>Borrar esta olla</button>' : ''}
-      <div class="c-pie sin-pestanas"><button class="boton" type="button" data-guardar data-son="none">Guardar la olla</button></div>`;
+      <div class="c-pie sin-pestanas con-atras">${VOLVER_ABAJO}<button class="boton" type="button" data-guardar data-son="none">Guardar la olla</button></div>`;
     conectar();
     medir(); ficha(false);
     if (nuevo && !reduceMovimiento()) nodo.querySelector(`[data-fila="${nuevo}"]`)?.animate([{ opacity: 0, transform: 'translateY(-14px) scale(.97)' }, { opacity: 1, transform: 'translateY(2px)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
@@ -142,7 +142,7 @@ export function ollaPantalla(params = {}, nav) {
   // Los dibujos de los ingredientes de una olla vieja salen de la base: si aún no estaba abierta, se repinta al llegar.
   if (o.ingredientes.some((i) => !i.dib) && !C.baseCargada()) C.cargarBase().then(() => { if (nodo.isConnected || !nodo.parentNode) { const y = nodo.scrollTop; leer(); pintar(); nodo.scrollTop = y; } }).catch(() => {});
   return {
-    nodo, clara: true, cinta: false,
+    nodo, clara: true, cinta: false, soloBorde: true,   // volver pierde lo escrito: aquí, solo desde el borde o con el botón
     alEntrar({ refresco } = {}) {
       medir(); requestAnimationFrame(medir); ficha(false);
       if (refresco || reduceMovimiento()) return;

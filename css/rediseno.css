@@ -956,3 +956,17 @@
 .rd-hoy .hoy-anadir { display: flex; align-items: center; gap: 10px; min-height: 52px; margin-top: 4px; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta, #A43B29); text-align: left; transition: transform .14s var(--curva-salida); }
 .rd-hoy .hoy-anadir:active { transform: scale(.97); }
 .rd-hoy .hoy-anadir svg { flex: none; width: 20px; height: 20px; }
+
+/* ── Volver con una mano (G167): un botón redondo abajo a la izquierda, y deslizar hacia la derecha desde cualquier punto ── */
+.pantalla.clara { touch-action: pan-y; }   /* el navegador recorre la pantalla hacia arriba y abajo; el gesto de lado es de Gofio */
+.rd-atras { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--basalto); color: var(--harina-texto); display: grid; place-items: center; box-shadow: 0 12px 24px -12px rgba(27,25,23,.7); transition: transform .14s var(--curva-salida); }
+.rd-atras:active { transform: scale(.9); }
+.rd-atras svg { width: 26px; height: 26px; margin-right: 2px; }
+.con-atras { display: flex; align-items: center; gap: 12px; }
+.con-atras > .boton { flex: 1; width: auto !important; min-width: 0; }
+/* Solo, sin botón grande al lado: un pie como los demás (lo de debajo se desvanece), para que el botón no tape filas a medias. */
+.rd-casa > .rd-pie-atras { position: sticky; z-index: 3; bottom: 0; margin: 0 -24px; padding: 30px 24px calc(var(--abajo) + 14px); background: linear-gradient(to bottom, rgba(241,230,210,0), var(--harina) 46%); pointer-events: none; }
+.rd-pie-atras .rd-atras { pointer-events: auto; }
+.rd-hecho.solo-ver, .rd-moliendas, .rd-tuyo, .rd-ejercicio { display: flex; flex-direction: column; }
+@media (max-width: 400px), (max-height: 700px) { .rd-atras { width: 56px; height: 56px; } .con-atras { gap: 10px; } }
+.pantalla:has(> .rd-pie-atras) { padding-bottom: 0; }

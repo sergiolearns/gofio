@@ -4,7 +4,7 @@
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, fuerzaEjercicios, propuestaDescarga, descargaActiva, empezarDescarga, terminarDescarga, apartarDescarga,
   cambiarEnPlantilla, cambiarRango, rangoEnPlantilla, huecoDe, prescripcion, ponerAjuste } from '../logica.js';
-import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo } from '../ui.js';
+import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo, PIE_VOLVER } from '../ui.js';
 import { porqueDe } from './serie.js';
 
 const GRANO = 'M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z';
@@ -186,6 +186,7 @@ export function ejercicioPantalla({ ej }, nav) {
     <div class="tarjeta-proxima"><span><small>La próxima</small>${esc(porqueDe(p, slot))}</span><b class="cifra">${proxima}</b></div>
     ${ultimas ? `<h2 class="sub-ejercicio">Las últimas moliendas</h2><ul class="ultimas">${ultimas}</ul>` : ''}
     <p class="nota-fuerza">Fuerza estimada: lo que podrías levantar una vez, calculado con tus series. Sirve para ver si subes; no es para probarlo.</p>
+    ${PIE_VOLVER}
   </section>`);
   nodo.querySelector('[data-volver]').onclick = () => nav.volver();
   return {

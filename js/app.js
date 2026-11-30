@@ -119,16 +119,33 @@ export function refrescar() {
   nueva.r.alEntrar?.({ refresco: true });
 }
 
-// ── Gesto de volver desde el borde izquierdo (como en iOS): sigue al dedo 1:1 y respeta la velocidad ──
+// ── Gesto de volver (como en iOS): sigue al dedo 1:1 y respeta la velocidad ──
+// Desde el borde izquierdo, en todas las pantallas. G167 · En las pantallas claras de dentro (un ejercicio, Tu peso,
+// Moliendas pasadas…), también desde cualquier punto, para volver con el pulgar sin llegar al borde: ahí el gesto solo
+// arranca si el dedo va claramente hacia la derecha (si va hacia arriba o abajo, es recorrer la pantalla). En la
+// fuerza sigue siendo solo desde el borde: a mitad de una serie no se puede salir por un roce. Una pantalla puede
+// pedir `soloBorde` (la olla, donde volver pierde lo escrito).
 let gesto = null;
+let clicFuera = 0; // tras arrastrar, el clic que suelta el dedo no cuenta
+const SIN_GESTO_ANCHO = 'input, textarea, select, [contenteditable], [data-reordenable], .lista-hoy li, .grupos-tolva, .a-dias, .b-fichas, .a-paso';
 app.addEventListener('pointerdown', (e) => {
-  if (pila.length < 2 || e.clientX > 24 || e.pointerType === 'mouse') return;
+  if (pila.length < 2 || e.pointerType === 'mouse') return;
   const actual = pila[pila.length - 1];
   if (actual.r.sinGesto) return;
-  gesto = { x0: e.clientX, t0: performance.now(), dx: 0, actual, prev: null, id: e.pointerId };
+  const borde = e.clientX <= 24;
+  const ancho = !!actual.r.clara && !actual.r.soloBorde && !e.target.closest?.(SIN_GESTO_ANCHO);
+  if (!borde && !ancho) return;
+  gesto = { x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, actual, prev: null, id: e.pointerId, borde };
 });
 app.addEventListener('pointermove', (e) => {
   if (!gesto || e.pointerId !== gesto.id) return;
+  if (!gesto.prev && !gesto.borde) {
+    // Desde dentro de la pantalla: primero hay que saber hacia dónde va el dedo.
+    const dx = e.clientX - gesto.x0, dy = e.clientY - gesto.y0;
+    if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { gesto = null; return; }   // sube o baja: es recorrer la pantalla
+    if (dx < 14 || dx < Math.abs(dy) * 1.6) return;                                      // aún no está claro
+    gesto.x0 = e.clientX - 7; gesto.borde = true;                                        // va a la derecha: desde aquí, sigue al dedo
+  }
   gesto.dx = Math.max(0, e.clientX - gesto.x0);
   if (!gesto.prev && gesto.dx > 6) {
     const p = pila[pila.length - 2];
@@ -148,6 +165,7 @@ function finGesto() {
   if (!gesto) return;
   const g = gesto; gesto = null;
   if (!g.prev) return;
+  clicFuera = performance.now();
   const v = g.dx / Math.max(1, performance.now() - g.t0);
   const ancho = app.clientWidth;
   g.actual.nodo.style.boxShadow = '';
@@ -164,6 +182,14 @@ function finGesto() {
 }
 app.addEventListener('pointerup', finGesto);
 app.addEventListener('pointercancel', finGesto);
+document.addEventListener('click', (e) => { if (performance.now() - clicFuera < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+// G167 · El botón de volver de abajo (al alcance del pulgar) hace lo mismo que el de arriba de esa pantalla.
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-volver-abajo]'); if (!b) return;
+  const arriba = b.closest('section')?.querySelector('.rd-cab [data-volver], .rd-cab [data-atras], .rd-cab [data-cerrar], .rd-cab .volver');
+  if (arriba) arriba.click(); else volver();
+});
 
 // ── Todo lo que se toca suena (G81-G82). Cada botón dice su sonido con data-son: 1 / -1 (+ y −), pop (la reserva),
 // piedra (empezar serie), aire (+30), barrido (volver) o none (los que tienen sonido propio, como «Guardar serie»).

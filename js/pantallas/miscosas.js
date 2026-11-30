@@ -1,5 +1,5 @@
 // Mis alimentos y ollas (Ajustes → Comida): lo tuyo, para cambiarlo o borrarlo. Lo ya apuntado no cambia.
-import { el, esc, icono, confirmar, escalonar, reduceMovimiento, colocarGrano, GRANO_GRANDE } from '../ui.js';
+import { el, esc, icono, confirmar, escalonar, reduceMovimiento, colocarGrano, GRANO_GRANDE, PIE_VOLVER } from '../ui.js';
 import * as C from '../comida/cocina.js';
 import { estado } from '../logica.js';
 import { dibujo } from '../comida/dibujos.js';
@@ -14,7 +14,7 @@ export function misCosasPantalla(_, nav) {
     nodo.innerHTML = `${GRANO_GRANDE}<div class="rd-cab"><div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}Ajustes</button></div>
       <h1 class="titular c-tit" id="titulo-tuyo">Lo tuyo.</h1></div>
       <h2 class="p-h2 primero">Tus ollas</h2>${ollas.length ? `<ul class="t-lista">${ollas.map((a) => fila(a, `${a.olla.ingredientes.length} ${a.olla.ingredientes.length === 1 ? 'ingrediente' : 'ingredientes'}.${a.olla.pesoCocinado ? ` ${Math.round(a.por100.kcal)} kcal por 100 g.` : a.olla.raciones ? ` ${a.olla.raciones} raciones.` : ''}`)).join('')}</ul>` : '<p class="c-vacio">Aún ninguna. Se hacen desde «Apuntar comida».</p>'}
-      <h2 class="p-h2">Tus alimentos</h2>${mios.length ? `<ul class="t-lista">${mios.map((a) => fila(a, `${[a.marca, C.FUENTE[a.fuente] ?? 'Tuyo'].filter(Boolean).join(', ')}. ${Math.round(a.por100.kcal)} kcal por 100 g.`)).join('')}</ul>` : '<p class="c-vacio">Aún ninguno.</p>'}`;
+      <h2 class="p-h2">Tus alimentos</h2>${mios.length ? `<ul class="t-lista">${mios.map((a) => fila(a, `${[a.marca, C.FUENTE[a.fuente] ?? 'Tuyo'].filter(Boolean).join(', ')}. ${Math.round(a.por100.kcal)} kcal por 100 g.`)).join('')}</ul>` : '<p class="c-vacio">Aún ninguno.</p>'}${PIE_VOLVER}`;
     nodo.querySelector('[data-volver]').addEventListener('click', () => nav.volver());
     nodo.querySelectorAll('[data-abrir]').forEach((b) => b.addEventListener('click', () => {
       const a = C.misCosas().find((x) => x.id === b.dataset.abrir); if (!a) return;
