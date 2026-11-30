@@ -364,3 +364,15 @@ export function hojaOpciones(pie) {
   escalonar(h.querySelectorAll('.rd-opciones li'), { desde: 80, retraso: 30 });
 }
 
+/**
+ * G145 · El grano grande se coloca midiendo el texto de arriba: su borde de abajo pasa por debajo de la última línea, de
+ * modo que la tarjeta lo pisa. Con más texto (un aviso de dos líneas, «¿Te pesaste?»), baja con él. Mide 752 × 865 px:
+ * tapa todo el ancho hasta en un iPhone de 430 y sube por encima de la barra de iOS, así que arriba solo se ve millo.
+ */
+export function colocarGrano(nodo, cabeza = '.hoy-cabeza') {
+  const grano = nodo.querySelector('.rd-grano'), cab = nodo.querySelector(cabeza);
+  if (!grano || !cab) return;
+  const abajo = cab.offsetTop + cab.offsetHeight;
+  // El centro, 214 px por encima del final del texto: a la izquierda el borde queda unos 88 px por debajo de él.
+  grano.style.top = `${abajo - 214 - 432}px`;
+}

@@ -3,7 +3,7 @@
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, planDeHoy, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
   siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion } from '../logica.js';
-import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
+import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe, colocarGrano } from '../ui.js';
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
 import { reordenable } from '../reordenar.js';
@@ -391,18 +391,6 @@ function entraLaCuenta(nodo, sesion) {
   }, 120));
 }
 
-/**
- * G145 · El grano grande se coloca midiendo el texto de arriba: su borde de abajo pasa por debajo de la última línea, de
- * modo que la tarjeta lo pisa. Con más texto (un aviso de dos líneas, «¿Te pesaste?»), baja con él. Mide 752 × 865 px:
- * tapa todo el ancho hasta en un iPhone de 430 y sube por encima de la barra de iOS, así que arriba solo se ve millo.
- */
-function colocarGrano(nodo) {
-  const grano = nodo.querySelector('.rd-grano'), cab = nodo.querySelector('.hoy-cabeza');
-  if (!grano || !cab) return;
-  const abajo = cab.offsetTop + cab.offsetHeight;
-  // El centro, 214 px por encima del final del texto: a la izquierda el borde queda unos 88 px por debajo de él.
-  grano.style.top = `${abajo - 214 - 432}px`;
-}
 
 // ── G100 · Deslizar un ejercicio: a la izquierda se quita (almagre), a la derecha se cambia (millo). Solo para hoy. ──
 const FONDOS = `<span class="fondo-accion cambiar" aria-hidden="true">${icono('cambiar')}Cambiar</span><span class="fondo-accion quitar" aria-hidden="true">Quitar${icono('menos')}</span>`;

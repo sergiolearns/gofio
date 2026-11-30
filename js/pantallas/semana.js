@@ -3,7 +3,7 @@
 // músculo en granos con la franja 10-20 de R9, la constancia como ocho muelas (R23) y el zurrón.
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, sesionesHechas, seriesHechas, seriesDe, resumen } from '../logica.js';
-import { el, esc, kg, num, icono, hoja, granos, contar, reduceMovimiento, escalonar, ejConMaterial } from '../ui.js';
+import { el, esc, kg, num, icono, hoja, granos, contar, reduceMovimiento, escalonar, ejConMaterial, colocarGrano, ajustarTitulo } from '../ui.js';
 import { exportarCopia } from './ajustes.js';
 import { marcasDe } from './hecho.js';
 import * as C from '../comida/cocina.js';
@@ -39,24 +39,27 @@ export function semanaPantalla(_, nav) {
     return { letra, f, granos: seriesSemana.filter((s) => s.fecha === f).length, hoy: f === fecha };
   });
   const totalGranos = seriesSemana.length;
-  const ARCO = 360 / 7, HUECO = 4.4;
+  // G148 · La rueda se queda, adaptada: siete piedras con las esquinas redondas (el trazo las redondea) sobre la tarjeta
+  // oscura. El día molido, en millo con su cuenta; hoy, con el borde; los demás, en basalto.
+  const ARCO = 360 / 7, HUECO = 9;
   const trozos = dias.map((d, i) => {
     const a0 = i * ARCO - ARCO / 2 + HUECO / 2, a1 = a0 + ARCO - HUECO;
     const [tx, ty] = centroTrozo(i * ARCO);
     const lleno = d.granos > 0;
-    const color = lleno ? (d.hoy ? 'var(--almagre)' : 'var(--millo)') : 'var(--harina-2)';
+    const base = d.hoy && !lleno ? '#25221F' : '#3A3531';
     const texto = lleno
-      ? `<text x="${tx.toFixed(1)}" y="${(ty + 8).toFixed(1)}" text-anchor="middle" class="cifra" font-size="22" fill="${d.hoy ? '#FFF6E8' : '#1B1917'}">${d.granos}</text>`
-      : `<text x="${tx.toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="middle" font-family="Hanken Grotesk" font-weight="700" font-size="13" fill="#6E6357">${d.letra}</text>`;
+      ? `<text x="${tx.toFixed(1)}" y="${(ty + 9).toFixed(1)}" text-anchor="middle" class="cifra" font-size="26" fill="#1B1917">${d.granos}</text>`
+      : `<text x="${tx.toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="middle" font-family="Hanken Grotesk" font-weight="${d.hoy ? 700 : 600}" font-size="15" fill="${d.hoy ? '#F3EADB' : '#A89D8F'}">${d.letra}</text>`;
+    const forma = trozo(a0, a1, 72, 128);
     return `<g class="trozo${lleno ? ' tocable' : ''}" data-dia="${d.f}" ${lleno ? 'role="button" tabindex="0"' : ''} aria-label="${G.NOMBRE_DIA[i]}: ${lleno ? `${d.granos} granos` : 'sin molienda'}">
-      <path d="${trozo(a0, a1)}" fill="var(--harina-2)"/>${lleno ? `<path class="relleno-trozo" d="${trozo(a0, a1)}" fill="${color}"/>` : ''}${texto}</g>`;
+      <path d="${forma}" fill="${base}" stroke="${d.hoy && !lleno ? '#D4922B' : base}" stroke-width="${d.hoy && !lleno ? 3 : 9}" stroke-linejoin="round"/>${lleno ? `<path class="relleno-trozo" d="${forma}" fill="#D4922B" stroke="#D4922B" stroke-width="9" stroke-linejoin="round"/>` : ''}${texto}</g>`;
   }).join('');
   const era = `<svg viewBox="0 0 300 300" role="img" aria-label="La era de la semana: ${dias.filter((d) => d.granos).map((d) => `${G.NOMBRE_DIA[dias.indexOf(d)]} ${d.granos} granos`).join(', ') || 'aún sin granos'}">
     ${trozos}
-    <g class="centro"><circle cx="150" cy="150" r="56" fill="#1B1917"/><circle cx="150" cy="150" r="49" fill="none" stroke="#D4922B" stroke-width="2"/>
-    <circle cx="150" cy="122" r="3" fill="#D4922B"/></g>
+    <g class="centro"><circle cx="150" cy="150" r="52" fill="#1B1917" stroke="#D4922B" stroke-width="2.5"/>
+    <circle cx="150" cy="116" r="3.2" fill="#D4922B"/></g>
     <text x="150" y="160" text-anchor="middle" class="cifra" font-size="40" fill="#D4922B" data-total>${totalGranos}</text>
-    <text x="150" y="180" text-anchor="middle" font-family="Hanken Grotesk" font-weight="700" font-size="10" fill="#A89D8F">GRANOS</text></svg>`;
+    <text x="150" y="181" text-anchor="middle" font-family="Hanken Grotesk" font-weight="600" font-size="13" fill="#A89D8F">${totalGranos === 1 ? 'grano' : 'granos'}</text></svg>`;
 
   // Dos frases que dicen lo importante (G85), sin culpa: el puntal (la mayor marca nueva, R11) y lo que va corto (R9).
   let puntal = null;
@@ -100,19 +103,19 @@ export function semanaPantalla(_, nav) {
   const recordar = ajuste('recordatorio') && hechas.length > 0 && ((G.diaSemana(fecha) === 6 && diasCopia > 0) || diasCopia > 7);
 
   const mesL = MESES[Number(lunes.slice(5, 7)) - 1], mesD = MESES[Number(domingo.slice(5, 7)) - 1];
-  const nodo = el(`<section class="semana" aria-labelledby="titulo-semana">
+  const nodo = el(`<section class="semana rd-casa rd-semana-p" aria-labelledby="titulo-semana">
+    <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
     <div class="semana-encabezado">
       <p class="etiqueta">Del ${Number(lunes.slice(8))}${mesL === mesD ? '' : ` de ${mesL}`} al ${Number(domingo.slice(8))} de ${mesD}</p>
       <h1 class="titular" id="titulo-semana">${NUMERO[estaSemana.length] ?? `${estaSemana.length} moliendas`}.<br>${estaSemana.length ? 'Va sumando.' : 'Aún hay tiempo.'}</h1>
     </div>
-    <div class="era">${era}</div>
-    <p class="era-pie">La era de la semana: cada día, lo que moliste.</p>
+    <div class="rd-tarjeta era">${era}</div>
     <button class="enlace semana-pasadas" type="button" data-pasadas>Moliendas pasadas${icono('sigue')}</button>
     ${frases.length ? `<div class="frases-semana">${frases.join('')}</div>` : ''}
     ${comidaSemana(lunes)}
-    <div class="molido-cab"><h2>Lo molido por músculo</h2><span>un grano, una serie · <mark>lo bueno ${G.FRANJA.min}-${G.FRANJA.max}</mark></span></div>
+    <div class="molido-cab"><h2>Lo molido por músculo</h2><span>lo bueno, de ${G.FRANJA.min} a ${G.FRANJA.max}</span></div>
     <ul class="molido" role="img" aria-label="Series por músculo esta semana: ${tablaAccesible}">${filas}</ul>
-    <p class="molido-pie">Si el músculo solo ayuda, cuenta medio grano.</p>
+    <p class="molido-pie">Un grano, una serie. Si el músculo solo ayuda, medio grano.</p>
     <h2 class="constancia-titulo">Constancia</h2>
     <div class="muelas" role="img" aria-label="Días entrenados en las últimas 8 semanas: ${c.semanas.map((w) => w.dias).join(', ')}">${muelas}</div>
     <p class="constancia-pie">${c.conEntreno} de ${c.total} semanas moliendo. Una floja no borra nada.</p>
@@ -128,10 +131,14 @@ export function semanaPantalla(_, nav) {
   });
 
   return {
-    nodo, clara: true, pestana: 'semana',
+    nodo, clara: true, pestana: 'semana', cinta: false,
     alEntrar({ refresco } = {}) {
+      requestAnimationFrame(() => { ajustarTitulo(nodo.querySelector('#titulo-semana'), { max: window.innerHeight < 700 ? 40 : 64, min: 34, lineas: 2, alto: 0.9 }); colocarGrano(nodo, '.semana-encabezado'); });
       const total = nodo.querySelector('[data-total]');
       if (refresco || reduceMovimiento()) { if (!refresco) nodo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); return; }
+      nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
+      nodo.querySelectorAll('.semana-encabezado > *').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 60 + k * 60, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+      nodo.querySelector('.rd-tarjeta.era')?.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 60, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
       // La era se arma trozo a trozo girando (60 ms entre trozos); los días hechos se llenan de millo.
       nodo.querySelectorAll('.trozo').forEach((t, k) => {
         t.animate([{ transform: 'rotate(-40deg) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: 80 + k * 60, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });

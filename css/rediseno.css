@@ -372,3 +372,50 @@
   .rd-fuerza .papel-pasos, .rd-fuerza .papel-pasos .mini, .rd-fuerza .contador .redondo, .zona-pildora, .rd-fuerza .papel-abajo, .rd-mas30, .rd-fuerza .rir-botones button, .rd-opciones button, .hoja .opciones button { transition: none; }
   .rd-tostar .tostar-lista li .tt-aro, .rd-tostar .tostar-lista li .tt-aro::after { animation: none !important; }
 }
+
+/* ── La casa (G147-G148; tablero 28): Mi semana ─────────────────────────────────────────────────────── */
+.rd-casa { --tierra-tinta: #665C51; --almagre-tinta: #A43B29; padding-top: max(calc(env(safe-area-inset-top, 0px) + 4px), calc(62px - var(--barra)), 12px); }
+.rd-casa > * { position: relative; z-index: 1; }
+.rd-casa > .rd-grano-caja { position: absolute; z-index: 0; }
+.rd-casa .rd-grano { top: -404px; }
+.rd-casa .semana-encabezado { margin: 0; }
+.rd-casa .semana-encabezado .etiqueta { min-height: 44px; display: flex; align-items: center; margin: 0; font-size: var(--t15); font-weight: 700; line-height: 1.2; color: var(--basalto); letter-spacing: 0; text-transform: none; }
+.rd-casa .semana-encabezado .titular { margin: 6px 0 0; font-size: var(--titular-2); line-height: .9; letter-spacing: -.005em; text-wrap: balance; }
+.rd-casa .rd-tarjeta.era { display: block; margin: 20px -8px 0; padding: 14px 20px; }
+.rd-casa .rd-tarjeta.era svg { display: block; width: min(264px, 100%); height: auto; aspect-ratio: 1; margin: 0 auto; overflow: visible; }
+.rd-casa .semana-pasadas { justify-content: flex-end; margin-top: 10px; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); transition: transform .14s var(--curva-salida); }
+.rd-casa .semana-pasadas:active { transform: scale(.96); }
+.rd-casa .semana-pasadas svg { width: 18px; height: 18px; }
+/* Las frases de la semana: sin caja, con su icono en redondo. */
+.rd-casa .frases-semana { gap: 12px; margin-top: 4px; }
+.rd-casa .frase-semana { gap: 12px; padding: 0; border-radius: 0; background: none; font-size: var(--t15); line-height: 1.3; }
+.rd-casa .frase-semana svg { box-sizing: content-box; width: 20px; height: 20px; padding: 8px; border-radius: 50%; background: var(--basalto); color: var(--millo) !important; }
+.rd-casa .frase-semana b { font-weight: 700; }
+/* Lo molido por músculo: filas sin caja, con los granos en su franja. */
+.rd-casa .molido-cab { margin-top: 26px; }
+.rd-casa .molido-cab h2, .rd-casa .constancia-titulo, .rd-casa .c-sem h2 { font-size: var(--t17) !important; font-weight: 700 !important; line-height: 1.2; }
+.rd-casa .molido-cab span { font-size: var(--t13); }
+.rd-casa .molido-cab mark { background: none; padding: 0; }
+.rd-casa .molido { margin-top: 6px; padding: 0; border-radius: 0; background: none; }
+.rd-casa .molido li { min-height: 36px; }
+.rd-casa .molido .m { width: 98px; font-size: var(--t15); white-space: nowrap; }
+.rd-casa .molido .fila-granos span { width: 10px; }
+@media (max-width: 400px) { .rd-casa .molido .fila-granos span { width: 9px; } .rd-casa .molido .fila-granos .grano { width: 7px; height: 9px; } }
+.rd-casa .molido .fila-granos { padding: 4px 5px; border-radius: var(--r-redondo); }
+.rd-casa .molido .fila-granos span.franja { background: var(--harina-2); }
+.rd-casa .molido .fila-granos span.franja:first-of-type, .rd-casa .molido .fila-granos span:not(.franja) + span.franja { border-radius: 999px 0 0 999px; }
+.rd-casa .molido .fila-granos span.franja:last-child { border-radius: 0 999px 999px 0; }
+.rd-casa .molido .n { width: 34px; font-size: var(--t21); }
+.rd-casa .molido-pie { font-size: var(--t13); }
+.rd-casa .constancia-titulo { margin-top: 28px; }
+.rd-casa .muelas b { font-size: var(--t21); }
+.rd-casa .muelas b.esta { box-shadow: 0 0 0 2px var(--basalto); }
+.rd-casa .muelas span { font-size: 13px; }
+.rd-casa .constancia-pie { font-size: var(--t15); }
+.rd-casa .zurron-semana { border-radius: var(--r26); background: var(--basalto); color: var(--harina-texto); font-size: var(--t17); padding: 14px 14px 14px 20px; }
+.rd-casa .zurron-semana button { min-height: 44px; padding: 0 18px; border-radius: var(--r-redondo); background: var(--millo); color: var(--basalto); font-weight: 700; }
+@media (max-height: 700px) {
+  .rd-casa .rd-tarjeta.era { margin-top: 12px; padding: 10px 16px; }
+  .rd-casa .rd-tarjeta.era svg { width: min(208px, 100%); }
+}
+.rd-casa .frase-semana span { text-wrap: pretty; }
