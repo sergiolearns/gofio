@@ -3,7 +3,7 @@
 import * as G from '../cerebro/index.js';
 import { ajuste, ponerAjuste } from '../logica.js';
 import { pedirPersistencia } from '../datos.js';
-import { el, esc, icono, vibrar, grano, escalonar, pop, avisar, cuandoRevelada, reduceMovimiento } from '../ui.js';
+import { el, esc, icono, vibrar, grano, escalonar, pop, avisar, cuandoRevelada, reduceMovimiento, ajustarTitulo, colocarGrano, GRANO_GRANDE } from '../ui.js';
 import * as S from '../sonidos.js';
 import { formularioCargas, guardarCargas, importarCopia } from './ajustes.js';
 
@@ -12,9 +12,12 @@ const TOTAL = 5;
 const progresoGranos = (paso) => `<div class="pasos-arranque" role="img" aria-label="Paso ${paso} de ${TOTAL}">${Array.from({ length: TOTAL }, (_, i) => grano(i < paso, i === paso - 1 ? 'cae' : '')).join('')}</div>`;
 // Cabecera de cada paso: «‹ Atrás» (al inicio, o a Ajustes si vienes de ahí) y los granos de progreso (G53).
 let desdeAjustesActual = false;
-const progreso = (paso) => `<div class="cabeza-paso"><button class="volver" type="button" data-atras>${icono('atras')}${paso === 1 ? (desdeAjustesActual ? 'Ajustes' : 'Inicio') : 'Atrás'}</button>${progresoGranos(paso)}</div>`;
-// La opción elegida lleva su grano lleno (G75).
-const marca = `<span class="grano-el" aria-hidden="true">${grano(false)}</span>`;
+// Con el rediseño (tablero 32), los pasos son de la casa: el grano grande arriba, con «Atrás», los granos y el titular encima.
+const cabeza = (paso, titulo) => `${GRANO_GRANDE}<div class="rd-cab"><div class="cabeza-paso"><button class="volver" type="button" data-atras>${icono('atras')}${paso === 1 ? (desdeAjustesActual ? 'Ajustes' : 'Inicio') : 'Atrás'}</button>${progresoGranos(paso)}</div>
+  <h1 class="titular b-tit" id="titulo-paso">${titulo}</h1></div>`;
+// La opción elegida lleva su círculo lleno.
+const marca = '<i class="ob-radio" aria-hidden="true"></i>';
+const pie = (t, extra = '') => `<div class="relleno"></div><div class="pie-fijo"><button class="boton" type="button" data-sig ${extra}>${t}</button></div>`;
 const rutinaGofio = () => G.proponerRutina({ dias: ajuste('diasDisponibles') ?? 3, minutos: ajuste('minutos'), objetivo: ajuste('objetivo') });
 
 export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav) {
@@ -37,60 +40,48 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
       </div>`;
   } else if (paso === 1) {
     const actual = ajuste('objetivo');
-    cuerpo = `<div class="paso-bienvenida col">${progreso(1)}
-      <h1 class="titular grande" style="margin-top:18px">¿A qué vienes?</h1>
-      <div class="elecciones" role="radiogroup" aria-label="Objetivo">${Object.entries(G.OBJETIVOS).map(([id, o]) => `
+    cuerpo = `${cabeza(1, '¿A qué vienes?')}
+      <div class="elecciones primero" role="radiogroup" aria-label="Objetivo">${Object.entries(G.OBJETIVOS).map(([id, o]) => `
         <button class="tarjeta-eleccion" type="button" role="radio" aria-checked="${id === actual}" data-objetivo="${id}">${marca}<span><b>${o.nombre}</b><span class="d">${o.texto}</span></span></button>`).join('')}</div>
-      <p class="etiqueta" style="margin-top:12px">Lo cambias cuando quieras.</p>
-      <div class="relleno" style="min-height:20px"></div>
-      <div class="pie-fijo"><button class="boton" type="button" data-sig>Seguir</button></div></div>`;
+      <p class="b-nota">Lo cambias cuando quieras.</p>
+      ${pie('Seguir')}`;
   } else if (paso === 2) {
     const dias = ajuste('diasDisponibles') ?? 3, min = ajuste('minutos');
-    cuerpo = `<div class="paso-bienvenida col">${progreso(2)}
-      <h1 class="titular grande" style="margin-top:18px">¿Cuánto puedes venir?</h1>
-      <p class="fuerte" style="margin-top:22px">Días a la semana</p>
-      <div class="fila-opciones" role="radiogroup" aria-label="Días a la semana">${[1, 2, 3, 4, 5, 6].map((d) => `<button class="chip" type="button" role="radio" aria-pressed="${d === dias}" aria-checked="${d === dias}" data-dias="${d}">${d}</button>`).join('')}</div>
-      <p class="fuerte" style="margin-top:22px">Minutos por sesión</p>
-      <div class="fila-opciones" role="radiogroup" aria-label="Minutos por sesión">${[45, 60, 75, 90].map((m) => `<button class="chip" type="button" role="radio" aria-pressed="${m === min}" aria-checked="${m === min}" data-min="${m}">${m}</button>`).join('')}</div>
-      <p class="etiqueta" style="margin-top:16px">¿Una semana vienes menos? Se reajusta sola.</p>
-      <div class="relleno" style="min-height:20px"></div>
-      <div class="pie-fijo"><button class="boton" type="button" data-sig>Seguir</button></div></div>`;
+    cuerpo = `${cabeza(2, '¿Cuánto puedes venir?')}
+      <h2 class="p-h2 primero">Días a la semana</h2>
+      <div class="b-fichas dias" role="radiogroup" aria-label="Días a la semana">${[1, 2, 3, 4, 5, 6].map((d) => `<button type="button" role="radio" aria-pressed="${d === dias}" aria-checked="${d === dias}" data-dias="${d}" data-son="pop">${d}</button>`).join('')}</div>
+      <h2 class="p-h2">Minutos por sesión</h2>
+      <div class="b-fichas" role="radiogroup" aria-label="Minutos por sesión">${[45, 60, 75, 90].map((m) => `<button type="button" role="radio" aria-pressed="${m === min}" aria-checked="${m === min}" data-min="${m}" data-son="pop">${m}</button>`).join('')}</div>
+      <p class="b-nota">¿Una semana vienes menos? Se reajusta sola.</p>
+      ${pie('Seguir')}`;
   } else if (paso === 3) {
     const actual = ajuste('plantilla');
     const propuesta = rutinaGofio();
     const eleccion = actual.propuesta ? 'gofio' : 'tuya';
     const vista = vistaRutina(eleccion === 'gofio' ? propuesta : actual);
-    cuerpo = `<div class="paso-bienvenida col">${progreso(3)}
-      <h1 class="titular grande" style="margin-top:18px">Tu rutina.</h1>
-      <div class="elecciones" role="radiogroup" aria-label="Rutina">
-        <button class="tarjeta-eleccion" type="button" role="radio" aria-checked="${eleccion === 'gofio'}" data-rutina="gofio">${marca}<span><b>Que me la arme Gofio</b><span class="d">${esc(G.REPARTOS[Math.min(6, Math.max(1, ajuste('diasDisponibles') ?? 3))].nombre)} · ${propuesta.dias.length} ${propuesta.dias.length === 1 ? 'día' : 'días'} · ${propuesta.minutos} min</span></span></button>
-        <button class="tarjeta-eleccion" type="button" role="radio" aria-checked="${eleccion === 'tuya'}" data-rutina="tuya">${marca}<span><b>La mía</b><span class="d">${esc(G.PLANTILLA_SERGIO.nombre.replace('Rutina de Sergio · ', ''))}: ${G.PLANTILLA_SERGIO.dias.map((d) => esc(d.nombre)).join(', ')}</span></span></button>
+    cuerpo = `${cabeza(3, 'Tu rutina.')}
+      <div class="elecciones primero" role="radiogroup" aria-label="Rutina">
+        <button class="tarjeta-eleccion" type="button" role="radio" aria-checked="${eleccion === 'gofio'}" data-rutina="gofio">${marca}<span><b>Que me la arme Gofio</b><span class="d">${esc(G.REPARTOS[Math.min(6, Math.max(1, ajuste('diasDisponibles') ?? 3))].nombre)}. ${propuesta.dias.length} ${propuesta.dias.length === 1 ? 'día' : 'días'}, ${propuesta.minutos} minutos.</span></span></button>
+        <button class="tarjeta-eleccion" type="button" role="radio" aria-checked="${eleccion === 'tuya'}" data-rutina="tuya">${marca}<span><b>La mía</b><span class="d">${esc(G.PLANTILLA_SERGIO.nombre.replace('Rutina de Sergio · ', ''))}: ${G.PLANTILLA_SERGIO.dias.map((d) => esc(d.nombre)).join(', ')}.</span></span></button>
       </div>
       <div class="vista-rutina" data-vista>${vista}</div>
-      <div class="relleno" style="min-height:20px"></div>
-      <div class="pie-fijo"><button class="boton" type="button" data-sig>${desdeAjustes ? 'Guardar' : 'Seguir'}</button></div></div>`;
+      ${pie(desdeAjustes ? 'Guardar' : 'Seguir')}`;
   } else if (paso === 4) {
-    cuerpo = `<div class="paso-bienvenida col">${progreso(4)}
-      <h1 class="titular grande" style="margin-top:18px">Sobre ti.</h1>
-      <p class="texto-2" style="margin-top:10px">Opcional. Para la comida: tu proteína y tu gasto en reposo.</p>
-      <div class="tarjeta" style="margin-top:16px">
-        <label class="fila"><span class="que">Peso<small>kg</small></span><input class="campo" data-perfil="peso" inputmode="decimal" value="${perfil.peso ?? ''}"></label>
-        <label class="fila"><span class="que">Altura<small>cm</small></span><input class="campo" data-perfil="altura" inputmode="numeric" value="${perfil.altura ?? ''}"></label>
-        <label class="fila"><span class="que">Edad</span><input class="campo" data-perfil="edad" inputmode="numeric" value="${perfil.edad ?? ''}"></label>
-      </div>
-      <div class="relleno" style="min-height:20px"></div>
-      <div class="pie-fijo"><button class="boton" type="button" data-sig>Seguir</button></div></div>`;
+    const campo = (k, t, u, modo) => `<label class="b-campo"><span>${t}</span><span class="campo-u"><input class="campo" data-perfil="${k}" inputmode="${modo}" placeholder="—" value="${perfil[k] ?? ''}" aria-label="${t}"><small>${u}</small></span></label>`;
+    cuerpo = `${cabeza(4, 'Sobre ti.')}
+      <p class="b-nota primero">Opcional. Para la comida: tu proteína y tu gasto en reposo.</p>
+      <div class="b-campos">${campo('peso', 'Peso', 'kg', 'decimal')}${campo('altura', 'Altura', 'cm', 'numeric')}${campo('edad', 'Edad', 'años', 'numeric')}</div>
+      ${pie('Seguir')}`;
   } else {
-    cuerpo = `<div class="paso-bienvenida col">${progreso(5)}
-      <h1 class="titular grande" style="margin-top:18px">¿Sabes tus pesos?</h1>
-      <p class="texto-2" style="margin-top:10px">Pon los que sepas. El resto, en la primera serie.</p>
-      <div class="tarjeta" style="margin-top:8px">${formularioCargas()}</div>
-      <div style="height:20px"></div>
-      <div class="pie-fijo"><button class="boton" type="button" data-sig data-son="none">Listo</button></div></div>`;
+    cuerpo = `${cabeza(5, '¿Sabes tus pesos?')}
+      <p class="b-nota primero">Pon los que sepas. El resto, en la primera serie.</p>
+      <div class="b-campos cargas">${formularioCargas()}</div>
+      ${pie('Listo', 'data-son="none"')}`;
   }
 
-  const nodo = el(`<section class="bienvenida">${cuerpo}</section>`);
-  if (paso > 0) nodo.classList.add('con-pie');
+  const nodo = el(`<section class="bienvenida${paso > 0 ? ' con-pie rd-casa rd-paso' : ''}"${paso > 0 ? ' aria-labelledby="titulo-paso"' : ''}>${cuerpo}</section>`);
+  // El titular cabe en dos líneas y el grano se coloca debajo: en estos pasos acaba antes, porque lo que sigue es una lista.
+  const medir = () => { if (!nodo.isConnected || paso === 0) return; ajustarTitulo(nodo.querySelector('.b-tit'), { max: innerHeight < 700 ? 40 : 64, min: 32, lineas: 2, alto: 0.92 }); colocarGrano(nodo, '.rd-cab', 96); };
 
   // Elegir con tarjetas y chips: la selección se mueve con un pop.
   const marcar = (sel, b) => { nodo.querySelectorAll(sel).forEach((x) => { x.setAttribute('aria-checked', String(x === b)); x.setAttribute('aria-pressed', String(x === b)); }); pop(b, 1.04); vibrar(); };
@@ -138,8 +129,17 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
     siguiente(paso + 1);
   }
   return {
-    nodo, pestana: null, sinGesto: paso === 0, cinta: paso !== 0,
+    nodo, pestana: null, sinGesto: paso === 0, cinta: false, clara: paso > 0,
     alEntrar() {
+      medir(); requestAnimationFrame(medir);
+      if (paso > 0 && !reduceMovimiento()) {
+        const sal = 'cubic-bezier(.22,1,.36,1)';
+        nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: sal });
+        nodo.querySelector('.b-tit')?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80, easing: sal, fill: 'backwards' });
+        escalonar(nodo.querySelectorAll('.tarjeta-eleccion, .p-h2, .b-fichas, .b-nota, .vista-rutina > *, .b-campo, .b-campos .mat-titulo, .b-campos .fila'), { desde: 160, retraso: 36 });
+        nodo.querySelector('.pie-fijo .boton')?.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });
+        return;
+      }
       // G75 · El disco de la portada sigue el giro que trae la muela de la cortinilla y frena largo, sin parón.
       // Arranca cuando la cortinilla se abre (antes giraba detrás de ella y al verse ya estaba quieto).
       const disco = nodo.querySelector('.bienvenida-disco img');
@@ -151,7 +151,7 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
           escalonar(nodo.querySelectorAll('.portada-pie > *, .portada-granos .grano'), { desde: 160, retraso: 50 });
         });
       }
-      escalonar(nodo.querySelectorAll('.tarjeta-eleccion, .fila-opciones .chip, .vista-rutina > *, .tarjeta .fila')); },
+    },
   };
 }
 
@@ -161,29 +161,42 @@ function vistaRutina(p) {
   const prin = ['pecho', 'dorsal', 'hombro-lateral', 'biceps', 'triceps', 'cuadriceps', 'isquios'].map((m) => r.volumen[m]);
   const min = Math.min(...prin), max = Math.max(...prin);
   const n = (x) => String(x).replace('.', ',');
-  return `${p.dias.map((d) => `<p><b>${esc(d.nombre)}</b> · ${d.ejercicios.map((e) => esc(G.ejercicio(e.ej).nombre)).join(', ')}</p>`).join('')}
-    <p class="texto-2" style="margin-top:10px">${n(min)} a ${n(max)} series por músculo a la semana · ~${Math.max(...r.porSesion) * 3} min por sesión</p>`;
+  return `<ul class="b-dias">${p.dias.map((d) => { const xs = d.ejercicios.map((e) => G.nombreCorto(G.ejercicio(e.ej))); const t = xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs.join(''); return `<li><b>${esc(d.nombre)}</b><small>${esc(t[0].toUpperCase() + t.slice(1).toLowerCase())}.</small></li>`; }).join('')}</ul>
+    <p class="b-suma">De ${n(min)} a ${n(max)} series por músculo a la semana. Unos ${Math.max(...r.porSesion) * 3} minutos por sesión.</p>`;
 }
 
 export function instalarPantalla(_, nav) {
-  const nodo = el(`<section class="instalar">
-    <div class="relleno"></div>
-    <img src="iconos/gofio-logo-oscuro.svg" alt="Gofio" width="180" height="74" style="width:180px">
-    <h1 class="titular grande" style="margin-top:22px">Instálala.</h1>
-    <p style="margin-top:12px;color:var(--piedra)">Así funciona sin internet y guarda tus datos.</p>
-    <ol>
-      <li>Toca ${icono('compartir')} <b>Compartir</b>.</li>
-      <li><b>Añadir a pantalla de inicio</b>.</li>
-      <li>Ábrela desde el icono.</li>
+  const nodo = el(`<section class="instalar rd-casa rd-instalar" aria-labelledby="titulo-instalar">
+    ${GRANO_GRANDE}
+    <div class="rd-cab"><img class="i-logo" src="iconos/gofio-logo-claro.svg" alt="Gofio" width="132" height="54">
+      <h1 class="titular b-tit" id="titulo-instalar">Instálala.</h1></div>
+    <p class="i-para">Así funciona sin internet y guarda tus datos.</p>
+    <ol class="i-pasos">
+      <li><i aria-hidden="true">1</i><span>Toca ${icono('compartir')} <b>Compartir</b>.</span></li>
+      <li><i aria-hidden="true">2</i><span><b>Añadir a pantalla de inicio</b>.</span></li>
+      <li><i aria-hidden="true">3</i><span>Ábrela desde el icono.</span></li>
     </ol>
     <div class="relleno"></div>
-    <button class="enlace" type="button" data-seguir style="color:var(--piedra);font-weight:500">Seguir en Safari</button>
+    <button class="i-seguir" type="button" data-seguir>Seguir en Safari</button>
   </section>`);
   nodo.querySelector('[data-seguir]').onclick = () => {
     sessionStorage.setItem('gofio-seguir-safari', '1');
     nav.ir(ajuste('inicioHecho') ? 'hoy' : 'bienvenida', {}, { modo: 'pestana' });
   };
-  return { nodo, pestana: null, sinGesto: true, alEntrar() { escalonar(nodo.querySelectorAll('li')); } };
+  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab', 96); };
+  return {
+    nodo, pestana: null, sinGesto: true, clara: true, cinta: false,
+    alEntrar() {
+      medir(); requestAnimationFrame(medir);
+      if (reduceMovimiento()) return;
+      const sal = 'cubic-bezier(.22,1,.36,1)';
+      nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: sal });
+      nodo.querySelectorAll('.rd-cab > *').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 60 + k * 70, easing: sal, fill: 'backwards' }));
+      escalonar(nodo.querySelectorAll('.i-para, .i-pasos li, .i-seguir'), { desde: 240, retraso: 90 });
+      // Los números de los pasos dan un bote al llegar, uno detrás de otro.
+      nodo.querySelectorAll('.i-pasos i').forEach((x, k) => x.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 420, delay: 330 + k * 90, easing: 'ease-out', fill: 'backwards' }));
+    },
+  };
 }
 
 // Los huecos honestos (lienzo: Huecos.dc.html; G86): su icono en grande, una frase con voz de Gofio y en qué versión llegan.

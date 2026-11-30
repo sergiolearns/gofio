@@ -862,3 +862,65 @@
 .hoja:not(.clara) .fila .campo-u .campo { width: 56px; height: 44px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .hoja:not(.clara) .fila .campo-u .campo[data-mat="mancuernas"] { width: 96px; }
 .hoja:not(.clara) .campo-u small { font-size: var(--t13); font-weight: 500; color: #665C51; }
+
+/* ── Todos los botones grandes, en píldora (camino B) ─────────────────────────────── */
+.boton:not(.plano) { border-radius: var(--r-redondo); }
+
+/* ── La bienvenida, pasos 1 a 5, e «Instálala» (tablero 32): de la casa, con el grano arriba ───── */
+.rd-paso, .rd-instalar { display: flex; flex-direction: column; color: var(--basalto); }
+.bienvenida.con-pie.rd-paso { padding-top: max(calc(env(safe-area-inset-top, 0px) + 4px), calc(62px - var(--barra)), 12px) !important; }
+.rd-casa > .pie-fijo { position: sticky; z-index: 3; background: linear-gradient(to bottom, rgba(241,230,210,0), var(--harina) 34%); }
+.rd-paso .pie-fijo .boton { width: 100%; min-height: 64px; font-size: 32px; }
+.rd-paso .cabeza-paso { margin: 0 -6px 0 0; }
+.rd-paso .cabeza-paso .volver { color: var(--basalto); font-size: var(--t17); font-weight: 700; }
+.rd-paso .pasos-arranque { gap: 6px; }
+.rd-paso .pasos-arranque .grano { width: 11px; height: 14px; }
+.rd-paso .pasos-arranque .lleno { fill: var(--basalto); }
+.rd-paso .pasos-arranque .vacio { stroke: var(--basalto); stroke-opacity: .8; }
+.rd-casa .rd-cab .b-tit { margin: 6px 0 0; font-size: var(--titular-2); line-height: .9; letter-spacing: -.005em; color: var(--basalto); text-wrap: balance; }
+.rd-paso .elecciones { gap: 0; margin: 0 -14px; }
+.rd-paso .elecciones.primero, .rd-paso .b-nota.primero { margin-top: 88px; }
+.rd-paso .tarjeta-eleccion { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 14px; border: 0; border-radius: var(--r16); background: none; text-align: left; color: var(--basalto); transition: background-color .2s, transform .14s var(--curva-salida); }
+.rd-paso .tarjeta-eleccion[aria-checked="true"] { background: var(--harina-2); }
+.rd-paso .tarjeta-eleccion b { display: block; font-size: var(--t17); font-weight: 600; }
+.rd-paso .tarjeta-eleccion span.d { display: block; margin-top: 1px; font-size: var(--t13); line-height: 1.3; color: var(--tierra-tinta); }
+.rd-paso .ob-radio { flex: none; position: relative; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px #9C8F7C; transition: background-color .2s, box-shadow .2s; }
+.rd-paso .ob-radio::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--millo); transform: scale(0); transition: transform .28s var(--curva-muelle, cubic-bezier(.34,1.56,.64,1)); }
+.rd-paso .tarjeta-eleccion[aria-checked="true"] .ob-radio { background: var(--basalto); box-shadow: none; }
+.rd-paso .tarjeta-eleccion[aria-checked="true"] .ob-radio::after { transform: scale(1); }
+.rd-paso .b-nota { margin: 16px 0 0; font-size: var(--t15); line-height: 1.35; color: var(--tierra-tinta); }
+.rd-paso .b-fichas { display: flex; gap: 8px; margin-top: 8px; }
+.rd-paso .b-fichas button { flex: 1 1 0; min-width: 0; height: 52px; border-radius: var(--r-redondo); background: var(--harina-2); font-family: var(--letra-titulo); font-stretch: var(--estrecha, 75%); font-weight: 800; font-size: var(--t21); color: var(--basalto); transition: background-color .18s, color .18s, transform .14s var(--curva-salida); }
+.rd-paso .b-fichas button:active { transform: scale(.92); }
+.rd-paso .b-fichas button[aria-checked="true"] { background: var(--basalto); color: var(--millo); }
+/* La rutina, día a día */
+.rd-paso .vista-rutina { margin-top: 12px; padding: 0; border-radius: 0; background: none; font-size: var(--t15); }
+.rd-paso .b-dias { list-style: none; margin: 0; padding: 0; }
+.rd-paso .b-dias li { padding: 10px 0; }
+.rd-paso .b-dias li + li { border-top: 1px solid var(--harina-2); }
+.rd-paso .b-dias b { display: block; font-size: var(--t17); font-weight: 700; }
+.rd-paso .b-dias small { display: block; margin-top: 1px; font-size: var(--t13); line-height: 1.35; color: var(--tierra-tinta); text-wrap: pretty; }
+.rd-paso .b-suma { margin: 0; padding-top: 14px; border-top: 1px solid var(--harina-2); font-size: var(--t15); line-height: 1.35; color: var(--basalto); text-wrap: pretty; }
+/* Los campos, en claro: la píldora un tono más oscuro que el papel */
+.rd-paso .b-campos { margin-top: 8px; }
+.rd-paso .b-campo, .rd-paso .b-campos .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 0; font-size: var(--t17); font-weight: 600; color: var(--basalto); }
+.rd-paso .b-campo + .b-campo, .rd-paso .b-campos .fila + .fila { box-shadow: 0 -1px 0 var(--harina-2); }
+.rd-paso .b-campos .fila > .que small { margin-top: 1px; font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-paso .campo-u { flex: none; display: flex; align-items: baseline; justify-content: flex-end; gap: 5px; min-width: 112px; height: 44px; padding: 0 16px; border-radius: var(--r-redondo); background: var(--harina-2); line-height: 44px; }
+.rd-paso .campo-u:focus-within { box-shadow: 0 0 0 3px var(--millo); }
+.rd-paso .campo-u .campo { width: 56px; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; font-family: var(--letra-titulo); font-stretch: var(--estrecha, 75%); font-weight: 800; font-size: var(--t21); text-align: right; color: var(--basalto); outline: none; }
+.rd-paso .campo-u .campo::placeholder { color: #9C8F7C; }
+.rd-paso .campo-u small { font-size: var(--t13); font-weight: 500; color: var(--tierra-tinta); }
+.rd-paso .b-campos .mat-titulo { margin: 20px 0 2px; font-size: var(--t17); font-weight: 700; color: var(--basalto); opacity: 1; }
+/* Instálala */
+.rd-instalar { padding: 0 24px calc(var(--abajo) + 20px); }
+.rd-instalar .i-logo { display: block; width: 132px; height: auto; margin-top: 8px; }
+.rd-instalar .rd-cab .b-tit { margin-top: 18px; font-size: var(--titular-2); }
+.rd-instalar .i-para { margin: 88px 0 0; font-size: var(--t17); font-weight: 700; line-height: 1.3; color: var(--basalto); }
+.rd-instalar .i-pasos { list-style: none; margin: 14px 0 0; padding: 0; }
+.rd-instalar .i-pasos li { display: flex; align-items: center; gap: 14px; min-height: 60px; margin: 0; font-size: var(--t17); line-height: 1.3; }
+.rd-instalar .i-pasos i { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--basalto); color: var(--millo); display: grid; place-items: center; font-family: var(--letra-titulo); font-stretch: var(--estrecha, 75%); font-style: normal; font-weight: 800; font-size: var(--t21); }
+.rd-instalar .i-pasos svg { display: inline; width: 20px; height: 20px; vertical-align: -4px; color: var(--almagre-tinta); }
+.rd-instalar .i-seguir { align-self: center; min-height: 48px; padding: 0 16px; font-size: var(--t17); font-weight: 700; color: var(--almagre-tinta); }
+/* La portada: sus botones, en píldora */
+.bienvenida .portada-acciones .boton { min-height: 64px; }
