@@ -662,8 +662,16 @@ function confirmarHoja({ titulo, texto, extra = '', si, no }) {
  * «A la tolva» (G106): añadir un ejercicio al final de la sesión, por grupo y con su rango (R25). Si un músculo principal
  * pasa de ~11 series ese día (R10), Gofio lo dice, pero no lo impide.
  */
-function aLaTolva(s, nav, grupo = 'pecho') {
-  const enPlan = s.plan.map((x) => x.ej);
+function aLaTolva(s, nav) {
+  hojaTolva({ plan: s.plan, alElegir: async (nuevo) => {
+    s.plan.push(nuevo);
+    await guardarSesion(s);
+    avisar(`${G.ejercicio(nuevo.ej).nombre}, a la tolva.`, { texto: 'Ir ahora', hacer: () => nav.reemplazar('serie', { sesionId: s.id, i: s.plan.length - 1 }) });
+  } });
+}
+/** La hoja «A la tolva», para la molienda en marcha y para Hoy (G166): `plan` es lo que ya hay hoy; `alElegir` recibe el hueco nuevo. */
+export function hojaTolva({ plan, alElegir, grupo = 'pecho' }) {
+  const enPlan = plan.map((x) => x.ej);
   const lista = G.ejerciciosDeGrupo(grupo, enPlan);
   const filas = lista.map((e) => {
     const nuevo = G.slotNuevo(e.id);
@@ -672,7 +680,7 @@ function aLaTolva(s, nav, grupo = 'pecho') {
   }).join('') || '<li class="vacio-tolva">Todo lo de este grupo ya está hoy.</li>';
   // El aviso de R10, para el músculo del grupo que más lleva hoy.
   const g = G.GRUPOS.find(([id]) => id === grupo);
-  const v = G.volumen(s.plan);
+  const v = G.volumen(plan);
   const m = g[2].reduce((a, b) => (v[b] > v[a] ? b : a), g[2][0]);
   const nota = v[m] + 3 > G.TOPE_SESION
     ? `<p class="sub nota-hoja">${esc(musculoCorto(m).replace(/^./, (c) => c.toUpperCase()))} ya lleva ${String(v[m]).replace('.', ',')} hoy. Pasado de ${G.TOPE_SESION}, lo que sobra muele poco ese día.</p>` : '';
@@ -682,14 +690,11 @@ function aLaTolva(s, nav, grupo = 'pecho') {
   escalonar(h.querySelectorAll('.opciones li'), { desde: 100, retraso: 30 });
   h.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.g === grupo) return;
-    cerrar(); S.toque('pop'); setTimeout(() => aLaTolva(s, nav, b.dataset.g), 200);
+    cerrar(); S.toque('pop'); setTimeout(() => hojaTolva({ plan, alElegir, grupo: b.dataset.g }), 200);
   }));
   h.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', async () => {
-    const nuevo = G.slotNuevo(b.dataset.ej);
-    s.plan.push(nuevo);
-    await guardarSesion(s);
     cerrar(); S.toque('barrido'); vibrar();
-    avisar(`${G.ejercicio(nuevo.ej).nombre}, a la tolva.`, { texto: 'Ir ahora', hacer: () => nav.reemplazar('serie', { sesionId: s.id, i: s.plan.length - 1 }) });
+    await alElegir(G.slotNuevo(b.dataset.ej));
   }));
 }
 

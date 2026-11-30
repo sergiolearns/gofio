@@ -6,6 +6,7 @@ import { estado, ajuste, hoy, planDeHoy, porQue, prescripcion, vueltaHoy, sesion
 import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe, colocarGrano } from '../ui.js';
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
+import { hojaTolva } from './serie.js';
 import { reordenable } from '../reordenar.js';
 import * as C from '../comida/cocina.js';
 import { toque } from '../sonidos.js';
@@ -18,6 +19,7 @@ let eleccion = null; // {fecha, diaId|'combinada'} si el usuario eligió «Otro 
 // Se lee al abrir la app y al cambiar de día. Con una molienda ya hecha hoy no se guarda («Otra molienda» es de un rato:
 // si recargas, vuelve «Hecho gofio»).
 let fechaLeida = null;
+let recienAnadido = null; // el ejercicio que acabas de añadir desde Hoy: al repintar, cae a su sitio
 function leerEleccion(fecha) {
   if (fechaLeida === fecha) return;
   fechaLeida = fecha;
@@ -158,6 +160,7 @@ export function hoyPantalla(params = {}, nav) {
     cuerpo = `${primero}
       <div class="fila-titulo"><h2>${resto.length ? (enCurso ? 'Lo demás' : 'Después') : ''}</h2>${enCurso ? '' : '<button class="enlace" data-otro type="button">Otro día</button>'}</div>
       ${resto.length ? `<ul class="lista-hoy">${filas}</ul>` : ''}
+      <button class="hoy-anadir" type="button" data-anadir data-son="0">${icono('mas')}Añadir ejercicio</button>
       <div class="relleno"></div>
       <div class="hoy-pie"><button class="boton" type="button" data-empezar data-son="none">${enCurso ? 'Seguir la molienda' : 'A moler'}</button></div>`;
   }
@@ -186,11 +189,13 @@ export function hoyPantalla(params = {}, nav) {
   const quitar = async (i) => {
     if (base.length <= 1) { avisar('Deja al menos uno.'); return false; }
     const id = idBase(ejercicios[i]);
-    await ponerRetoques(fecha, clave, { ...rt, quitados: [...rt.quitados, id] });
+    // Lo que añadiste tú hoy se quita de lo añadido (no se apunta como «quitado de la rutina»).
+    const eraExtra = rt.extras.includes(id);
+    await ponerRetoques(fecha, clave, eraExtra ? { ...rt, extras: rt.extras.filter((x) => x !== id) } : { ...rt, quitados: [...rt.quitados, id] });
     toque('aire'); vibrar(); nav.refrescar();
     avisar(`${G.ejercicio(ejercicios[i].ej).nombre}: fuera por hoy`, { texto: 'Deshacer', hacer: async () => {
       const ahora = retoques(fecha, clave);
-      await ponerRetoques(fecha, clave, { ...ahora, quitados: ahora.quitados.filter((x) => x !== id) }); nav.refrescar();
+      await ponerRetoques(fecha, clave, eraExtra ? { ...ahora, extras: [...ahora.extras.filter((x) => x !== id), id] } : { ...ahora, quitados: ahora.quitados.filter((x) => x !== id) }); nav.refrescar();
     } });
     return true;
   };
@@ -228,6 +233,14 @@ export function hoyPantalla(params = {}, nav) {
       await ponerRetoques(fecha, clave, { ...retoques(fecha, clave), orden: idx.map((i) => idBase(ejercicios[i])) });
     },
   });
+  // G166 · Añadir un ejercicio desde Hoy: antes de empezar se guarda con lo de hoy; con la molienda a medias, va a ella.
+  nodo.querySelector('[data-anadir]')?.addEventListener('click', () => hojaTolva({ plan: ejercicios, alElegir: async (nuevo) => {
+    if (enCurso) { enCurso.plan.push(nuevo); await guardarSesion(enCurso); }
+    else { const ahora = retoques(fecha, clave); await ponerRetoques(fecha, clave, { ...ahora, extras: [...ahora.extras.filter((x) => x !== nuevo.ej), nuevo.ej], quitados: ahora.quitados.filter((x) => x !== nuevo.ej) }); }
+    recienAnadido = nuevo.ej;
+    nav.refrescar();
+    avisar(`${G.ejercicio(nuevo.ej).nombre}, a la tolva.`);
+  } }));
   nodo.querySelector('[data-resumen]')?.addEventListener('click', () => nav.ir('hecho', { sesionId: hechaHoy.id, soloVer: true }));
   nodo.querySelectorAll('[data-otro]').forEach((b) => b.addEventListener('click', () => otroDia(plan, nav)));
   nodo.querySelector('[data-empezar]')?.addEventListener('click', async (e) => {
@@ -254,6 +267,15 @@ export function hoyPantalla(params = {}, nav) {
   return {
     nodo, pestana: 'hoy', cinta: false, clara: true,
     alEntrar({ refresco } = {}) {
+      // G166 · Lo recién añadido se enseña (la lista baja hasta él) y cae a su sitio.
+      if (recienAnadido) {
+        const k = ejercicios.findIndex((e) => e.ej === recienAnadido); recienAnadido = null;
+        const li = nodo.querySelector(`.lista-hoy li[data-i="${k}"]`) ?? (k === i0 ? nodo.querySelector('[data-primero]') : null);
+        if (li) requestAnimationFrame(() => {
+          li.scrollIntoView({ block: 'center', behavior: reduceMovimiento() ? 'auto' : 'smooth' });
+          if (!reduceMovimiento()) li.animate([{ opacity: 0, transform: 'translateY(-16px) scale(.97)' }, { opacity: 1, transform: 'translateY(2px)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 120, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+        });
+      }
       // G136 · La molienda que se quedó abierta otro día: se dice una vez, cuando ya se ve Hoy.
       if (olvidada && !olvidadaDicha) {
         olvidadaDicha = true;
@@ -398,7 +420,7 @@ const FONDOS = `<span class="fondo-accion cambiar" aria-hidden="true">${icono('c
 function retoques(fecha, clave) {
   const r = ajuste('retoquesHoy');
   const x = r?.fecha === fecha ? r.por?.[clave] : null;
-  return { quitados: x?.quitados ?? [], cambios: x?.cambios ?? {}, orden: x?.orden ?? [] };
+  return { quitados: x?.quitados ?? [], cambios: x?.cambios ?? {}, orden: x?.orden ?? [], extras: x?.extras ?? [] };
 }
 async function ponerRetoques(fecha, clave, valor) {
   const r = ajuste('retoquesHoy');
@@ -407,7 +429,9 @@ async function ponerRetoques(fecha, clave, valor) {
   await ponerAjuste('retoquesHoy', { fecha, por });
 }
 function aplicarRetoques(lista, rt) {
-  const out = lista.filter((e) => !rt.quitados.includes(e.ej))
+  // G166 · Lo que añades desde Hoy («A la tolva») va al final, con sus 3 series en su rango, y se puede cambiar, mover o quitar como lo demás.
+  const extras = (rt.extras ?? []).filter((id) => !lista.some((e) => e.ej === id)).map((id) => G.slotNuevo(id));
+  const out = [...lista, ...extras].filter((e) => !rt.quitados.includes(e.ej))
     .map((e) => (rt.cambios[e.ej] ? { ...e, ej: rt.cambios[e.ej], original: e.ej } : e));
   // G125 · El orden que dejaste arrastrando en Hoy (por el ejercicio de la rutina, aunque lo cambies de maña).
   if (!rt.orden?.length) return out;

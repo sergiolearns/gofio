@@ -951,3 +951,8 @@
    fondo, entre la barra del iPhone y el grano. Un bloque de millo por encima del principio de la pantalla (fuera de
    lo que se puede recorrer) hace que lo que asome sea millo. No cambia nada con la pantalla quieta. */
 .rd-casa::before, .rd-hoy::before { content: ""; position: absolute; z-index: 0; left: 0; right: 0; top: -1400px; height: 1400px; background: var(--millo); pointer-events: none; }
+
+/* ── Hoy: «Añadir ejercicio», al final de la lista (G166) ─────────────────── */
+.rd-hoy .hoy-anadir { display: flex; align-items: center; gap: 10px; min-height: 52px; margin-top: 4px; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta, #A43B29); text-align: left; transition: transform .14s var(--curva-salida); }
+.rd-hoy .hoy-anadir:active { transform: scale(.97); }
+.rd-hoy .hoy-anadir svg { flex: none; width: 20px; height: 20px; }
