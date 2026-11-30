@@ -386,17 +386,26 @@ export function seriePantalla(params, nav) {
       };
       if (de === 'ahora') { flip(desdeP, vPeso); flip(desdeR, vReps); } else aparece([vPeso, vReps], 60, 18);
       aparece([...nodo.querySelectorAll('.como-cabeza > *')], 0, -10);
-      aparece([...nodo.querySelectorAll('.contador .redondo, .contador .unidad')], 200, 0);
-      aparece([nodo.querySelector('.fila-pregunta h3'), ...nodo.querySelectorAll('.rir-botones button')], 260, 16);
-      aparece([...nodo.querySelectorAll('.como-pista, .como-aun-no')], 420, 8);
+      // G146 · El papel se queda quieto (es el mismo): solo cambia su fila de arriba y lo de abajo. Las cinco respuestas
+      // entran una a una, con un rebote corto.
+      aparece([...nodo.querySelectorAll('.papel-sobre, .como-aun-no')], 80, 0);
+      aparece([nodo.querySelector('.fila-pregunta h3')], 160, 10);
+      nodo.querySelectorAll('.rir-botones button').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px) scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 220 + k * 45, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
+      latido(nodo.querySelector('.numeros.rd-papel'));
     } else if (m === 'moliendo') {
-      aparece([nodo.querySelector('.moliendo-que'), nodo.querySelector('.moliendo-etiqueta')], 0, -8);
+      aparece([nodo.querySelector('.ahora-etiqueta')], 0, -6);
+      latido(nodo.querySelector('.ahora.rd-papel'));
       muelaMol.animate([{ opacity: 0, transform: 'scale(.6) rotate(-90deg)' }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'backwards' });
-      aparece([nodo.querySelector('.moliendo-animo'), nodo.querySelector('.moliendo-pista'), ...nodo.querySelectorAll('.pie-fuerza.moliendo-solo .chip'), nodo.querySelector('[data-hecha]')], 260, 14);
+      aparece([nodo.querySelector('.moliendo-animo'), nodo.querySelector('.moliendo-pista'), nodo.querySelector('.pie-fuerza.moliendo-solo .rd-puntos'), nodo.querySelector('[data-hecha]')], 260, 14);
     } else {
-      escalonar(nodo.querySelectorAll('.serie-titulo, .aviso-serie, .senal-fuerte, .piedras, .ahora > *, .pie-fuerza.ahora-solo .chip, .pie-fuerza.ahora-solo .boton'), { desde: 0, retraso: 35 });
+      // Vuelves a «Ahora» (aún no la hiciste): el papel sigue donde estaba; entra lo de alrededor.
+      aparece([nodo.querySelector('.aviso-serie > span'), nodo.querySelector('.senal-fuerte')], 0, -6);
+      escalonar(nodo.querySelectorAll('.piedras, .rd-zona > *, .pie-fuerza.ahora-solo .rd-puntos, .pie-fuerza.ahora-solo .boton'), { desde: 60, retraso: 45 });
+      latido(nodo.querySelector('.ahora.rd-papel'));
     }
   }
+  // G146 · El papel no se mueve de sitio, pero «respira» un instante al cambiar de momento: se nota que es el mismo.
+  function latido(x) { if (x && !reduceMovimiento()) x.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.012)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }); }
   // «¡A la brega!» (G115): la cortinilla de la serie y, detrás, Moliendo.
   nodo.querySelector('[data-brega]')?.addEventListener('click', async (e) => {
     const b = e.currentTarget; if (b.dataset.va) return; b.dataset.va = '1';
@@ -556,7 +565,15 @@ export function seriePantalla(params, nav) {
         vigilarChips(nodo);
       });
       if (momento0 === 'moliendo') { girarMuela(true); entrarMolienda(); }
-      if (anima) escalonar(nodo.querySelectorAll('.aviso-serie, .senal-fuerte, .piedras, .ahora > *, .pie-fuerza.ahora-solo .chip, .pie-fuerza.ahora-solo .boton'), { desde: 0, retraso: 35 });
+      if (anima && !reduceMovimiento()) {
+        // G146 · Un ejercicio nuevo: el título entra desde la izquierda, el papel sube entero (con su fila de arriba) y
+        // luego llegan lo de debajo y el pie. Las cifras dan un bote al posarse.
+        const curva = 'cubic-bezier(.22,1,.36,1)';
+        nodo.querySelectorAll('.serie-titulo, .serie-material').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateX(-18px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: k * 60, easing: curva, fill: 'backwards' }));
+        nodo.querySelectorAll('.aviso-serie, .senal-fuerte, .ahora.rd-papel').forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 90, easing: curva, fill: 'backwards' }));
+        nodo.querySelectorAll('.ahora .papel-col .cifra').forEach((x, k) => x.animate([{ transform: 'scale(.82)' }, { transform: 'scale(1.06)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 460, delay: 240 + k * 70, easing: curva, fill: 'backwards' }));
+        escalonar(nodo.querySelectorAll('.piedras, .rd-zona > *, .pie-fuerza.ahora-solo .rd-puntos, .pie-fuerza.ahora-solo .boton'), { desde: 300, retraso: 55 });
+      }
       if (vasFuerte && !reduceMovimiento()) {
         const sf = nodo.querySelector('.senal-fuerte b');
         sf?.animate([{ transform: 'scale(1.4)', opacity: 0 }, { transform: 'scale(.96)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' });
@@ -1152,6 +1169,7 @@ export function descansoPantalla(params, nav) {
       const h = document.createElement('span'); h.className = 'pt-huella'; pinta.append(h);
       h.animate([{ opacity: 0.7, transform: 'scale(.7)' }, { opacity: 0, transform: 'scale(1.7)' }], { duration: 520, delay: 140, easing: 'ease-out', fill: 'both' }).finished.then(() => h.remove());
     }
+    if (!quieto) reloj.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
     if (acabado) return;
     if (tramo === 2 && (d.hasta - Date.now()) / 1000 > 10) tramo = -1;
     vibrar(); await guardarSesion(s); avisoServidor();
@@ -1174,13 +1192,17 @@ export function descansoPantalla(params, nav) {
         // La muela llega rodando desde la derecha y frena largo en el centro (storyboard, 600-1000 ms).
         nodo.querySelector('.muela-descanso').animate([{ translate: '120vw 0', rotate: '540deg' }, { translate: '0 0', rotate: '0deg' }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
         cgs.forEach((g, k) => g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 380 + k * 14, fill: 'backwards' }));
-        escalonar(nodo.querySelectorAll('.tarjeta-molido, .linea-sig, .lo-que-viene, .pie-fuerza .chip, .descanso-accion > *'), { desde: 260, retraso: 45 });
+        // G146 · El reloj llega con un bote; las cifras del papel cambian a las de la siguiente dando una vuelta corta;
+        // y entran, una tras otra, la línea de arriba, lo hecho, «+30 s» y el pie.
+        reloj.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' });
+        nodo.querySelectorAll('[data-papel] .papel-col .cifra').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 120 + k * 70, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+        escalonar(nodo.querySelectorAll('.papel-arriba > *, .serie-material, .rd-mas30, .zona-texto > *, .descanso-accion > *'), { desde: 200, retraso: 45 });
       }
       if (params.nyapa) {
         params.nyapa = false;
         // El grano de regalo cae en su hueco y la tarjeta de la siguiente sube.
         [...nodo.querySelectorAll('.cabeza-granos .grano')].at(-1)?.animate([{ transform: 'translateY(-22px) scale(1.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' });
-        escalonar(nodo.querySelectorAll('.linea-sig'), { desde: 60, retraso: 50 });
+        escalonar(nodo.querySelectorAll('[data-papel] .papel-col .cifra, .papel-arriba > *'), { desde: 60, retraso: 50 });
       }
     },
     alSalir() { parar(); guardarPrep(true); vigilarChips(nodo, false); },

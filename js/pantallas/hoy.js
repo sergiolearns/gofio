@@ -280,7 +280,12 @@ export function hoyPantalla(params = {}, nav) {
         const POSA = 620;
         nodo.querySelector('.rd-grano').animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: POSA, easing: 'cubic-bezier(.22,1,.36,1)' });
         ocultos.forEach((a) => a.cancel());
+        // La semana: los siete granos caen uno a uno. El titular sube. La cifra de la tarjeta da un bote al posarse.
+        nodo.querySelectorAll('.rd-semana span').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(-12px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 140 + k * 40, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
+        nodo.querySelectorAll('.hoy-titulo, .hoy-por-que, .hoy-meta, .c-hoy-chip').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80 + k * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
         escalonar(lo, { desde: POSA - 300, retraso: 45 });
+        nodo.querySelector('.rd-primero-kg .cifra')?.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.08)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 520, delay: POSA - 120, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+        nodo.querySelectorAll('.rd-primero-pie .grano').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(-10px) rotate(-30deg)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: POSA + k * 60, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
       }));
     },
   };

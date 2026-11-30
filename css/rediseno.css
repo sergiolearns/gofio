@@ -352,3 +352,23 @@
 .hoja .mol-luego { height: 36px; border-radius: var(--r-redondo); font-size: var(--t15); background: var(--basalto); }
 .hoja .mol-fila .fondo-accion { border-radius: 0; }
 .hoja .tolva-abrir { min-height: 52px; border-radius: var(--r-redondo); background: none; box-shadow: 0 0 0 2px var(--basalto-3) inset; font-family: var(--letra-texto); font-stretch: normal; font-size: var(--t17); font-weight: 700; }
+
+/* ── Movimiento (G157): todo lo que se toca responde, y lo que cambia se ve cambiar. Solo transform y opacity. ── */
+.rd-fuerza .papel-pasos { transition: opacity .35s ease; }
+.rd-fuerza .papel-pasos .mini, .rd-fuerza .contador .redondo, .zona-pildora, .rd-fuerza .papel-abajo, .rd-mas30, .rd-fuerza .rir-botones button, .rd-opciones button, .hoja .opciones button { transition: transform .14s var(--curva-salida); }
+.rd-fuerza .papel-pasos .mini:active, .rd-fuerza .contador .redondo:active { transform: scale(.88); }
+.zona-pildora:active, .rd-fuerza button.papel-abajo:active { transform: scale(.96); }
+.rd-fuerza .rir-botones button:active { transform: scale(.9); }
+.rd-opciones button:active, .hoja .opciones button:active { transform: scale(.985); }
+.rd-hoy .hoy-pie-hecho .enlace, .rd-hoy .fila-titulo .enlace { transition: transform .14s var(--curva-salida); }
+.rd-hoy .hoy-pie-hecho .enlace:active, .rd-hoy .fila-titulo .enlace:active { transform: scale(.95); }
+/* Tostar: al marcar uno, el redondel da un bote y su marca se dibuja. */
+@keyframes rd-bote { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes rd-marca { 0% { opacity: 0; transform: rotate(42deg) scale(.3); } 100% { opacity: 1; transform: rotate(42deg) scale(1); } }
+.rd-tostar .tostar-lista li.tt-hecho .tt-aro { animation: rd-bote .42s var(--curva-muelle) both; }
+.rd-tostar .tostar-lista li.tt-hecho .tt-aro::after { animation: rd-marca .3s .12s var(--curva-salida) both; }
+.rd-tostar .tostar-lista li.tt-ahora .tt-aro { animation: rd-bote .36s var(--curva-muelle) both; }
+@media (prefers-reduced-motion: reduce) {
+  .rd-fuerza .papel-pasos, .rd-fuerza .papel-pasos .mini, .rd-fuerza .contador .redondo, .zona-pildora, .rd-fuerza .papel-abajo, .rd-mas30, .rd-fuerza .rir-botones button, .rd-opciones button, .hoja .opciones button { transition: none; }
+  .rd-tostar .tostar-lista li .tt-aro, .rd-tostar .tostar-lista li .tt-aro::after { animation: none !important; }
+}
