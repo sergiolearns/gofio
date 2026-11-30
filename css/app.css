@@ -43,9 +43,9 @@ h1, h2, h3, p { margin: 0; }
 .titular.grande { font-size: 44px; }
 .cifra { font-variant-numeric: tabular-nums; line-height: 1; }
 .texto-2 { color: var(--piedra); }
-.clara .texto-2 { color: var(--tierra); }
+.clara .texto-2 { color: var(--tierra-tinta, var(--tierra)); }
 .etiqueta { font-size: 13px; color: var(--piedra); }
-.clara .etiqueta { color: var(--tierra); }
+.clara .etiqueta { color: var(--tierra-tinta, var(--tierra)); }
 .fuerte { font-weight: 700; }
 
 /* ── Estructura: pantallas que se apilan ───────────────────────── */
@@ -80,9 +80,9 @@ h1, h2, h3, p { margin: 0; }
   text-decoration: none; font-size: 11px; font-weight: 600; color: var(--piedra);
   transition: color .2s ease, transform .12s ease-out;
 }
-.pestanas.clara a { color: var(--tierra); }
+.pestanas.clara a { color: var(--tierra-tinta, var(--tierra)); }
 .pestanas a[aria-current="page"] { color: var(--millo); font-weight: 700; }
-.pestanas.clara a[aria-current="page"] { color: var(--almagre); }
+.pestanas.clara a[aria-current="page"] { color: var(--almagre-tinta, var(--almagre)); }
 .pestanas a:active { transform: scale(.92); }
 .pestanas svg { width: 24px; height: 24px; }
 
@@ -145,7 +145,7 @@ h1, h2, h3, p { margin: 0; }
 .clara .boton.plano { background: var(--harina-2); color: var(--basalto); }
 .boton[disabled] { opacity: .45; pointer-events: none; }
 .enlace { color: var(--millo); font-weight: 700; font-size: 15px; padding: 10px 0; text-underline-offset: 3px; }
-.clara .enlace { color: var(--almagre); }
+.clara .enlace { color: var(--almagre-tinta, var(--almagre)); }
 .chip {
   display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px;
   background: var(--basalto-2); color: var(--harina-texto); font-weight: 600; font-size: 15px;
@@ -192,7 +192,7 @@ h1, h2, h3, p { margin: 0; }
 .hoy-cuerpo { padding: 6px 24px 0; display: flex; flex-direction: column; flex: 1 1 auto; }
 .fila-titulo { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .fila-titulo h2 { font-size: 15px; font-weight: 700; color: var(--piedra); }
-.clara .fila-titulo h2 { color: var(--tierra); }
+.clara .fila-titulo h2 { color: var(--tierra-tinta, var(--tierra)); }
 .lista-ejercicios { list-style: none; margin: 0; padding: 0; }
 .lista-ejercicios li { display: flex; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--basalto-3); }
 .lista-ejercicios li:last-child { border-bottom: 0; }
@@ -291,7 +291,7 @@ h1, h2, h3, p { margin: 0; }
 .constancia .col .g { width: 13px; height: 13px; border-radius: 50%; background: var(--basalto); }
 .constancia .col.actual .g { background: var(--almagre); }
 .constancia .col .vacio { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--tierra); }
-.constancia-pie { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 6px; text-align: center; font-size: 12px; color: var(--tierra); }
+.constancia-pie { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 6px; text-align: center; font-size: 12px; color: var(--tierra-tinta, var(--tierra)); }
 .barras { list-style: none; margin: 0; padding: 0; }
 .barras li { display: grid; grid-template-columns: 94px 1fr 38px; align-items: center; gap: 10px; min-height: 26px; font-size: 14px; }
 .barra { position: relative; height: 12px; }
@@ -300,21 +300,21 @@ h1, h2, h3, p { margin: 0; }
 .barra .valor { position: absolute; left: 0; top: 3px; height: 6px; border-radius: 3px; background: var(--basalto); transform-origin: left center; }
 .barra .valor.bajo { background: var(--almagre); }
 .barras .cifra-barra { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-.leyenda { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--tierra); }
+.leyenda { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--tierra-tinta, var(--tierra)); }
 .leyenda i { display: inline-block; vertical-align: -1px; margin-right: 5px; }
 .lista-sesiones { list-style: none; margin: 0; padding: 0; }
 .lista-sesiones li button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; text-align: left; border-bottom: 1px solid var(--harina-2); }
-.lista-sesiones .dia { width: 44px; font-size: 13px; color: var(--tierra); }
+.lista-sesiones .dia { width: 44px; font-size: 13px; color: var(--tierra-tinta, var(--tierra)); }
 .lista-sesiones .que { flex: 1; font-weight: 700; }
-.lista-sesiones .cuanto { font-size: 13px; color: var(--tierra); }
-.hueco { margin-top: 6px; padding: 16px; border-radius: var(--radio); border: 1.5px dashed color-mix(in srgb, var(--tierra) 55%, transparent); font-size: 14px; color: var(--tierra); line-height: 1.45; }
+.lista-sesiones .cuanto { font-size: 13px; color: var(--tierra-tinta, var(--tierra)); }
+.hueco { margin-top: 6px; padding: 16px; border-radius: var(--radio); border: 1.5px dashed color-mix(in srgb, var(--tierra) 55%, transparent); font-size: 14px; color: var(--tierra-tinta, var(--tierra)); line-height: 1.45; }
 .pantalla:not(.clara) .hueco { border-color: var(--basalto-3); color: var(--piedra); }
 .recordatorio { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radio); background: var(--millo); color: var(--basalto); font-weight: 600; font-size: 14px; margin-bottom: 12px; }
 .recordatorio .chip { margin-left: auto; background: var(--basalto); color: var(--harina-texto); height: 36px; }
 
 /* ── AJUSTES y formularios ─────────────────────────────────────── */
 .grupo { margin-top: 22px; }
-.grupo > h2 { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--tierra); margin: 0 0 8px; }
+.grupo > h2 { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--tierra-tinta, var(--tierra)); margin: 0 0 8px; }
 .pantalla:not(.clara) .grupo > h2 { color: var(--piedra); }
 .tarjeta { background: #FBF5EA; border-radius: var(--radio); padding: 4px 16px; box-shadow: 0 1px 2px rgba(27,25,23,.06), 0 6px 20px -14px rgba(27,25,23,.35); }
 .pantalla:not(.clara) .tarjeta { background: var(--basalto-2); box-shadow: none; }
@@ -322,15 +322,15 @@ h1, h2, h3, p { margin: 0; }
 .pantalla:not(.clara) .fila { border-bottom-color: var(--basalto-3); }
 .fila:last-child { border-bottom: 0; }
 .fila > .que { flex: 1; font-weight: 600; line-height: 1.25; }
-.fila > .que small { display: block; font-weight: 400; font-size: 13px; color: var(--tierra); }
+.fila > .que small { display: block; font-weight: 400; font-size: 13px; color: var(--tierra-tinta, var(--tierra)); }
 .pantalla:not(.clara) .fila > .que small { color: var(--piedra); }
 .campo { width: 96px; height: 40px; border-radius: 10px; border: 1.5px solid var(--harina-2); background: var(--harina); padding: 0 10px; text-align: right; font-variant-numeric: tabular-nums; }
 .campo.ancho { width: 100%; text-align: left; }
 .pantalla:not(.clara) .campo, .hoja .campo { border-color: var(--basalto-3); background: var(--basalto); color: var(--harina-texto); }
 .campo:focus { outline: none; border-color: var(--millo); }
-.creditos { margin-top: 26px; font-size: 13px; line-height: 1.5; color: var(--tierra); }
+.creditos { margin-top: 26px; font-size: 13px; line-height: 1.5; color: var(--tierra-tinta, var(--tierra)); }
 .creditos a { color: inherit; }
-.firma { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--tierra); text-decoration: none; opacity: .8; }
+.firma { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--tierra-tinta, var(--tierra)); text-decoration: none; opacity: .8; }
 
 /* ── BIENVENIDA ────────────────────────────────────────────────── */
 .bienvenida { padding: 0 24px calc(var(--abajo) + 20px); overflow-x: hidden; overflow-y: auto; }
@@ -378,7 +378,7 @@ h1, h2, h3, p { margin: 0; }
 .hoja.clara .asa { background: var(--harina-2); }
 .hoja h2 { font-family: var(--letra-titulo); font-stretch: var(--estrecha); font-weight: 800; font-size: 30px; line-height: 1; margin-bottom: 6px; }
 .hoja .sub { font-size: 14px; color: var(--piedra); margin-bottom: 12px; }
-.hoja.clara .sub { color: var(--tierra); }
+.hoja.clara .sub { color: var(--tierra-tinta, var(--tierra)); }
 .opciones { list-style: none; margin: 0; padding: 0; }
 .opciones button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--basalto-3); transition: background-color .15s ease; border-radius: 8px; }
 .hoja.clara .opciones button { border-bottom-color: var(--harina-2); }
@@ -402,11 +402,11 @@ h1, h2, h3, p { margin: 0; }
 }
 .aviso.visible { opacity: 1; }
 .aviso.visible { transform: none; }
-.aviso button { margin-left: auto; font-weight: 800; color: var(--almagre); padding: 8px 4px; }
+.aviso button { margin-left: auto; font-weight: 800; color: var(--almagre-tinta, var(--almagre)); padding: 8px 4px; }
 
 /* ── Vacíos honestos (v0.2-v0.4) ──────────────────────────────── */
 .proximamente { margin-top: auto; margin-bottom: auto; text-align: left; }
-.proximamente .version { font-family: var(--letra-titulo); font-stretch: var(--estrecha); font-weight: 800; font-size: 20px; color: var(--almagre); }
+.proximamente .version { font-family: var(--letra-titulo); font-stretch: var(--estrecha); font-weight: 800; font-size: 20px; color: var(--almagre-tinta, var(--almagre)); }
 .pantalla:not(.clara) .proximamente .version { color: var(--millo); }
 .proximamente p { margin-top: 12px; font-size: 16px; line-height: 1.5; max-width: 32ch; }
 
