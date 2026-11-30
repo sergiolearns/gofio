@@ -2,7 +2,7 @@
 // («la pesé») o repartida («da para N raciones»); y tus medidas (un cucharón, un plato), pesadas una vez.
 // Al guardarla, la olla al fuego del tablero 21 (en 3/4 y de barro, como el tostador).
 import * as G from '../cerebro/index.js';
-import { el, esc, num, icono, avisar, vibrar, confirmar, pedirNumero, hoja, reduceMovimiento, escalonar, colocarGrano, GRANO_GRANDE } from '../ui.js';
+import { el, esc, num, icono, avisar, vibrar, confirmar, pedirNumero, hoja, reduceMovimiento, escalonar, encajar, colocarGrano, GRANO_GRANDE } from '../ui.js';
 import { dibujo } from '../comida/dibujos.js';
 import * as S from '../sonidos.js';
 import * as C from '../comida/cocina.js';
@@ -40,7 +40,7 @@ export function ollaPantalla(params = {}, nav) {
       <p class="o-sobre">${vieja ? 'Tu olla' : 'Nueva olla'}</p>
       <input class="titular c-nombre" data-nombre placeholder="Sudado de pollo" value="${esc(o.nombre)}" aria-label="Nombre de la olla" autocomplete="off"></div>
       <div class="o-cab primero"><h2 class="p-h2">Lo que echaste, en crudo</h2><span data-total>${total()}</span></div>
-      <ul class="o-lista">${o.ingredientes.map((i, k) => `<li data-fila="i${k}"><button type="button" class="o-nombre" data-quitar="${k}" aria-label="${esc(i.nombre)}. Quitar de la olla"><span class="c-dib" aria-hidden="true">${dibujo(dib(i), { tam: 32 })}</span><span class="o-txt"><b>${esc(i.nombre)}</b><small>${esc([C.FUENTE[i.fuente], sn ? null : `${miles(i.por100.kcal * i.g / 100)} kcal`].filter(Boolean).join(', '))}</small></span></button><label class="o-g"><input class="cifra num" data-g="${k}" inputmode="decimal" value="${miles(i.g)}" aria-label="Gramos de ${esc(i.nombre)}"><small>g</small></label></li>`).join('')}</ul>
+      <ul class="o-lista">${o.ingredientes.map((i, k) => `<li data-fila="i${k}"><button type="button" class="o-nombre" data-ing="${k}" aria-label="${esc(i.nombre)}, ${miles(i.g)} gramos. Cambiar los gramos o quitarlo"><span class="c-dib" aria-hidden="true">${dibujo(dib(i), { tam: 32 })}</span><span class="o-txt"><b>${esc(i.nombre)}</b><small>${esc([C.FUENTE[i.fuente], sn ? null : `${miles(i.por100.kcal * i.g / 100)} kcal`].filter(Boolean).join(', '))}</small></span><span class="o-g"><b class="cifra num">${miles(i.g)}</b><small>g</small></span></button></li>`).join('')}</ul>
       <button class="c-anadir" type="button" data-anadir>${icono('mas')}Añadir ingrediente</button>
       <div class="rd-tarjeta o-hecha"><span class="rd-sobre">La olla, ya hecha</span>
         <div class="o-seg" role="radiogroup"><i class="o-seg-ficha" data-ficha aria-hidden="true"></i><button type="button" data-modo="pesada" aria-pressed="${o.modo === 'pesada'}">La pesé</button><button type="button" data-modo="raciones" aria-pressed="${o.modo === 'raciones'}">Da para raciones</button></div>
@@ -48,7 +48,7 @@ export function ollaPantalla(params = {}, nav) {
           : `<label class="o-dato"><span><b>Raciones</b><small>Cuántos platos salen.</small></span><span class="o-g"><input class="cifra num" data-raciones inputmode="decimal" value="${o.raciones ?? ''}" placeholder="—" aria-label="Raciones"></span></label>`}
         <div data-cien>${cuenta()}</div></div>
       ${o.modo === 'pesada' ? `<div class="o-cab"><h2 class="p-h2">Tus medidas</h2></div>
-      <ul class="o-lista">${(o.medidas ?? []).map((m, k) => `<li data-fila="m${k}"><button type="button" class="o-nombre" data-quitar-m="${k}" aria-label="${esc(m.nombre)}. Quitar esta medida"><span class="o-txt"><b>${esc(m.nombre)}</b><small>Pesado una vez.</small></span></button><label class="o-g"><input class="cifra num" data-m="${k}" inputmode="decimal" value="${miles(m.g)}" aria-label="Gramos de ${esc(m.nombre)}"><small>g</small></label></li>`).join('')}</ul>
+      <ul class="o-lista">${(o.medidas ?? []).map((m, k) => `<li data-fila="m${k}"><button type="button" class="o-nombre" data-med="${k}" aria-label="${esc(m.nombre)}, ${miles(m.g)} gramos. Cambiar lo que pesa o quitarla"><span class="o-txt"><b>${esc(m.nombre)}</b><small>Pesado una vez.</small></span><span class="o-g"><b class="cifra num">${miles(m.g)}</b><small>g</small></span></button></li>`).join('')}</ul>
       <button class="c-anadir" type="button" data-medida>${icono('mas')}Medir ${o.medidas?.length ? 'otra' : 'una'}: un cucharón, un plato, un tupper</button>` : ''}
       ${vieja ? '<button class="c-anadir o-borrar" type="button" data-borrar>Borrar esta olla</button>' : ''}
       <div class="c-pie sin-pestanas"><button class="boton" type="button" data-guardar data-son="none">Guardar la olla</button></div>`;
@@ -84,17 +84,29 @@ export function ollaPantalla(params = {}, nav) {
         vibrar(); pintar();
       } });
     });
-    // Tocar la fila (el nombre) pregunta si se quita; los gramos se escriben a la derecha.
-    const quitar = async (b, lista, que) => {
-      leer();
-      const k = Number(b.dataset.quitar ?? b.dataset.quitarM);
-      if (!(await confirmar({ titulo: `¿Quitar «${lista[k].nombre}»?`, texto: que, si: 'Quitar', peligro: true }))) return;
-      const li = b.closest('li');
-      if (li && !reduceMovimiento()) await li.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-36px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
-      lista.splice(k, 1); const y = nodo.scrollTop; pintar(); nodo.scrollTop = y;
+    // Tocar la fila abre su hoja: ahí se cambian los gramos o se quita (tablero 29). Al volver, la fila cambiada da un bote.
+    const tras = async (li, quitada) => {
+      if (quitada && li && !reduceMovimiento()) await li.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-36px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+      const y = nodo.scrollTop; pintar(); nodo.scrollTop = y;
     };
-    nodo.querySelectorAll('[data-quitar]').forEach((b) => b.addEventListener('click', () => quitar(b, o.ingredientes, 'Sale de esta olla.')));
-    nodo.querySelectorAll('[data-quitar-m]').forEach((b) => b.addEventListener('click', () => quitar(b, o.medidas, 'La medida deja de salir al apuntar esta olla.')));
+    nodo.querySelectorAll('[data-ing]').forEach((b) => b.addEventListener('click', () => {
+      leer(); const k = Number(b.dataset.ing), i = o.ingredientes[k];
+      hojaGramos({
+        titulo: i.nombre, dib: i.dib ?? C.alimentoPorRef(i.ref)?.dib, g: i.g, por100: i.por100,
+        sub: `${[C.FUENTE[i.fuente], C.sinNumeros() ? null : `${Math.round(i.por100.kcal)} kcal por 100 g`].filter(Boolean).join('. ')}. En crudo.`,
+        quitar: 'Quitar de la olla',
+        alGuardar: (g) => { i.g = g; nuevo = `i${k}`; tras(); },
+        alQuitar: () => { o.ingredientes.splice(k, 1); tras(b.closest('li'), true); },
+      });
+    }));
+    nodo.querySelectorAll('[data-med]').forEach((b) => b.addEventListener('click', () => {
+      leer(); const k = Number(b.dataset.med), m = o.medidas[k];
+      hojaGramos({
+        titulo: m.nombre, g: m.g, sub: 'Lo que pesa llena, sin el cacharro.', paso: 5, quitar: 'Quitar esta medida',
+        alGuardar: (g) => { m.g = g; nuevo = `m${k}`; tras(); },
+        alQuitar: () => { o.medidas.splice(k, 1); tras(b.closest('li'), true); },
+      });
+    }));
     nodo.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
       if (o.modo === b.dataset.modo) return;
       leer(); const de = o.modo === 'raciones' ? '100%' : '0%'; o.modo = b.dataset.modo; vibrar();
@@ -153,4 +165,36 @@ function nuevaMedida(alGuardar) {
     if (!n || !(g > 0)) { avisar('Falta el nombre o los gramos.'); return; }
     cerrar(); alGuardar({ nombre: n, g });
   });
+}
+
+/**
+ * La hoja de una fila de la olla (un ingrediente o una medida): la cifra en su papel, con − y + o escribiéndola, la
+ * cuenta de lo que aporta y, abajo, quitarla. Misma forma que la ración de Comida.
+ */
+function hojaGramos({ titulo, sub, dib = null, g, por100 = null, paso = 10, quitar, alGuardar, alQuitar }) {
+  const sn = C.sinNumeros();
+  let v = Math.round(g) || paso;
+  const { nodo, cerrar } = hoja(`<div class="rd-racion"><div class="r-cab">${dib ? `<span class="c-dib" aria-hidden="true">${dibujo(dib, { tam: 30 })}</span>` : ''}<h2>${esc(titulo)}</h2></div><p class="sub">${esc(sub)}</p>
+    <div class="r-papel"><div class="r-cont"><button class="r-menos" type="button" data-menos data-son="-1" aria-label="Menos gramos">${icono('menos')}</button><div class="r-valor"><button type="button" data-escribir data-son="0" aria-label="Escribir los gramos"><span class="cifra num" data-cant></span></button><span class="r-unidad">gramos</span></div><button class="r-mas" type="button" data-mas data-son="1" aria-label="Más gramos">${icono('mas')}</button></div>
+      ${por100 ? `<div class="c-res">${sn ? '' : '<span><b class="cifra num" data-kcal></b><small>kcal</small></span>'}<span class="p"><b class="cifra num" data-prot></b><small>g de proteína</small></span></div>` : ''}</div>
+    <button class="boton" type="button" data-ok>Guardar</button>
+    <button class="boton plano" type="button" data-quitar>${esc(quitar)}</button></div>`);
+  const ver = (hacia = 0) => {
+    const c = nodo.querySelector('[data-cant]'); c.textContent = miles(v);
+    encajar(c, { min: 40, caja: c.closest('.r-valor') });
+    const k = nodo.querySelector('[data-kcal]'), p = nodo.querySelector('[data-prot]');
+    if (k) k.textContent = miles(por100.kcal * v / 100);
+    if (p) p.textContent = Math.round((por100.prot ?? 0) * v / 100);
+    if (hacia && !reduceMovimiento()) {
+      c.animate([{ transform: `translateY(${hacia * 14}px) scale(.94)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' });
+      [k, p].forEach((x) => x?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }));
+    }
+  };
+  ver();
+  const salto = () => (v < 50 ? Math.min(5, paso) : paso);
+  nodo.querySelector('[data-menos]').onclick = () => { v = Math.max(salto(), Math.round((v - salto()) / salto()) * salto()); vibrar(); ver(-1); };
+  nodo.querySelector('[data-mas]').onclick = () => { v = Math.round((v + salto()) / salto()) * salto(); vibrar(); ver(1); };
+  nodo.querySelector('[data-escribir]').onclick = async () => { const x = await pedirNumero({ titulo, sub: 'Gramos.', valor: v, unidad: 'g', decimal: false }); if (x > 0) { v = Math.round(x); ver(1); } };
+  nodo.querySelector('[data-ok]').onclick = () => { vibrar(); cerrar(); alGuardar(v); };
+  nodo.querySelector('[data-quitar]').onclick = () => { vibrar(); cerrar(); alQuitar(); };
 }
