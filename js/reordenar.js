@@ -10,7 +10,7 @@ const ESPERA = 320; // ms manteniendo pulsado (⚪ diseño de Gofio: lo que tard
  * @param {HTMLElement} lista  el <ul>; sus hijos directos son las filas
  * @param {{alSoltar:(filas:HTMLElement[])=>void, puede?:(li:HTMLElement)=>boolean}} o
  */
-export function reordenable(lista, { alSoltar, puede = () => true }) {
+export function reordenable(lista, { alSoltar, puede = () => true, encima = null }) {
   let d = null, ini = null, t = 0;
   const filas = () => [...lista.children].filter((x) => x.tagName === 'LI');
   const hueco = () => parseFloat(getComputedStyle(lista).rowGap) || 0;
@@ -26,6 +26,8 @@ export function reordenable(lista, { alSoltar, puede = () => true }) {
   function mover(y) {
     const dy = y - d.y0;
     d.li.style.transform = `translateY(${dy}px) scale(1.03)`;
+    // G145 · Si hay algo encima de la lista que recibe filas (la tarjeta de «Empiezas por»), al llegar a él se enciende.
+    if (encima) { const sobre = y < encima.nodo.getBoundingClientRect().bottom - 12; if (sobre !== !!d.sobre) { d.sobre = sobre; encima.nodo.classList.toggle('recibe', sobre); S.toque(0); vibrar(); } }
     const a = Math.max(0, Math.min(d.fs.length - 1, d.desde + Math.round(dy / d.paso)));
     if (a !== d.a) { d.a = a; S.toque(0); vibrar(); }
     d.fs.forEach((x, j) => {
@@ -35,11 +37,12 @@ export function reordenable(lista, { alSoltar, puede = () => true }) {
     });
   }
   function soltar() {
-    const { li, fs, desde, a } = d; d = null;
+    const { li, fs, desde, a, sobre } = d; d = null;
     li.classList.remove('arrastrada');
     fs.forEach((x) => { x.style.transform = ''; });
     delete li.dataset.reordenando;
     setTimeout(() => { delete li.dataset.arrastre; }, 80);   // el clic que llega al soltar no abre nada
+    if (sobre) { encima.nodo.classList.remove('recibe'); S.toque('piedra'); vibrar(); encima.alSoltar(li); return; }
     if (a === desde) return;
     const nueva = [...fs]; nueva.splice(desde, 1); nueva.splice(a, 0, li);
     nueva.forEach((x) => lista.append(x));

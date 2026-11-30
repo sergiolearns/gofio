@@ -19,9 +19,9 @@ function preparar() {
 
 /**
  * @param {{muela?:Element, apartar?:NodeList|Element[], total:number, hechas?:number, alCambiar:()=>void}} o
- *   muela: la muela gigante de Hoy (si no la hay, solo la muela pequeña); alCambiar: pinta la primera serie debajo.
+ *   muela: lo grande de Hoy, en millo (G145: el grano); crece: hasta dónde rueda y crece; alCambiar: pinta la primera serie debajo.
  */
-export async function aMoler({ muela = null, apartar = [], total, hechas = 0, alCambiar }) {
+export async function aMoler({ muela = null, crece = 'rotate(28deg) scale(1.9)', apartar = [], total, hechas = 0, alCambiar }) {
   const ov = preparar();
   const $ = (s) => ov.querySelector(s);
   const millo = $('.am-millo'), pequena = $('.am-muela'), ojo = $('.am-ojo'), txt = $('.am-texto'), gr = $('.am-granos');
@@ -42,7 +42,7 @@ export async function aMoler({ muela = null, apartar = [], total, hechas = 0, al
   let cortado = false;
   ov.onclick = () => { cortado = true; anims.forEach((a) => a.finish()); };
   // 0-340 ms · lo de encima se aparta y la muela grande rueda y crece hasta cubrir la pantalla (G89)
-  if (muela) A(muela, [{ transform: 'rotate(0deg) scale(1)' }, { transform: 'rotate(28deg) scale(1.9)' }], { duration: 340, easing: 'cubic-bezier(.55,0,1,.45)' });
+  if (muela) A(muela, [{ transform: 'rotate(0deg) scale(1)' }, { transform: crece }], { duration: 340, easing: 'cubic-bezier(.55,0,1,.45)' });
   [...apartar].forEach((n) => A(n, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(16px)' }], { duration: 160, easing: 'cubic-bezier(.22,1,.36,1)' }));
   A(millo, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: muela ? 330 : 0 });
   // 260-590 ms · cae la muela pequeña

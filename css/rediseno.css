@@ -1,0 +1,112 @@
+/* Gofio · el rediseño (G144-G153; lienzo, tableros 25-34). Se pasa pantalla a pantalla: cada bloque manda sobre lo de
+   antes solo dentro de su pantalla. Tamaños, esquinas y espacios, siempre de la escala de variables.css. */
+
+/* ── Piezas comunes ─────────────────────────────────────────────── */
+/* La tarjeta oscura: lo más importante de cada pantalla de la casa. */
+.rd-tarjeta { position: relative; border-radius: var(--r26); background: var(--basalto); color: var(--harina-texto); padding: 20px;
+  box-shadow: 0 18px 30px -18px rgba(27,25,23,.55), 0 2px 6px rgba(27,25,23,.2); }
+.rd-sobre { display: block; font-size: var(--t13); line-height: 1.3; color: var(--piedra); }
+/* El grano grande, en millo: sale por arriba de la pantalla y el titular va encima. */
+/* Va dentro de una caja que lo recorta: es más ancho que la pantalla y, sin ella, la página se podía ir de lado. */
+.rd-grano-caja { position: absolute; z-index: 0; left: 0; right: 0; top: 0; height: max(100%, 940px); overflow: hidden; pointer-events: none; }
+.rd-grano { position: absolute; z-index: 0; left: calc(34.9% - 376px); top: -404px; width: 752px; height: 865px; pointer-events: none; transform-origin: 50% 62%; }
+.rd-grano svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rd-grano path { fill: var(--millo); }
+
+/* ── Hoy (G145; tablero 25, camino B) ───────────────────────────── */
+.rd-hoy { --tierra-tinta: #665C51; --almagre-tinta: #A43B29; }
+.rd-hoy .hoy-cabeza { padding: max(calc(env(safe-area-inset-top, 0px) + 4px), calc(62px - var(--barra)), 12px) 24px 0; }
+.rd-hoy .hoy-arriba { min-height: 44px; }
+.rd-fecha { font-size: var(--t15); font-weight: 700; line-height: 1.2; }
+.rd-semana { display: flex; gap: 8px; }
+.rd-semana span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; line-height: 1.15; }
+.rd-semana i { font-style: normal; }
+.rd-semana .es-hoy i { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.rd-semana .luego .grano { opacity: .5; }
+.rd-semana .grano { width: 12px; height: 14px; }
+.rd-semana .grano .lleno { fill: var(--basalto); }
+.rd-semana .grano .vacio { fill: none; stroke: var(--basalto); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.rd-hoy .hoy-titulo { margin-top: 6px; max-width: none; font-size: var(--titular-1); line-height: .9; letter-spacing: -.005em; }
+.rd-hoy .hoy-por-que { margin-top: 10px; max-width: 340px; font-size: var(--t17); font-weight: 600; line-height: 1.25; }
+.rd-hoy .hoy-por-que b { font-weight: 800; }
+.rd-hoy .hoy-por-que, .rd-hoy .hoy-meta, .rd-hecha-marca, .rd-primero-pie span { text-wrap: pretty; }
+.rd-hoy .hoy-titulo { text-wrap: balance; }
+.rd-hoy .hoy-meta { margin-top: 4px; font-size: var(--t15); font-weight: 500; line-height: 1.3; color: #3A2E1A; }
+.rd-hoy .hoy-hecho-1 { margin-top: 10px; max-width: none; font-size: var(--t17); font-weight: 600; line-height: 1.25; }
+.rd-hoy .c-hoy-chip { margin-top: 12px; height: 44px; padding: 0 16px 0 14px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 700; }
+.rd-hoy .c-hoy-chip::after { display: none; }
+.rd-hoy .hoy-cuerpo { padding: 18px 24px 0; }
+.rd-hoy .hoy-cuerpo > .rd-tarjeta { margin: 0 -8px; }
+
+/* Por dónde empiezas */
+.rd-primero { cursor: pointer; transition: transform .14s var(--curva-salida), box-shadow .18s ease; -webkit-user-select: none; user-select: none; }
+.rd-primero:active { transform: scale(.985); }
+.rd-primero.recibe { box-shadow: 0 0 0 3px var(--millo), 0 18px 30px -18px rgba(27,25,23,.55); transform: scale(1.015); }
+.rd-primero-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 2px; }
+.rd-primero-nom { min-width: 0; }
+.rd-primero-nom .titular { display: block; font-size: var(--titular-3); line-height: 1; overflow-wrap: anywhere; }
+.rd-mat { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: var(--t15); line-height: 1.2; color: var(--piedra); }
+.rd-mat .ej-mat { width: 28px; height: 28px; border-radius: 50%; background: var(--basalto-3); }
+.rd-mat .ej-mat svg { width: 17px; height: 17px; }
+.rd-primero-kg { flex: none; text-align: right; }
+.rd-primero-kg .cifra { display: block; font-size: var(--cifra-1); line-height: 1; color: var(--millo); }
+.rd-primero-kg span { display: block; font-size: var(--t13); line-height: 1.3; color: var(--piedra); }
+.rd-primero-pie { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; box-shadow: 0 -1px 0 var(--basalto-3); font-size: var(--t15); line-height: 1.3; }
+.rd-primero-pie .granos { flex: none; gap: 6px; }
+.rd-primero-pie .grano { width: 15px; height: 17px; }
+.rd-primero-pie .grano .vacio { fill: none; stroke: var(--millo); stroke-width: 1.7px; vector-effect: non-scaling-stroke; }
+
+/* Después: la lista, sin caja */
+.rd-hoy .fila-titulo { margin-top: 12px; min-height: 44px; padding-bottom: 0; align-items: center; }
+.rd-hoy .fila-titulo h2 { font-size: var(--t17); font-weight: 700; color: var(--basalto); }
+.rd-hoy .fila-titulo .enlace { font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); }
+.rd-hoy .lista-hoy { padding: 0; background: none; border-radius: 0; overflow: visible; clip-path: none; }
+.rd-hoy .lista-hoy li { margin: 0 -24px; }
+.rd-hoy .lista-hoy .fila-mueve { min-height: 56px; padding: 6px 24px; background: var(--harina); }
+.rd-hoy .lista-hoy li + li .fila-mueve::before { left: 24px; right: 24px; background: var(--harina-2); }
+.rd-hoy .lista-hoy .nombre { font-size: var(--t17); min-width: 0; }
+.rd-hoy .lista-hoy .nombre.con-mat { gap: 12px; }
+.rd-hoy .lista-hoy .ej-mat { width: 40px; height: 40px; border-radius: 50%; background: var(--basalto); }
+.rd-hoy .lista-hoy .ej-nom b { overflow-wrap: anywhere; }
+.rd-hoy .lista-hoy .ej-nom small { font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-hoy .lista-hoy .der { gap: 10px; }
+.rd-hoy .lista-hoy .granos { gap: 3px; }
+.rd-hoy .lista-hoy .grano { width: 10px; height: 12px; }
+.rd-hoy .lista-hoy .grano .lleno { fill: var(--basalto); }
+.rd-hoy .lista-hoy .grano .vacio { fill: none; stroke: #8A7F72; stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
+.rd-hoy .lista-hoy .rango { width: auto; min-width: 34px; text-align: right; font-size: var(--t13); color: var(--tierra-tinta); white-space: nowrap; }
+.rd-hoy .lista-hoy .carga { min-width: 40px; font-size: var(--t28); line-height: 1; }
+.rd-hoy .lista-hoy .carga.vacia { font-size: var(--t21); color: var(--tierra-tinta); }
+.rd-hoy .lista-hoy .sube-peso svg { color: var(--almagre-tinta); }
+.rd-hoy .lista-hoy li.arrastrada .fila-mueve { background: #FBF5EA; box-shadow: 0 12px 30px rgba(27,25,23,.25); border-radius: var(--r16); }
+.rd-hoy .hoy-pie { background: linear-gradient(to bottom, rgba(241,230,210,0), var(--harina) 46%); }
+.rd-hoy .hoy-pie .boton { min-height: 64px; border-radius: var(--r-redondo); font-size: 32px; }
+
+/* La molienda hecha */
+.rd-hecha-cifra { display: flex; align-items: flex-end; gap: 10px; padding-right: 96px; }
+.rd-hecha-cifra > .cifra { font-size: var(--cifra-1); line-height: .9; }
+.rd-hecha-cifra > span { display: flex; flex-direction: column; min-width: 0; padding-bottom: 2px; }
+.rd-hecha-cifra .titular { font-size: var(--t28); line-height: 1; }
+.rd-hecha-cifra small { font-size: var(--t15); line-height: 1.3; color: var(--piedra); }
+.rd-hecha-granos { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+.rd-hecha-granos .grano { width: 13px; height: 15px; }
+.rd-hecha-marca { margin-top: 14px; padding-top: 12px; box-shadow: 0 -1px 0 var(--basalto-3); font-size: var(--t15); line-height: 1.3; color: var(--piedra); }
+.rd-hecha-marca b { font-weight: 700; color: var(--millo); }
+.rd-hecha .sello-sitio { right: -12px; top: -44px; bottom: auto; width: 128px; height: 128px; }
+.rd-hoy .lista-hecha li { cursor: default; }
+.rd-hoy .lista-hecha li:active { transform: none; }
+.rd-hoy .lista-hecha .rango { min-width: 0; }
+.rd-hoy .lista-hecha .sube-peso svg { width: 15px; height: 15px; }
+.rd-hoy .hoy-pie-hecho { padding: 10px 0 18px; }
+.rd-hoy .hoy-pie-hecho .enlace { font-size: var(--t17); color: var(--almagre-tinta); min-height: 44px; }
+.rd-hoy .hoy-pie-hecho .enlace.tenue { color: var(--tierra-tinta); }
+
+@media (max-height: 700px) {
+  .rd-hoy .hoy-cuerpo { padding-top: 12px; }
+  .rd-hoy .hoy-cuerpo > .rd-tarjeta { padding: 16px; }
+  .rd-primero-pie { margin-top: 12px; padding-top: 10px; }
+  .rd-hoy .fila-titulo { margin-top: 6px; }
+  .rd-hoy .lista-hoy .fila-mueve { min-height: 52px; }
+  .rd-hoy .hoy-pie .boton { min-height: 56px; font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-primero, .rd-primero.recibe { transition: none; transform: none; } }

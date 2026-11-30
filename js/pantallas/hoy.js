@@ -78,13 +78,12 @@ export function hoyPantalla(params = {}, nav) {
   const hechasTotal = hechasHueco.reduce((a, b) => a + b, 0);
   const minutos = Math.round((totalSeries - hechasTotal) * 3 / 5) * 5; // R15.7: ≈ 3 minutos por serie con su descanso
 
-  // La semana en triángulos: lleno = entrenado; almagre = hoy; contorno = sin entreno.
+  // La semana en granos (G145): lleno = entrenado; el de hoy, subrayado; los que faltan, más apagados.
   const lunes = G.lunesDe(fecha);
   const fechasHechas = new Set(sesionesHechas().map((s) => s.fecha));
   const tri = G.LETRA_DIA.map((l, i) => {
     const f = G.sumarDias(lunes, i);
-    const est = f === fecha ? (fechasHechas.has(f) ? 'lleno' : 'hoy') : fechasHechas.has(f) ? 'lleno' : 'contorno';
-    return `<div class="${f === fecha ? 'hoy' : ''}">${triangulo(est)}${l}</div>`;
+    return `<span class="${f === fecha ? 'es-hoy' : f > fecha ? 'luego' : ''}">${grano(fechasHechas.has(f))}<i>${l}</i></span>`;
   }).join('');
   const entrenados = G.LETRA_DIA.filter((_, i) => fechasHechas.has(G.sumarDias(lunes, i))).length;
   const dNum = Number(fecha.slice(8));
@@ -105,7 +104,14 @@ export function hoyPantalla(params = {}, nav) {
 
   // G124 · Con una molienda empezada, en su orden (lo que arrastraste en «La molienda de hoy») y sin lo quitado por hoy.
   const orden = enCurso ? ordenDe(enCurso).filter((k) => huecoVivo(enCurso, k)) : ejercicios.map((_, i) => i);
-  const filas = orden.map((i) => {
+  // G145 · Lo primero que ves es por dónde empiezas (o por dónde sigues): va en la tarjeta. Lo demás, en la lista.
+  const i0 = (() => {
+    if (!orden.length || mostrarHecho) return -1;
+    if (enCurso) { const k = siguienteHueco(enCurso, enCurso.actual ?? 0); if (orden.includes(k)) return k; }
+    return orden[0];
+  })();
+  const resto = orden.filter((i) => i !== i0);
+  const filas = resto.map((i) => {
     const e = ejercicios[i];
     const p = presc[i]; const ej = G.ejercicio(e.ej);
     const rep = e.repMin === e.repMax ? e.repMin : `${e.repMin}-${e.repMax}`;
@@ -115,33 +121,56 @@ export function hoyPantalla(params = {}, nav) {
 
   let cabezaTexto, cuerpo;
   if (mostrarHecho) {
-    // G110 · «La cuenta de la molienda»: un papel harina con el diente de sierra, ejercicio a ejercicio con sus granos y
-    // su mejor serie, el total y el sello estampado (lienzo, tablero 4c, opción B).
+    // G145 · La molienda hecha: una tarjeta con los granos, el tiempo y la marca, el sello estampado encima y, debajo,
+    // lo que moliste. (Antes, G110: un papel con dientes de sierra.)
     const r = resumen(hechaHoy);
     let manana = '';
     try { const m = G.sumarDias(fecha, 1); manana = planDeHoy(m, Date.parse(m + 'T18:00:00')).nombre.toLowerCase(); } catch { /* sin plan */ }
-    cabezaTexto = '<p class="hoy-hecho-1">Hecho gofio. Ahora, a descansar.</p>';
-    // «Mañana» va dentro del papel: así nada se escribe nunca encima del borde de la muela (G111). Con poca molienda,
-    // el papel se centra en el hueco que queda; con mucha, va justo debajo del texto.
-    cuerpo = `<div class="relleno hueco-arriba"></div>${cuentaMolienda(hechaHoy, r, dNum, fecha, manana)}
+    cabezaTexto = `<p class="hoy-hecho-1">Hecho gofio. Ahora, a descansar.</p>${manana ? `<p class="hoy-meta">Mañana, si vienes: ${esc(manana)}.</p>` : ''}`;
+    const { tarjeta, lineas } = moliendaHecha(hechaHoy, r, dNum, fecha);
+    cuerpo = `${tarjeta}
+      <div class="fila-titulo"><h2>Lo que moliste</h2></div>
+      <ul class="lista-hoy lista-hecha">${lineas}</ul>
       <div class="relleno"></div>
       <div class="hoy-pie-hecho"><button class="enlace" type="button" data-resumen>Ver la molienda</button><button class="enlace tenue" type="button" data-otro>Otra molienda</button></div>`;
   } else {
-    cabezaTexto = `<p class="hoy-por-que">${porque}</p><p class="hoy-meta">${enCurso ? `${nEj(ejercicios.length)} · ${totalSeries - hechasTotal === 1 ? 'queda 1 serie' : `quedan ${totalSeries - hechasTotal} series`} · ~${minutos} min` : `${nEj(ejercicios.length)} · ${nSer(totalSeries)} · ~${minutos} min`}</p>`;
-    cuerpo = `<div class="fila-titulo"><h2>${esc(etiqueta)}</h2>${enCurso ? '' : '<button class="enlace" data-otro type="button">Otro día</button>'}</div>
-      <ul class="lista-hoy">${filas}</ul>
+    const quedan = totalSeries - hechasTotal;
+    cabezaTexto = `<p class="hoy-por-que">${porque}</p><p class="hoy-meta">${nEj(ejercicios.length)}, ${enCurso ? (quedan === 1 ? 'queda 1 serie' : `quedan ${quedan} series`) : nSer(totalSeries)}, unos ${minutos} minutos.</p>`;
+    let primero = '';
+    if (i0 >= 0) {
+      const e = ejercicios[i0], p = presc[i0], ej = G.ejercicio(e.ej);
+      const hechas = Math.min(hechasHueco[i0], p.series);
+      const rep = e.repMin === e.repMax ? `de ${e.repMin}` : `de ${e.repMin} a ${e.repMax}`;
+      const rr = p.rir;
+      const deja = !rr ? '' : rr.min === rr.max ? ` Deja ${rr.min}.` : rr.max - rr.min === 1 ? ` Deja ${rr.min} o ${rr.max}.` : ` Deja de ${rr.min} a ${rr.max}.`;
+      const sube = p.accion === 'subir' && !p.descarga && p.vuelta !== 'larga' ? ' Hoy sube.' : '';
+      const frase = `${enCurso && hechas ? `Serie ${Math.min(hechas + 1, p.series)} de ${p.series}, ${rep}.` : `${nSer(p.series)} ${rep}.`}${deja}${p.peso == null ? ' El peso, en la primera.' : sube}`;
+      const unidad = ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? 'kg cada mancuerna' : 'kg';
+      primero = `<div class="rd-tarjeta rd-primero" data-primero role="button" tabindex="0" aria-label="${enCurso ? 'Sigues por' : 'Empiezas por'} ${esc(ej.nombre)}: ${esc(frase)} Ver ficha">
+        <span class="rd-sobre">${enCurso ? 'Sigues por' : 'Empiezas por'}</span>
+        <div class="rd-primero-fila">
+          <div class="rd-primero-nom"><b class="titular">${esc(nombreCorto(ej))}</b><span class="rd-mat">${iconoMaterial(ej)}${esc(materialDe(ej))}</span></div>
+          ${p.peso == null ? '' : `<div class="rd-primero-kg"><b class="cifra num">${kg(p.peso)}</b><span>${unidad}</span></div>`}
+        </div>
+        <div class="rd-primero-pie">${granos(hechas, p.series, -1, { clase: 'millo' })}<span>${esc(frase)}</span></div>
+      </div>`;
+    }
+    cuerpo = `${primero}
+      <div class="fila-titulo"><h2>${resto.length ? (enCurso ? 'Lo demás' : 'Después') : ''}</h2>${enCurso ? '' : '<button class="enlace" data-otro type="button">Otro día</button>'}</div>
+      ${resto.length ? `<ul class="lista-hoy">${filas}</ul>` : ''}
       <div class="relleno"></div>
       <div class="hoy-pie"><button class="boton" type="button" data-empezar data-son="none">${enCurso ? 'Seguir la molienda' : 'A moler'}</button></div>`;
   }
 
   // v0.3 · ¿Te pesaste? (cada mañana, en casa): solo si hoy aún no y con números.
   const chipPeso = !C.sinNumeros() && !C.pesoDe(fecha) ? `<button class="c-hoy-chip" type="button" data-pesarme data-son="0">${icono('comida')}¿Te pesaste? Apúntalo ›</button>` : '';
-  const nodo = el(`<section class="hoy" aria-labelledby="titulo-hoy">
-    <div class="hoy-muela" aria-hidden="true">${mostrarHecho ? '' : '<i class="hoy-hoyuelo"></i>'}</div>
+  const nombreDia = G.NOMBRE_DIA[G.diaSemana(fecha)];
+  const nodo = el(`<section class="hoy rd-hoy" aria-labelledby="titulo-hoy">
+    <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
     <header class="hoy-cabeza">
       <div class="hoy-arriba">
-        <div class="fecha-hoy cifra" aria-label="Hoy, ${G.NOMBRE_DIA[G.diaSemana(fecha)]} ${dNum}">${dNum}</div>
-        <div class="semana-triangulos" role="img" aria-label="Esta semana: ${entrenados} ${entrenados === 1 ? 'día entrenado' : 'días entrenados'}">${tri}</div>
+        <b class="rd-fecha">${nombreDia[0].toUpperCase() + nombreDia.slice(1)} ${dNum}</b>
+        <div class="rd-semana" role="img" aria-label="Esta semana: ${entrenados} ${entrenados === 1 ? 'día entrenado' : 'días entrenados'}">${tri}</div>
       </div>
       <h1 class="titulo-gigante hoy-titulo" id="titulo-hoy">${bajo ? esc(titulo) : esc(titulo).replace(' + ', '<br>+ ')}</h1>
       ${cabezaTexto}
@@ -177,11 +206,24 @@ export function hoyPantalla(params = {}, nav) {
     li.addEventListener('click', abrir);
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
   });
+  const tarjeta1 = nodo.querySelector('[data-primero]');
+  if (tarjeta1) {
+    const abrir1 = () => fichaEjercicio(ejercicios[i0], presc[i0], editable ? { quitar: () => quitar(i0), cambiar: () => cambiar(i0) } : null);
+    tarjeta1.addEventListener('click', abrir1);
+    tarjeta1.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir1(); } });
+  }
   // G125 · Mantener pulsado un ejercicio y arrastrarlo: cambia el orden de hoy (antes de empezar o con la molienda a medias).
+  // G145 · El primero vive en la tarjeta: al guardar el orden va delante. Para empezar por otro, se arrastra hasta la tarjeta.
   const ulHoy = nodo.querySelector('.lista-hoy');
   if (ulHoy && (editable || enCurso)) reordenable(ulHoy, {
+    encima: tarjeta1 && !enCurso ? { nodo: tarjeta1, alSoltar: async (li) => {
+      const k = Number(li.dataset.i);
+      const idx = [k, i0, ...resto.filter((i) => i !== k)];
+      await ponerRetoques(fecha, clave, { ...retoques(fecha, clave), orden: idx.map((i) => idBase(ejercicios[i])) });
+      nav.refrescar();
+    } } : null,
     alSoltar: async (nueva) => {
-      const idx = nueva.map((li) => Number(li.dataset.i));
+      const idx = [...(i0 >= 0 ? [i0] : []), ...nueva.map((li) => Number(li.dataset.i))];
       if (enCurso) { enCurso.orden = [...idx, ...ordenDe(enCurso).filter((k) => !idx.includes(k))]; await guardarSesion(enCurso); return; }
       await ponerRetoques(fecha, clave, { ...retoques(fecha, clave), orden: idx.map((i) => idBase(ejercicios[i])) });
     },
@@ -192,7 +234,7 @@ export function hoyPantalla(params = {}, nav) {
     const boton = e.currentTarget; if (boton.dataset.va) return; boton.dataset.va = '1';
     vibrar();
     let s = enCurso;
-    const enOrden = ulHoy ? [...ulHoy.querySelectorAll('li[data-i]')].map((li) => ejercicios[Number(li.dataset.i)]) : ejercicios;
+    const enOrden = [...(i0 >= 0 ? [ejercicios[i0]] : []), ...(ulHoy ? [...ulHoy.querySelectorAll('li[data-i]')].map((li) => ejercicios[Number(li.dataset.i)]) : resto.map((i) => ejercicios[i]))];
     if (!s && !enOrden.length) { delete boton.dataset.va; return; }   // sin ejercicios no hay molienda (G136)
     if (!s) s = await empezarSesion({ diaId: sesion.diaId, nombre: sesion.nombre + (diaMaloActivo ? ' (día malo)' : ''), ejercicios: enOrden, modo: diaMaloActivo ? 'dia-malo' : sesion.tipo === 'combinada' ? 'combinada' : 'normal' });
     diaMaloActivo = false; eleccion = null; guardarEleccion();
@@ -204,13 +246,13 @@ export function hoyPantalla(params = {}, nav) {
     if (enCurso) { nav.ir(...destino); return; }
     // «A moler» (G84, G89): la muela de Hoy rueda y crece, cae la pequeña, se abre el ojo y entra Tostar o la primera serie.
     await aMoler({
-      muela: nodo.querySelector('.hoy-muela'), apartar: [...nodo.querySelectorAll('.hoy-cabeza, .hoy-cuerpo'), document.getElementById('pestanas')],
+      muela: nodo.querySelector('.rd-grano'), crece: 'rotate(8deg) scale(3.4)', apartar: [...nodo.querySelectorAll('.hoy-cabeza, .hoy-cuerpo'), document.getElementById('pestanas')],
       total, hechas, alCambiar: () => nav.ir(destino[0], destino[1], { sinAnimacion: true }),
     });
   });
 
   return {
-    nodo, pestana: 'hoy', cinta: false,
+    nodo, pestana: 'hoy', cinta: false, clara: true,
     alEntrar({ refresco } = {}) {
       // G136 · La molienda que se quedó abierta otro día: se dice una vez, cuando ya se ve Hoy.
       if (olvidada && !olvidadaDicha) {
@@ -221,30 +263,33 @@ export function hoyPantalla(params = {}, nav) {
       }
       requestAnimationFrame(() => {
         // En un iPhone bajo, con la molienda hecha, el título va en una línea para que la cuenta y su sello se vean enteros.
-        ajustarTitulo(nodo.querySelector('.hoy-titulo'), bajo ? { max: 64, min: 36, lineas: 1, alto: 0.9 } : { max: 92, min: 56, lineas: 2, alto: 0.86 });
-        colocarMuela(nodo, mostrarHecho);
+        // G153 · En pantallas bajas (menos de 700 px de alto), el titular baja un escalón: de 92 a 64.
+        const chica = window.innerHeight < 700;
+        ajustarTitulo(nodo.querySelector('.hoy-titulo'), bajo || chica ? { max: 64, min: 36, lineas: bajo ? 1 : 2, alto: 0.9 } : { max: 92, min: 56, lineas: 2, alto: 0.9 });
+        colocarGrano(nodo);
       });
       if (refresco) { escalonar(nodo.querySelectorAll('.lista-hoy li'), { desde: 0, retraso: 35 }); return; }
       if (mostrarHecho) { entraLaCuenta(nodo, hechaHoy); return; }
-      const resto = nodo.querySelectorAll('.lista-hoy li, .tarjeta-granos, .hoy-pie > *');
+      const lo = nodo.querySelectorAll('.rd-primero, .fila-titulo, .lista-hoy li, .hoy-pie > *');
       if (reduceMovimiento()) return;
-      // G87 · La muela da un trozo de vuelta y el hoyuelo se desliza por el borde (como piedra).
-      // G99 · Primero el hoyuelo (el punto negro) da su trozo de vuelta y, cuando se asienta, entra la lista.
+      // G99 · Primero se mueve lo de arriba y, cuando se asienta, entra lo de abajo.
       // Lo de abajo se esconde ya para que no asome mientras gira; todo espera a que se vaya la cortinilla.
-      const ocultos = [...resto].map((n) => n.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e6 }));
+      const ocultos = [...lo].map((n) => n.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e6 }));
       cuandoRevelada(() => requestAnimationFrame(() => {
-        const GIRO = 1100;
-        nodo.querySelector('.hoy-muela').animate([{ transform: 'rotate(-16deg)' }, { transform: 'rotate(0deg)' }], { duration: GIRO, easing: 'cubic-bezier(.77,0,.175,1)' });
+        // G145 · El grano grande baja y se posa; cuando se asienta, entran la tarjeta y la lista.
+        const POSA = 620;
+        nodo.querySelector('.rd-grano').animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: POSA, easing: 'cubic-bezier(.22,1,.36,1)' });
         ocultos.forEach((a) => a.cancel());
-        escalonar(resto, { desde: GIRO - 120, retraso: 45 });
+        escalonar(lo, { desde: POSA - 300, retraso: 45 });
       }));
     },
   };
 }
 
 // ── G110 · La cuenta de la molienda y su sello ─────────────────────────────────────
+/** Los miles, con punto también en los de cuatro cifras («2.866»): `toLocaleString('es-ES')` no lo pone hasta 10.000. */
+const mil = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
-const sierra = (abajo) => `<svg class="cuenta-sierra" viewBox="0 0 384 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${abajo ? 0 : 10}${Array.from({ length: 32 }, (_, k) => `L${6 + 12 * k} ${abajo ? 10 : 0}L${12 + 12 * k} ${abajo ? 0 : 10}`).join('')}Z"/></svg>`;
 /** El sello de tinta: almagre, borde irregular y algún hueco, la fecha dentro y «HECHO GOFIO · FUERZA DE MOLINO» alrededor. */
 function selloTinta(dia, mes) {
   return `<svg class="sello-tinta" viewBox="-100 -100 200 200" role="img" aria-label="Sello: hecho gofio, ${dia} ${mes.toLowerCase()}">
@@ -263,7 +308,8 @@ function selloTinta(dia, mes) {
 }
 /** Kilos «molidos»: la suma de peso × reps de la sesión. Un dato, no una regla (con lastre cuenta solo el lastre). */
 const kilosMolidos = (ss) => Math.round(ss.reduce((a, x) => a + (x.peso ?? 0) * x.reps, 0));
-function cuentaMolienda(sesion, r, dia, fecha, manana = '') {
+/** G145 · La molienda hecha: la tarjeta (granos, tiempo, kilos y la marca, con el sello encima) y las líneas de lo molido. */
+function moliendaHecha(sesion, r, dia, fecha) {
   const ss = seriesDe(sesion.id);
   const porEj = [];
   for (const x of [...ss].sort((a, b) => a.ts - b.ts)) {
@@ -271,34 +317,35 @@ function cuentaMolienda(sesion, r, dia, fecha, manana = '') {
     if (!e) { e = { ej: x.ejercicioId, series: [] }; porEj.push(e); }
     e.series.push(x);
   }
+  const mejorDe = (e) => e.series.reduce((a, b) => (G.e1rm(b.peso, b.reps, b.rir) > G.e1rm(a.peso, a.reps, a.rir) ? b : a));
+  const txt = (t) => `${t.peso ? `${kg(t.peso)} × ` : ''}${t.reps}`;
   const lineas = porEj.map((e) => {
-    const top = e.series.reduce((a, b) => (G.e1rm(b.peso, b.reps, b.rir) > G.e1rm(a.peso, a.reps, a.rir) ? b : a));
+    const ej = G.ejercicio(e.ej), top = mejorDe(e);
     const marca = r.mejor?.ej === e.ej && r.mejor.marca;
-    return `<li><span class="cuenta-nombre">${iconoMaterial(G.ejercicio(e.ej))}<span class="ej-nom"><b>${esc(nombreCorto(G.ejercicio(e.ej)))}</b><small>${materialDe(G.ejercicio(e.ej))}</small></span>${marca ? ` <i class="cuenta-marca" title="Marca nueva">${icono('marca')}</i>` : ''}</span>
-      <span class="cuenta-granos" aria-label="${e.series.length} ${e.series.length === 1 ? 'serie' : 'series'}">${e.series.map(() => grano(true)).join('')}</span>
-      <b class="cifra num">${top.peso ? `${kg(top.peso)} × ` : ''}${top.reps}</b></li>`;
+    return `<li><div class="fila-mueve"><span class="nombre con-mat">${ejConMaterial(ej)}</span>
+      <span class="der"><span class="rango">${nSer(e.series.length)}</span><b class="carga cifra num">${marca ? `<i class="sube-peso" title="Marca nueva">${icono('marca')}</i>` : ''}${txt(top)}</b></span></div></li>`;
   }).join('');
   const kgs = kilosMolidos(ss);
-  const mejor = r.mejor && (r.mejor.marca || r.mejor.delta > 0) ? ` · ${r.mejor.marca ? 'marca en' : 'lo que más subió,'} ${G.ejercicio(r.mejor.ej).nombre.split(',')[0].toLowerCase()}` : '';
+  let mejor = kgs ? `<span data-contar-kg="${kgs}">${mil(kgs)}</span> kg molidos.` : '';
+  if (r.mejor && (r.mejor.marca || r.mejor.delta > 0)) {
+    const e = porEj.find((x) => x.ej === r.mejor.ej);
+    const nombre = nombreCorto(G.ejercicio(r.mejor.ej)).toLowerCase();
+    mejor += ` <b>${r.mejor.marca ? 'Marca nueva:' : 'Lo que más subió:'}</b> ${esc(nombre)}${e ? `, ${txt(mejorDe(e)).replace(/ /g, '\u00A0')}` : ''}.`;
+  }
+  if (mejor) mejor = `<p class="rd-hecha-marca">${mejor}</p>`;
   const mes = MESES[Number(fecha.slice(5, 7)) - 1];
-  return `<div class="cuenta">
-    ${sierra(false)}
-    <div class="cuenta-papel">
-      <div class="cuenta-cabeza"><span>La molienda de hoy</span><span>${r.minutos} min</span></div>
-      <ul class="cuenta-lineas">${lineas}</ul>
-      <div class="cuenta-total"><span class="cuenta-etiqueta">Total</span>
-        <b class="titular"><span data-contar="${r.series}">${r.series}</span> ${r.series === 1 ? 'grano' : 'granos'}</b>
-        <p>${kgs ? `<span data-contar-kg="${kgs}">${kgs.toLocaleString('es-ES')}</span> kg molidos` : ''}${esc(mejor)}</p></div>
-      ${manana ? `<p class="cuenta-manana">Mañana, si vienes: <b>${esc(manana)}</b>.</p>` : ''}
+  const tarjeta = `<div class="rd-tarjeta rd-hecha">
+      <div class="rd-hecha-cifra"><b class="cifra num" data-contar="${r.series}">${r.series}</b><span><b class="titular">${r.series === 1 ? 'grano' : 'granos'}</b><small>en ${r.minutos} ${r.minutos === 1 ? 'minuto' : 'minutos'}</small></span></div>
+      <div class="rd-hecha-granos" role="img" aria-label="${r.series} ${r.series === 1 ? 'serie' : 'series'}">${Array.from({ length: r.series }, () => grano(true)).join('')}</div>
+      ${mejor}
       <div class="sello-sitio">${selloTinta(dia, mes)}<i class="aro-tinta" aria-hidden="true"></i></div>
-    </div>
-    ${sierra(true)}
-  </div>`;
+    </div>`;
+  return { tarjeta, lineas };
 }
 /** G110 · Cómo entra: la primera vez tras la molienda, el sello se estampa con su golpe; luego las líneas y los números. */
 function entraLaCuenta(nodo, sesion) {
   const sitio = nodo.querySelector('.sello-sitio'), sello = sitio?.querySelector('.sello-tinta');
-  const lineas = nodo.querySelectorAll('.cuenta-lineas li, .cuenta-total, .cuenta-manana, .hoy-pie-hecho > *');
+  const lineas = nodo.querySelectorAll('.rd-hecha > *:not(.sello-sitio), .fila-titulo, .lista-hecha li, .hoy-pie-hecho > *');
   let visto = null;
   // Una sola vez por molienda (también entre aperturas de la app).
   try { visto = localStorage.getItem('gofio-sello'); } catch { /* sin almacenamiento */ }
@@ -310,10 +357,10 @@ function entraLaCuenta(nodo, sesion) {
   cuandoRevelada(() => setTimeout(() => {
     ocultos.forEach((a) => a.cancel());
     escalonar(lineas, { desde: 0, retraso: 45 });
-    nodo.querySelectorAll('.cuenta-granos .grano').forEach((g, k) => g.animate([{ transform: 'translateY(-10px) rotate(-30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: 120 + k * 22, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
+    nodo.querySelectorAll('.rd-hecha-granos .grano').forEach((g, k) => g.animate([{ transform: 'translateY(-10px) rotate(-30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: 120 + k * 22, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
     const n = nodo.querySelector('[data-contar]'); if (n) contar(n, Number(n.dataset.contar), 700);
     const k = nodo.querySelector('[data-contar-kg]');
-    if (k) { const hasta = Number(k.dataset.contarKg), t0 = performance.now(); const paso = (t) => { const p = Math.min(1, (t - t0) / 900); k.textContent = Math.round(hasta * (1 - Math.pow(1 - p, 3))).toLocaleString('es-ES'); if (p < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
+    if (k) { const hasta = Number(k.dataset.contarKg), t0 = performance.now(); const paso = (t) => { const p = Math.min(1, (t - t0) / 900); k.textContent = mil(Math.round(hasta * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
     // El golpe del sello: llega grande y ladeado, baja de golpe (tambor y vibración), rebota y deja un aro de tinta.
     // Si el sello queda fuera de la pantalla (iPhone pequeño, molienda larga), se estampa cuando aparece al bajar.
     const estampar = () => {
@@ -340,53 +387,16 @@ function entraLaCuenta(nodo, sesion) {
 }
 
 /**
- * G88 · La muela gigante se coloca midiendo desde arriba de la pantalla (la barra de iOS cuenta como parte del
- * círculo), así que en la página su centro sube lo que mide la barra. Si un texto largo se saliera del millo, el
- * círculo crece lo justo. La lista va donde el lienzo (474 px desde arriba) o, si no cabe, debajo del texto.
+ * G145 · El grano grande se coloca midiendo el texto de arriba: su borde de abajo pasa por debajo de la última línea, de
+ * modo que la tarjeta lo pisa. Con más texto (un aviso de dos líneas, «¿Te pesaste?»), baja con él. Mide 752 × 865 px:
+ * tapa todo el ancho hasta en un iPhone de 430 y sube por encima de la barra de iOS, así que arriba solo se ve millo.
  */
-function colocarMuela(nodo, hecho) {
-  const b = barra();
-  const ancho = nodo.clientWidth;
-  const cx = MUELA.cx, cy = MUELA.cy - b;
-  const caja = nodo.getBoundingClientRect();
-  let r = MUELA.r;
-  let abajo = 0;
-  for (const n of nodo.querySelectorAll('.hoy-arriba, .hoy-titulo, .hoy-por-que, .hoy-meta, .hoy-hecho-1, .hoy-hecho-2')) {
-    const rango = document.createRange(); rango.selectNodeContents(n);
-    const t = n.classList.contains('hoy-arriba') ? n.getBoundingClientRect() : rango.getBoundingClientRect();
-    for (const [x, y] of [[t.left, t.top], [t.right, t.top], [t.left, t.bottom], [t.right, t.bottom]]) {
-      r = Math.max(r, Math.hypot(x - caja.left - cx, y - caja.top + nodo.scrollTop - cy) + 24);
-    }
-    abajo = Math.max(abajo, t.bottom - caja.top + nodo.scrollTop);
-  }
-  const muela = nodo.querySelector('.hoy-muela');
-  muela.style.width = muela.style.height = `${2 * r}px`;
-  muela.style.left = `${cx - r}px`; muela.style.top = `${cy - r}px`;
-  // El hoyuelo, en el borde, a 37 px del lado derecho de la pantalla (como en el lienzo).
-  const hoyuelo = muela.querySelector('.hoy-hoyuelo');
-  if (hoyuelo) {
-    const rh = MUELA.hoyuelo * r / MUELA.r;
-    const x = Math.min(ancho - MUELA.margenDerecho, cx + rh - 1);
-    const ang = Math.acos((x - cx) / rh);
-    hoyuelo.style.left = `${r + rh * Math.cos(ang)}px`; hoyuelo.style.top = `${r + rh * Math.sin(ang)}px`;
-  }
-  const cuerpo = nodo.querySelector('.hoy-cuerpo');
-  // En un iPhone bajo (SE, mini) la lista sube lo justo para que se vea al abrir: nunca más abajo de la mitad.
-  // Con la molienda hecha, la cuenta va justo debajo del texto, encima del millo (G110).
-  const objetivo = hecho ? 0 : Math.min(MUELA.lista - b, Math.round(nodo.clientHeight * 0.54));
-  cuerpo.style.marginTop = '0px';
-  const ahora = cuerpo.getBoundingClientRect().top - caja.top + nodo.scrollTop;
-  cuerpo.style.marginTop = `${Math.max(0, Math.round(Math.max(objetivo, abajo + 24) - ahora))}px`;
-  // Lo que cae encima del millo se escribe en basalto, para que no se pierda (G76: «se pierde con el fondo»).
-  for (const t of nodo.querySelectorAll('.hoy-cuerpo .fila-titulo h2, .hoy-cuerpo .fila-titulo .enlace')) {
-    const rango = document.createRange(); rango.selectNodeContents(t);
-    const q = rango.getBoundingClientRect();
-    const y = (q.top + q.bottom) / 2 - caja.top + nodo.scrollTop;
-    const dentro = (x) => Math.hypot(x - caja.left - cx, y - cy) < r - 4;
-    const a = dentro(q.left), z = dentro(q.right);
-    t.classList.toggle('sobre-millo', a && z);
-    t.classList.toggle('cruza', a !== z);   // a caballo del borde: va en su pastilla de basalto
-  }
+function colocarGrano(nodo) {
+  const grano = nodo.querySelector('.rd-grano'), cab = nodo.querySelector('.hoy-cabeza');
+  if (!grano || !cab) return;
+  const abajo = cab.offsetTop + cab.offsetHeight;
+  // El centro, 214 px por encima del final del texto: a la izquierda el borde queda unos 88 px por debajo de él.
+  grano.style.top = `${abajo - 214 - 432}px`;
 }
 
 // ── G100 · Deslizar un ejercicio: a la izquierda se quita (almagre), a la derecha se cambia (millo). Solo para hoy. ──
