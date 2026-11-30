@@ -946,3 +946,8 @@
 /* «Quitar», debajo del botón de la hoja: una línea de texto, no otro botón grande */
 .rd-racion > .boton.plano { min-height: 48px; margin-top: 6px; font-family: var(--letra-texto); font-stretch: normal; font-size: var(--t17); font-weight: 700; letter-spacing: 0; color: var(--harina-texto); }
 .pantalla.clara.rd-moliendas .rd-cab .volver { color: var(--basalto); }
+
+/* ── El rebote de iOS (G165): al tirar hacia abajo con el dedo, la pantalla baja y por arriba asomaba la crema del
+   fondo, entre la barra del iPhone y el grano. Un bloque de millo por encima del principio de la pantalla (fuera de
+   lo que se puede recorrer) hace que lo que asome sea millo. No cambia nada con la pantalla quieta. */
+.rd-casa::before, .rd-hoy::before { content: ""; position: absolute; z-index: 0; left: 0; right: 0; top: -1400px; height: 1400px; background: var(--millo); pointer-events: none; }
