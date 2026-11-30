@@ -5,7 +5,7 @@
 // Regla del vistazo (G116): nombre y dosis, nada más. El porqué, en la libreta.
 import * as G from '../cerebro/index.js';
 import { estado, guardarSesion, siguienteHueco, seriesDelHueco, ajuste, ponerAjuste } from '../logica.js';
-import { el, esc, icono, grano, hoja, vibrar, reduceMovimiento, escalonar, pop, selloTri, avisar, vigilarChips } from '../ui.js';
+import { el, esc, icono, grano, hoja, vibrar, reduceMovimiento, escalonar, pop, selloTri, avisar, vigilarChips, PUNTOS, hojaOpciones } from '../ui.js';
 import * as S from '../sonidos.js';
 import { mantenerEncendida } from './serie.js';
 import { abrirLibreta } from './libreta.js';
@@ -62,10 +62,9 @@ export function tostarPantalla(params, nav) {
   const fila = (m) => `<li data-id="${m.id}"><button type="button" class="tt-fila" data-son="none" aria-pressed="false">
       <span class="tt-marca">${selloTri('tt-sello')}${grano('ahora')}<span class="tt-aro"></span></span>
       <span class="tt-nombre">${esc(m.nombre)}</span><b class="cifra tt-cuenta num" aria-hidden="true"></b><span class="tt-dosis">${esc(m.dosis)}</span></button></li>`;
-  const nodo = el(`<section class="tostar" aria-labelledby="titulo-tostar">
+  const nodo = el(`<section class="tostar rd-fuerza rd-tostar" aria-labelledby="titulo-tostar">
     <div class="serie-cabeza">
       <button class="volver" type="button" data-volver>${icono('atras')}Hoy</button>
-      <button class="libreta-boton" type="button" data-libreta aria-label="Por qué tostar">${icono('libreta')}</button>
     </div>
     <div class="tostar-cabeza">
       <div class="tostador-caja">${tostadorSVG()}</div>
@@ -80,8 +79,9 @@ export function tostarPantalla(params, nav) {
     <ul class="tostar-lista" data-lista></ul>
     ${ajuste('pistaTostar') ? '' : '<p class="tostar-pista" data-pista>Toca cada uno al hacerlo.</p>'}
     <div class="pie-fuerza">
-      <div class="pie-chips"><button class="chip" type="button" data-saltar>Saltar por hoy</button></div>
-      <div class="fila-accion"><button class="boton boton-tostado" type="button" data-tostado data-son="none">${selloTri('st-boton')}Ya está tostado</button></div>
+      <button class="zona-pildora" type="button" data-saltar>Saltar por hoy</button>
+      <div class="pie-chips"><button class="chip" type="button" data-libreta data-op-titulo="Por qué tostar" data-op-que="Qué prepara y de dónde sale">La libreta</button></div>
+      <div class="fila-accion">${PUNTOS}<button class="boton boton-tostado" type="button" data-tostado data-son="none">Ya está tostado</button></div>
     </div>
   </section>`);
 
@@ -90,7 +90,7 @@ export function tostarPantalla(params, nav) {
   const seg = nodo.querySelector('.segmentado');
   let actual = null, desde = Date.now(), raf = 0, ultimoSeg = -1;
 
-  function pintarSub() { sub.innerHTML = `<b>${esc(G.zonasDichas(lista))}</b> · ${G.minutosTostar(lista)} min`; }
+  function pintarSub() { sub.textContent = `${G.zonasDichas(lista)}. ${G.minutosTostar(lista)} minutos.`; }
   function marcarActual() {
     actual = lista.find((m) => !hechos.has(m.id))?.id ?? null;
     ul.querySelectorAll('li').forEach((li) => {
@@ -231,11 +231,12 @@ export function tostarPantalla(params, nav) {
 
   const aLaSerie = (dur = 260) => nav.reemplazar('serie', { sesionId: s.id, i, anima: true }, { duracion: dur });
   nodo.querySelector('[data-volver]').onclick = () => nav.volver();
+  nodo.querySelector('[data-opciones]').onclick = (e) => hojaOpciones(e.currentTarget.closest('.pie-fuerza'));
   nodo.querySelector('[data-libreta]').onclick = () => abrirLibreta({ ejId: s.plan[i].ej, porque: [
-    '<b>Tostar (R30):</b> antes de moler, el grano se tostaba en el tostador. Aquí, 5-8 minutos de movimientos para las articulaciones de lo que toca hoy.',
+    '<b>Tostar.</b> Antes de moler, el grano se tostaba en el tostador. Aquí, 5-8 minutos de movimientos para las articulaciones de lo que toca hoy.',
     'Movimientos que se mueven, no estiramientos quietos: quieto, menos de 60 s por músculo, que más resta fuerza (Behm y cols. 2016).',
     'Es opcional: lo que más prepara para levantar son las piedras de arrimar, antes de cada ejercicio.',
-    ...lista.map((m) => `<b>${esc(m.nombre)}</b> · ${esc(m.dosis)}. ${esc(m.como ?? '')}`),
+    ...lista.map((m) => `<b>${esc(m.nombre)}</b>, ${esc(m.dosis)}. ${esc(m.como ?? '')}`),
   ], pestana: 'porque' });
   // «Ya está tostado»: el grano salta por última vez y a moler.
   nodo.querySelector('[data-tostado]').onclick = async (e) => {
@@ -243,8 +244,8 @@ export function tostarPantalla(params, nav) {
     s.tostado = true; await guardarSesion(s); await ponerAjuste('tostarSaltos', 0);
     S.suena('tostado'); vibrar(); estallido(1.6); S.tostarOff();
     if (!quieto) {
-      const st = b.querySelector('.st-boton');
-      st.animate([{ transform: 'scale(1.6) rotate(-90deg)' }, { transform: 'scale(.9) rotate(8deg)', offset: 0.6 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
+      // G146 · Sin el sello de triángulos: el botón da un bote y se pasa a la serie.
+      b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)', offset: 0.4 }, { transform: 'scale(1.03)', offset: 0.75 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
       await espera(520);
     }
     aLaSerie();
@@ -273,7 +274,7 @@ export function tostarPantalla(params, nav) {
 
   pintarLista(false);
   return {
-    nodo, pestana: null,
+    nodo, pestana: null, cinta: false,
     alEntrar(o = {}) {
       mantenerEncendida(true);
       requestAnimationFrame(() => { colocarFondo(false); vigilarChips(nodo); });

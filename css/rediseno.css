@@ -113,3 +113,242 @@
 .letra-grande .rd-hoy .lista-hoy .granos { display: none; }
 .letra-grande .rd-primero-fila { flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .rd-primero, .rd-primero.recibe { transition: none; transform: none; } }
+
+/* ── La fuerza (G146; tableros 26 y 27): la serie, moliendo y «¿Cómo fue?» ─────────────────────────────
+   Una idea manda: el papel con el peso y las repes no se mueve. Arriba cambia el título; debajo, lo que toca; y el pie,
+   siempre igual: los tres puntos a la izquierda y el botón a la derecha. */
+.rd-fuerza { --tierra-tinta: #665C51; --almagre-tinta: #A43B29; }
+.rd-fuerza .serie-cabeza { min-height: 44px; }
+.rd-fuerza .volver { font-size: var(--t17); font-weight: 700; }
+.rd-fuerza .volver svg { width: 18px; height: 18px; }
+.rd-fuerza .serie-cabeza .granos { gap: 6px; }
+.rd-fuerza .serie-cabeza .grano { width: 16px; height: 18px; }
+/* El título y su línea: la misma altura en los tres momentos, para que el papel empiece siempre en el mismo sitio. */
+.rd-fuerza .serie-titulo, .rd-fuerza .como-cabeza h2 { margin: 2px 0 0; min-height: 61px; display: flex; align-items: flex-end; font-size: var(--titular-2); line-height: .95; letter-spacing: -.005em; color: var(--harina-texto); white-space: nowrap; }
+.rd-fuerza .serie-material, .rd-fuerza .como-cabeza .ej-linea { margin: 8px 0 0; min-height: 28px; display: flex; align-items: center; gap: 8px; font-size: var(--t15); font-weight: 500; line-height: 1.25; color: var(--piedra); }
+.rd-fuerza .serie-material .ej-mat, .rd-fuerza .como-cabeza .ej-mat { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--basalto-2); }
+.rd-fuerza .serie-material .ej-mat svg, .rd-fuerza .como-cabeza .ej-mat svg { width: 17px; height: 17px; }
+.rd-fuerza .como-cabeza { margin: 0; padding: 0; text-align: left; }
+
+/* El papel */
+.rd-fuerza .rd-papel, .rd-fuerza .ahora.rd-papel, .rd-fuerza .numeros.rd-papel { flex: none; align-self: stretch; width: auto; max-width: none; margin: 16px -8px 0; padding: 20px; border: 0; border-radius: var(--r26); background: var(--harina); color: var(--basalto); box-shadow: 0 18px 30px -18px rgba(0,0,0,.7); }
+/* La fila de arriba del papel. En «Ahora» es el aviso (un botón que abre el porqué) y va pegado encima del papel. */
+.rd-fuerza .aviso-serie, .rd-fuerza .senal-fuerte { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: auto; min-height: 0; height: 44px; margin: 16px -8px 0; padding: 20px 20px 0;
+  border: 0; border-radius: var(--r26) var(--r26) 0 0; background: var(--harina); color: var(--tierra-tinta); font-size: var(--t15); font-weight: 500; line-height: 1.2; text-align: left; box-shadow: none; }
+.rd-fuerza .aviso-serie::after { display: none; }
+.rd-fuerza .aviso-serie > span, .rd-fuerza .senal-fuerte > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tierra-tinta); }
+.rd-fuerza .aviso-serie .por-que, .rd-fuerza .senal-fuerte .enlace { flex: none; padding: 0; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); }
+.rd-fuerza .senal-fuerte { justify-content: flex-start; }
+.rd-fuerza .senal-fuerte .titular { flex: none; font-size: var(--t21); line-height: 1; color: var(--almagre-tinta); }
+.rd-fuerza .senal-fuerte .enlace { margin-left: auto; }
+.rd-fuerza[data-momento="ahora"] .ahora.rd-papel { margin-top: 0; padding-top: 0; border-radius: 0 0 var(--r26) var(--r26); }
+.rd-fuerza[data-momento="ahora"] .aviso-serie, .rd-fuerza[data-momento="ahora"] .senal-fuerte { align-self: stretch; }
+.rd-fuerza .ahora.rd-papel { display: flex; flex-direction: column; align-items: stretch; gap: 0; text-align: center; }
+.rd-fuerza .ahora-etiqueta { display: none; }
+.rd-fuerza[data-momento="moliendo"] .ahora-etiqueta { display: flex; align-items: center; height: 24px; font-size: var(--t15); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--tierra-tinta); }
+.rd-fuerza .papel-nums { display: flex; margin-top: 16px; }
+.rd-fuerza .papel-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.rd-fuerza .papel-col + .papel-col { box-shadow: -1px 0 0 var(--harina-2); }
+.rd-fuerza .ahora-num { display: block; padding: 0; min-width: 0; max-width: 100%; }
+.rd-fuerza .papel-col .cifra.ahora-peso, .rd-fuerza .papel-col .cifra.ahora-reps, .rd-fuerza .numeros .contador .cifra.peso, .rd-fuerza .numeros .contador .cifra.reps { display: block; margin: 0; padding: 0; font-size: var(--titular-1); line-height: 1; color: var(--basalto); }
+.rd-fuerza .papel-col .cifra.ahora-peso.cambiado, .rd-fuerza .papel-col .cifra.ahora-reps.cambiado, .rd-fuerza .numeros .contador .cifra.cambiado.peso, .rd-fuerza .numeros .contador .cifra.cambiado.reps { color: var(--almagre-tinta); }
+.rd-fuerza .ahora-reps .por { display: none; }
+.rd-fuerza .papel-col .unidad, .rd-fuerza .contador .unidad { margin-top: 4px; font-size: var(--t13); line-height: 18px; color: var(--tierra-tinta); text-align: center; }
+.rd-fuerza .papel-col .por-lado { color: inherit; }
+.rd-fuerza .papel-pasos { display: flex; gap: 12px; margin-top: 14px; }
+.rd-fuerza .papel-pasos .mini, .rd-fuerza .contador .redondo { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--basalto); color: var(--harina-texto); display: grid; place-items: center; }
+.rd-fuerza .papel-pasos .mini svg, .rd-fuerza .contador .redondo svg { width: 20px; height: 20px; }
+.rd-fuerza .papel-abajo { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 18px 0 0; padding: 0 16px; border: 0; border-radius: var(--r-redondo);
+  background: var(--harina-2); color: var(--basalto); font-size: var(--t15); font-weight: 600; line-height: 1.2; text-align: center; }
+.rd-fuerza .papel-abajo::after { display: none; }
+.rd-fuerza .ahora-deja.fallo { background: var(--almagre); color: var(--almagre-texto); }
+.rd-fuerza .ahora-cambio { margin: 10px 0 -8px; font-size: var(--t13); color: var(--tierra-tinta); text-align: center; }
+.rd-fuerza .ahora-texto { margin-top: 20px; font-size: var(--t28); line-height: 1.05; color: var(--basalto); }
+.rd-fuerza .ahora-pista { margin-top: 6px; font-size: var(--t15); color: var(--tierra-tinta); }
+/* En «Moliendo», el papel se queda quieto: se lee, no se toca. */
+.rd-fuerza[data-momento="moliendo"] .ahora.rd-papel { pointer-events: none; }
+.rd-fuerza[data-momento="moliendo"] .papel-pasos { opacity: .28; }
+.rd-fuerza .moliendo-que, .rd-fuerza .moliendo-etiqueta { display: none !important; }
+/* «¿Cómo fue?»: el mismo papel, con lo que hiciste */
+.rd-fuerza .numeros.rd-papel { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 24px auto auto; column-gap: 0; row-gap: 0; align-items: start; }
+.rd-fuerza .papel-sobre { grid-row: 1; grid-column: 1; align-self: center; font-size: var(--t15); color: var(--tierra-tinta); }
+.rd-fuerza .como-aun-no { grid-row: 1; grid-column: 2; justify-self: end; align-self: center; margin: 0; padding: 0; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); position: relative; }
+.rd-fuerza .como-aun-no::after { content: ''; position: absolute; left: -12px; right: -12px; top: 50%; height: 44px; transform: translateY(-50%); }
+.rd-fuerza .numeros .contador { grid-row: 2; margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 12px; row-gap: 0; }
+.rd-fuerza .numeros .contador + .contador { box-shadow: -1px 0 0 var(--harina-2); }
+.rd-fuerza .numeros .valor { order: -1; flex: 0 0 100%; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.rd-fuerza .numeros .valor button { padding: 0; }
+.rd-fuerza .numeros .contador .redondo { margin-top: 14px; }
+.rd-fuerza .numeros .como-pista { grid-row: 3; grid-column: 1 / -1; }
+.rd-fuerza .como-pista.marca { background: var(--millo); }
+.rd-fuerza .como-pista svg { width: 18px; height: 18px; }
+
+/* Debajo del papel */
+.rd-zona { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 18px; }
+.rd-zona:empty { display: none; }
+.zona-ultima { font-size: var(--t15); line-height: 1.3; color: var(--piedra); text-wrap: pretty; }
+.zona-pildora { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 12px; border-radius: var(--r-redondo); background: var(--basalto-2); color: var(--harina-texto); font-size: var(--t15); font-weight: 600; }
+.zona-pildora svg { width: 20px; height: 20px; color: var(--millo); }
+.rd-fuerza .piedras { margin-top: 18px; }
+.rd-fuerza .moliendo { flex: 1 1 auto; margin: 0; padding: 12px 0 0; justify-content: center; gap: 10px; }
+.rd-fuerza .moliendo-muela { order: 0; width: min(150px, 20dvh); height: min(150px, 20dvh); margin: 0; }
+.rd-fuerza .moliendo-animo { order: 1; margin: 6px 0 0; font-size: var(--t28); line-height: 1.05; }
+.rd-fuerza .moliendo-pista { order: 2; margin: 0; font-size: var(--t13); color: var(--piedra); }
+
+/* El pie: siempre en el mismo sitio */
+.rd-fuerza .pie-fuerza { margin-top: auto; padding-top: 12px; }
+.rd-fuerza .pie-chips:not(.fila-pregunta) { display: none !important; }
+.rd-fuerza .fila-accion { display: flex; align-items: center; gap: 12px; margin: 0; }
+.rd-puntos { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--basalto-2); display: grid; grid-auto-flow: column; place-content: center; gap: 5px; box-shadow: 0 1px 0 rgba(255,255,255,.06) inset; transition: transform .14s var(--curva-salida); }
+.rd-puntos:active { transform: scale(.94); }
+.rd-puntos i { width: 5px; height: 5px; border-radius: 50%; background: var(--harina-texto); }
+.rd-fuerza .fila-accion .boton { flex: 1 1 auto; width: auto; min-height: 64px; border-radius: var(--r-redondo); font-size: 32px; }
+.rd-fuerza .boton-hecha { background: var(--millo); color: var(--basalto); box-shadow: 0 10px 24px -10px rgba(212,146,43,.7); }
+.rd-fuerza .fila-pregunta { display: block; margin: 0 0 14px; padding: 0; overflow: visible; }
+.rd-fuerza .fila-pregunta h3 { font-family: var(--letra-texto); font-stretch: normal; font-size: var(--t21); font-weight: 700; line-height: 1.2; text-align: center; letter-spacing: 0; }
+.rd-fuerza .rir-botones { display: flex; justify-content: space-between; gap: 0; padding-bottom: 26px; }
+.rd-fuerza .rir-botones button { position: relative; overflow: visible; flex: none; width: 62px; height: 62px; border-radius: 50%; border: 0; background: var(--basalto-2); color: var(--harina-texto); display: grid; place-items: center; }
+.rd-fuerza .rir-botones button b { font-family: var(--letra-titulo); font-stretch: 75%; font-weight: 800; font-size: var(--t28); line-height: 1; }
+.rd-fuerza .rir-botones button small { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; font-size: var(--t13); font-weight: 500; color: var(--piedra); }
+.rd-fuerza .rir-botones button[aria-pressed="true"] { background: var(--millo); color: var(--basalto); }
+
+/* La hoja de opciones */
+.rd-opciones ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.rd-opciones li + li { box-shadow: 0 -1px 0 var(--basalto-3); }
+.rd-opciones button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 6px 0; text-align: left; color: var(--harina-texto); }
+.rd-opciones .ej-mat { width: 40px; height: 40px; border-radius: 50%; background: var(--basalto-3); }
+.rd-opciones .ej-nom b { font-size: var(--t17); font-weight: 600; }
+.rd-opciones .ej-nom small { font-size: var(--t13); color: var(--piedra); }
+.rd-opciones .fin .ej-mat, .rd-opciones .fin b { color: #E86A52; }
+
+@media (max-height: 700px) {
+  .rd-fuerza .serie-titulo, .rd-fuerza .como-cabeza h2 { min-height: 40px; }
+  .rd-fuerza .rd-papel, .rd-fuerza .ahora.rd-papel, .rd-fuerza .numeros.rd-papel { margin-top: 10px; padding: 14px 16px; }
+  .rd-fuerza[data-momento="ahora"] .ahora.rd-papel { margin-top: 0; padding-top: 0; }
+  .rd-fuerza .aviso-serie, .rd-fuerza .senal-fuerte { margin-top: 10px; height: 38px; padding: 14px 16px 0; }
+  .rd-fuerza .papel-nums, .rd-fuerza .numeros .contador { margin-top: 8px; }
+  .rd-fuerza .papel-col .cifra.ahora-peso, .rd-fuerza .papel-col .cifra.ahora-reps, .rd-fuerza .numeros .contador .cifra.peso, .rd-fuerza .numeros .contador .cifra.reps { font-size: var(--t64); }
+  .rd-fuerza .papel-pasos, .rd-fuerza .numeros .contador .redondo { margin-top: 8px; }
+  .rd-fuerza .papel-pasos .mini, .rd-fuerza .contador .redondo { width: 48px; height: 48px; }
+  .rd-fuerza .papel-abajo { margin-top: 10px; }
+  .rd-zona { margin-top: 10px; gap: 8px; }
+  .rd-puntos { width: 56px; height: 56px; }
+  .rd-fuerza .fila-accion .boton { min-height: 56px; font-size: 28px; }
+  .rd-fuerza .rir-botones button { width: 54px; height: 54px; }
+  .rd-fuerza .moliendo { padding-top: 8px; gap: 6px; }
+  .rd-fuerza .moliendo-muela { width: 72px; height: 72px; }
+  .rd-fuerza .moliendo-animo { margin-top: 2px; font-size: var(--t21); }
+  .rd-fuerza .moliendo-pista { display: none; }
+}
+.rd-fuerza.serie[data-momento] .serie-titulo { margin-top: 2px; }
+/* El orden de la columna: el papel, siempre antes de lo que cambia; el pie, al final. */
+.rd-fuerza .piedras, .rd-fuerza .rd-zona, .rd-fuerza .moliendo { order: 1; }
+.rd-fuerza .pie-fuerza { order: 2; }
+.rd-fuerza .piedras { align-self: center; }
+
+/* ── El descanso (G146): el reloj donde iba el título, el mismo papel con la siguiente y, debajo, lo hecho y la muela ── */
+.rd-descanso .rd-reloj { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 12px; margin-top: 2px; min-height: 61px; }
+.rd-descanso .descanso-reloj { margin: 0; flex: none; text-align: left; font-size: var(--titular-2); line-height: .95; color: var(--harina-texto); }
+.rd-descanso .puntos { flex: 1 1 auto; justify-content: flex-start; align-self: center; gap: 8px; margin: 0; }
+.rd-descanso .puntos span { width: 10px; height: 10px; }
+.rd-mas30 { position: relative; flex: none; align-self: center; height: 44px; padding: 0 18px; border-radius: var(--r-redondo); background: var(--basalto-2); color: var(--millo); font-size: var(--t17); font-weight: 700; transition: transform .14s var(--curva-salida); }
+.rd-mas30:active { transform: scale(.94); }
+.rd-mas30 .pt-huella { border-radius: var(--r-redondo); }
+.rd-descanso .serie-material { position: relative; z-index: 1; }
+.rd-descanso .rd-papel { position: relative; z-index: 1; }
+.rd-fuerza .papel-arriba { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 24px; }
+.rd-fuerza .papel-arriba .papel-sobre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t15); color: var(--tierra-tinta); }
+.rd-fuerza .papel-arriba .por-que { position: relative; flex: none; padding: 0; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); }
+.rd-fuerza .papel-arriba .por-que::after { content: ''; position: absolute; left: -12px; right: -12px; top: 50%; height: 44px; transform: translateY(-50%); }
+.rd-fuerza .rd-papel.quieto .papel-pasos { opacity: .28; }
+.rd-fuerza .rd-papel.quieto .ahora-num { cursor: default; }
+.rd-fuerza button.ahora-cambio { display: block; width: 100%; min-height: 0; padding: 0; background: none; }
+.rd-fuerza button.ahora-cambio[hidden] { display: none; }
+.rd-fuerza button.ahora-cambio u { font-weight: 700; color: var(--almagre-tinta); text-underline-offset: 3px; }
+.rd-descanso-zona { position: relative; z-index: 1; flex-direction: row; align-items: center; gap: 16px; }
+.rd-descanso-zona .zona-texto { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.rd-descanso .descanso-frase, .rd-descanso .descanso-frase.suelta { margin: 0; text-align: left; font-family: var(--letra-texto); font-stretch: normal; font-size: var(--t17); font-weight: 600; line-height: 1.25; letter-spacing: 0; color: var(--harina-texto); text-wrap: pretty; }
+.rd-descanso .descanso-frase.brega { font-family: var(--letra-titulo); font-stretch: 75%; font-size: var(--t28); line-height: 1; color: var(--millo); }
+.rd-descanso.descanso .muela-descanso { flex: none; width: 124px; height: 124px; min-width: 0; min-height: 0; margin: 0; }
+.rd-descanso .tarjeta-molido { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.rd-descanso .tarjeta-molido > div:first-child { display: none; }
+.rd-descanso .mol-fuerza, .rd-descanso .mol-mejor, .rd-descanso .mol-proxima { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: var(--t15); line-height: 1.3; color: var(--piedra); }
+.rd-descanso .mol-fuerza { font-size: var(--t21); font-weight: 700; color: var(--millo); align-items: center; }
+.rd-descanso .mol-mejor b, .rd-descanso .mol-proxima b { font-size: var(--t21); color: var(--harina-texto); display: inline-flex; align-items: center; gap: 4px; }
+.rd-descanso .mol-fuerza svg, .rd-descanso .mol-proxima svg { width: 16px; height: 16px; }
+.rd-descanso.descanso .pie-fuerza { background: none; }
+@media (max-height: 700px) {
+  .rd-descanso .rd-reloj { min-height: 40px; }
+  .rd-descanso.descanso .muela-descanso { width: 84px; height: 84px; }
+  .rd-descanso-zona .zona-texto { gap: 6px; }
+}
+.rd-descanso.descanso .pie-fuerza { margin-top: auto !important; }
+.rd-descanso.descanso .cabeza-granos { padding: 0; background: none; border: 0; }
+@media (max-height: 700px) { .rd-mas30 { margin: -2px 0; } }
+.rd-fuerza .cabeza-granos { padding: 0; background: none; border: 0; box-shadow: none; min-height: 44px; }
+
+/* ── Tostar (G153; tablero 32): parte del entreno, con el pie de la fuerza ──────────────────────────── */
+.rd-tostar .tostar-cabeza { position: relative; min-height: 97px; }
+.rd-tostar .tostador-caja { position: absolute; right: -4px; top: -10px; width: 176px; margin: 0; display: block; }
+.rd-tostar .tostar-titulo { margin: 2px 0 0; min-height: 61px; display: flex; align-items: flex-end; font-size: var(--titular-2); line-height: .95; }
+.rd-tostar .tostar-sub { margin: 8px 0 0; min-height: 28px; display: flex; align-items: center; font-size: var(--t15); line-height: 1.25; color: var(--piedra); }
+.rd-tostar .segmentado { margin-top: 16px; padding: 4px; border-radius: var(--r-redondo); background: var(--basalto-2); }
+.rd-tostar .segmentado button { height: 44px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 600; color: var(--piedra); }
+.rd-tostar .segmentado button[aria-checked="true"] { font-weight: 700; color: var(--basalto); }
+.rd-tostar .seg-fondo { border-radius: var(--r-redondo); background: var(--harina); }
+.rd-tostar .tostar-lista { margin-top: 10px; }
+.rd-tostar .tt-fila, .rd-tostar .tostar-lista li.tt-ahora .tt-fila { gap: 14px; width: 100%; min-height: 58px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.rd-tostar .tostar-lista li + li { box-shadow: 0 -1px 0 var(--basalto-3); }
+.rd-tostar .tt-marca { width: 28px; height: 28px; }
+.rd-tostar .tt-sello, .rd-tostar .tt-marca .grano { display: none !important; }
+.rd-tostar .tt-aro, .rd-tostar .tostar-lista li.tt-ahora .tt-aro, .rd-tostar .tostar-lista li.tt-hecho .tt-aro { display: block; position: relative; width: 28px; height: 28px; border: 2px solid #6B6157; }
+.rd-tostar .tostar-lista li.tt-ahora .tt-aro { border: 3px solid var(--millo); }
+.rd-tostar .tostar-lista li.tt-hecho .tt-aro { border-color: var(--millo); background: var(--millo); }
+.rd-tostar .tostar-lista li.tt-hecho .tt-aro::after { content: ''; position: absolute; left: 8px; top: 4px; width: 6px; height: 11px; border: solid var(--basalto); border-width: 0 3px 3px 0; border-radius: 1px; transform: rotate(42deg); }
+.rd-tostar .tt-nombre { font-size: var(--t17); font-weight: 600; }
+.rd-tostar .tostar-lista li.tt-hecho .tt-nombre { text-decoration: none; color: var(--piedra); }
+.rd-tostar .tt-cuenta { font-size: var(--t21); }
+.rd-tostar .tt-dosis { font-size: var(--t15); font-weight: 500; }
+.rd-tostar .tostar-pista { margin-top: 12px; text-align: left; font-size: var(--t13); }
+.rd-tostar .pie-fuerza { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.rd-tostar .pie-fuerza .fila-accion { align-self: stretch; }
+@media (max-height: 700px) {
+  .rd-tostar .tostar-cabeza { min-height: 76px; }
+  .rd-tostar .tostar-titulo { min-height: 40px; }
+  .rd-tostar .tostador-caja { width: 132px; top: -4px; }
+  .rd-tostar .segmentado { margin-top: 8px; }
+  .rd-tostar .tt-fila, .rd-tostar .tostar-lista li.tt-ahora .tt-fila { min-height: 46px; }
+  .rd-tostar .pie-fuerza { gap: 8px; }
+}
+
+/* ── Las hojas (G151-G153; tableros 31 y 33): el asa, el título, una frase y filas sin caja ─────────── */
+.hoja { border-radius: var(--r26) var(--r26) 0 0; }
+.hoja .asa { width: 44px; margin: 4px auto 14px; }
+.hoja.clara .asa { background: #CDBEA3; }
+.hoja h2 { font-size: var(--titular-3); line-height: 1; margin-bottom: 4px; }
+.hoja .sub { font-size: var(--t15); line-height: 1.3; margin-bottom: 10px; }
+.hoja .boton { min-height: 64px; border-radius: var(--r-redondo); font-size: 32px; }
+.hoja textarea { min-height: 132px; border: 0; border-radius: var(--r16); padding: 14px 16px; font-size: var(--t17); line-height: 1.4; }
+.hoja .opciones button { min-height: 58px; padding: 6px 0; border-radius: 0; }
+.hoja .opciones .que b { font-size: var(--t17); font-weight: 600; }
+.hoja .opciones .que span { font-size: var(--t13); }
+.hoja .opciones.elegir button { border: 0; border-radius: var(--r16); margin: 0 -12px 2px; width: calc(100% + 24px); padding: 8px 12px; }
+.hoja .opciones.elegir button[aria-pressed="true"] { background: var(--basalto-3); }
+.hoja.clara .opciones.elegir button[aria-pressed="true"] { background: var(--harina-2); }
+.hoja-grupo { margin: 14px 0 2px; font-family: var(--letra-texto); font-stretch: normal; font-size: var(--t15); font-weight: 700; line-height: 1.3; letter-spacing: 0; color: var(--harina-texto); }
+.hoja .sub + .hoja-grupo { margin-top: 6px; }
+.hoja .opciones .ej-mat { width: 40px; height: 40px; border-radius: 50%; }
+/* La molienda de hoy: filas sin caja; la que toca, resaltada y con su palabra sin gritar. */
+.hoja .mol-lista { gap: 0; margin-top: 8px; }
+.hoja .mol-fila { border-radius: 0; clip-path: none; overflow: hidden; margin: 0 -12px; }
+.hoja .mol-fila + .mol-fila { box-shadow: 0 -1px 0 var(--basalto-3); }
+.hoja .mol-fila .fila-mueve { min-height: 60px; padding: 0 12px 0 0; border-radius: 0; background: var(--basalto-2); }
+.hoja .mol-fila.es-ahora { border-radius: var(--r16); box-shadow: none; }
+.hoja .mol-fila.es-ahora + .mol-fila { box-shadow: none; }
+.hoja .mol-fila.es-ahora .fila-mueve { background: var(--basalto-3); box-shadow: none; border-radius: var(--r16); }
+.hoja .mol-fila .ej-mat { width: 40px; height: 40px; border-radius: 50%; background: var(--basalto-3); }
+.hoja .mol-fila.es-ahora .ej-mat { background: var(--basalto); }
+.hoja .mol-ahora { font-size: var(--t13); font-weight: 700; letter-spacing: 0; text-transform: none; }
+.hoja .mol-luego { height: 36px; border-radius: var(--r-redondo); font-size: var(--t15); background: var(--basalto); }
+.hoja .mol-fila .fondo-accion { border-radius: 0; }
+.hoja .tolva-abrir { min-height: 52px; border-radius: var(--r-redondo); background: none; box-shadow: 0 0 0 2px var(--basalto-3) inset; font-family: var(--letra-texto); font-stretch: normal; font-size: var(--t17); font-weight: 700; }

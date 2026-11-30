@@ -329,3 +329,38 @@ export const iconoMaterial = (ej) => `<span class="ej-mat" aria-hidden="true">${
 /** En una línea, para el subtítulo de un solo ejercicio: icono + «Press inclinado · Mancuernas» (o lo que le pases en `texto`). */
 export const ejEnLinea = (ej, texto = `${nombreCorto(ej)} · ${materialDe(ej)}`) => `${iconoMaterial(ej)}<span>${esc(texto)}</span>`;
 export const ejConMaterial = (ej, debajo = materialDe(ej)) => `${iconoMaterial(ej)}<span class="ej-nom"><b>${esc(nombreCorto(ej))}</b>${debajo ? `<small>${esc(debajo)}</small>` : ''}</span>`;
+
+/** G146 · Los tres puntos: todas las opciones de la pantalla, en una hoja (siempre en el mismo sitio). */
+export const PUNTOS = '<button class="rd-puntos" type="button" data-opciones data-son="0" aria-label="Opciones"><i></i><i></i><i></i></button>';
+
+/**
+ * G146 · «···»: lo que se puede hacer en este momento, en una hoja y siempre detrás del mismo botón. Cada opción hace
+ * lo mismo que su botón de antes (que sigue en la página, sin verse): se cierra la hoja y se pulsa ese botón.
+ */
+const OPCIONES = [
+  ['arrimar', 'piedra', 'Arrimar', 'Calentar antes de la primera serie'],
+  ['una-mas', 'grano', 'La ñapa', 'Una serie más de este ejercicio'], ['nyapa', 'grano', 'La ñapa', 'Una serie más de este ejercicio'],
+  ['cambiar', 'cambiar', 'Otra maña', 'Cambiar este ejercicio por otro'], ['d-cambiar', 'cambiar', 'Otra maña', 'Cambiar el ejercicio que viene'],
+  ['lista', 'lista', 'Ejercicios', 'Ver la molienda de hoy y cambiar el orden'], ['d-lista', 'lista', 'Ejercicios', 'Ver la molienda de hoy y cambiar el orden'],
+  ['nota', 'nota', 'Nota', 'Asiento, agarre, máquina'],
+  ['libreta', 'libreta', 'La libreta', 'El porqué, la otra vez y el molino'],
+  ['saltar-piedras', 'piedra', 'Saltar las piedras', 'Directo a la serie de trabajo'],
+  ['aun-no-mol', 'atras', 'Aún no', 'Volver a preparar la serie'],
+  ['hasta-aqui', 'check', 'Hasta aquí', 'Dejar este ejercicio y pasar al siguiente'],
+  ['deshacer', 'menos', 'Borrar la última', 'Vuelves a la serie anterior'], ['d-borrar', 'menos', 'Borrar la última', 'Vuelves a la serie anterior'],
+  ['terminar', 'fin', 'Terminar la molienda', 'Se guarda lo hecho'], ['d-terminar', 'fin', 'Terminar la molienda', 'Se guarda lo hecho'],
+];
+export function hojaOpciones(pie) {
+  const chips = [...pie.querySelectorAll('.pie-chips .chip')];
+  const filas = chips.map((c, k) => {
+    const o = OPCIONES.find(([a]) => c.hasAttribute(`data-${a}`));
+    const [, ico, t0, q0] = o ?? [null, 'igual', c.textContent.trim(), ''];
+    const titulo = c.dataset.opTitulo ?? t0, que = c.dataset.opQue ?? q0;
+    const fin = o && /terminar/.test(o[0]);
+    return `<li><button type="button" data-k="${k}" data-son="0"${fin ? ' class="fin"' : ''}><span class="ej-mat" aria-hidden="true">${icono(ico)}</span><span class="ej-nom"><b>${esc(titulo)}</b>${que ? `<small>${esc(que)}</small>` : ''}</span></button></li>`;
+  }).join('');
+  const { nodo: h, cerrar } = hoja(`<div class="rd-opciones"><h2>Opciones</h2><p class="sub">Lo que puedes hacer ahora.</p><ul>${filas}</ul></div>`);
+  h.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { cerrar(); setTimeout(() => chips[Number(b.dataset.k)].click(), 260); }; });
+  escalonar(h.querySelectorAll('.rd-opciones li'), { desde: 80, retraso: 30 });
+}
+
