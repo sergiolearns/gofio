@@ -3,7 +3,7 @@
 // caen escalonados, la sierra se dibuja de izquierda a derecha y «Lo más fino» entra al final. Sonido: G83.
 import * as G from '../cerebro/index.js';
 import { estado, resumen, planDeHoy, seriesDe, ponerSensacion, quedaAlgo, seguirMoliendo, siguienteHueco, hoy, moverSeries, borrarSesion } from '../logica.js';
-import { el, esc, kg, num, grano, contar, vibrar, reduceMovimiento, escalonar, avisar, hoja, icono, confirmar, ejConMaterial, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
+import { el, esc, kg, num, grano, contar, vibrar, reduceMovimiento, escalonar, avisar, hoja, icono, confirmar, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo } from '../ui.js';
 import { hojaSerie } from './molienda.js';
 import { suena } from '../sonidos.js';
 
@@ -89,24 +89,29 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
   // Tres datos (G85): granos, minutos y marcas nuevas (si no hay marca, los ejercicios: nunca un «0» que suene a regaño).
   const tercero = marcas.length ? [marcas.length, marcas.length === 1 ? 'marca nueva' : 'marcas nuevas'] : [r.ejercicios, r.ejercicios === 1 ? 'ejercicio' : 'ejercicios'];
 
-  const nodo = el(`<section class="hecho" aria-labelledby="titulo-hecho">
+  const nodo = el(`<section class="hecho rd-casa rd-hecho${soloVer ? ' solo-ver' : ''}" aria-labelledby="titulo-hecho">
+    <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
+    <div class="rd-cab">
+      ${soloVer ? `<div class="serie-cabeza"><button class="volver" type="button" data-cerrar>${icono('atras')}Volver</button></div>` : ''}
+      <p class="etiqueta">${esc(cuando[0].toUpperCase() + cuando.slice(1))}${soloVer ? '' : `, ${esc(s.nombre.toLowerCase())}`}</p>
+      <h1 class="titular hecho-titulo" id="titulo-hecho">${soloVer ? esc(s.nombre) : 'Molienda<br>hecha.'}</h1>
+      ${soloVer ? '' : '<p class="hecho-lema">Hecho gofio.</p>'}
+    </div>
+    <div class="rd-tarjeta">
     <img class="sello" src="iconos/disco-sello-almagre.svg" alt="" width="250" height="250" style="transform:rotate(-90deg)">
-    <p class="etiqueta">${esc(cuando[0].toUpperCase() + cuando.slice(1))} · ${esc(s.nombre)}</p>
-    <h1 class="titulo-gigante hecho-titulo" id="titulo-hecho">Molienda hecha.</h1>
-    <p class="titular hecho-lema">Hecho gofio.</p>
     <div class="hecho-cifras">
       <div><span class="cifra" data-n="${r.series}">${r.series}</span><p class="etiqueta">${r.series === 1 ? 'grano' : 'granos'}</p></div>
       <div><span class="cifra" data-n="${r.minutos}">${r.minutos}</span><p class="etiqueta">${r.minutos === 1 ? 'minuto' : 'minutos'}</p></div>
       <div><span class="cifra" data-n="${tercero[0]}">${tercero[0]}</span><p class="etiqueta">${tercero[1]}</p></div>
     </div>
     <div class="hecho-granos" role="img" aria-label="${r.series} granos: un grano, una serie">${Array.from({ length: r.series }, () => grano(true)).join('')}</div>
+    <p class="hecho-fino"><b>Lo más fino:</b> ${fino}</p>
+    </div>
     ${soloVer ? '' : `<div class="como-te-dejo" role="group" aria-labelledby="como-t">
       <p id="como-t">¿Cómo te ha dejado?</p>
       <div class="opciones-como">${[['entero', 'Entero'], ['molido', 'Molido'], ['molesta', 'Me molesta<br>algo']].map(([v, t]) => `<button type="button" data-como="${v}" aria-pressed="${s.sensacion === v}">${t}</button>`).join('')}</div>
       <small data-como-pie>Opcional. Si «molido» o «me molesta algo» se repite, Gofio te propondrá aflojar una semana.</small>
     </div>`}
-    <div class="sierra-hecho" aria-hidden="true"><svg width="100%" height="10"><defs><pattern id="ph" width="12" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L6 2L12 10Z" fill="currentColor"/></pattern></defs><rect width="100%" height="10" fill="url(#ph)"/></svg><i></i></div>
-    <div class="bloque"><h3>Lo más fino</h3><p>${fino}</p></div>
     ${soloVer ? loQueApuntaste(s) : ''}
     ${proxima && !soloVer ? `<div class="bloque"><h3>La próxima</h3><p>${esc(proxima)}</p></div>` : ''}
     <div class="relleno" style="min-height:28px"></div>
@@ -128,7 +133,7 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
     vibrar();
     nav.reemplazar('serie', { sesionId: s.id, i: Math.max(0, siguienteHueco(s, s.actual ?? 0)), anima: true }, { duracion: 320 });
   });
-  nodo.querySelector('[data-cerrar]').onclick = () => { vibrar(); if (soloVer) nav.volver(); else nav.ir('hoy', {}, { modo: 'pestana' }); };
+  nodo.querySelectorAll('[data-cerrar]').forEach((b) => { b.onclick = () => { vibrar(); if (soloVer) nav.volver(); else nav.ir('hoy', {}, { modo: 'pestana' }); }; });
   // G137, G139 (tablero 23) · Corregir lo apuntado: cada serie se toca; el ejercicio, si no era ese; y borrar la molienda.
   nodo.querySelectorAll('[data-ver-serie]').forEach((b) => { b.onclick = () => hojaSerie(s, Number(b.dataset.k), Number(b.dataset.verSerie), { alCambiar: () => nav.refrescar() }); });
   nodo.querySelectorAll('[data-no-era]').forEach((b) => { b.onclick = () => noEraEste(s, Number(b.dataset.noEra), () => nav.refrescar()); });
@@ -139,15 +144,23 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
   });
 
   return {
-    nodo, clara: true, pestana: null, sinGesto: !soloVer,
+    nodo, clara: true, pestana: null, sinGesto: !soloVer, cinta: false,
     alEntrar() {
+      requestAnimationFrame(() => { ajustarTitulo(nodo.querySelector('#titulo-hecho'), { max: window.innerHeight < 700 ? 40 : 64, min: 34, lineas: 2, alto: 0.9 }); colocarGrano(nodo, '.rd-cab'); });
       const sello = nodo.querySelector('.sello');
       const quieto = reduceMovimiento() || soloVer;
       if (!soloVer) setTimeout(() => suena('hecho'), 260);
       // Si llegó una versión nueva durante el entreno, se ofrece ahora (G93).
       if (!soloVer && window.gofioPendiente) setTimeout(() => { const w = window.gofioPendiente; window.gofioPendiente = null; avisar('Hay versión nueva', { texto: 'Actualizar', fijo: true, hacer: () => w.postMessage('saltar') }); }, 2600);
       nodo.querySelectorAll('[data-n]').forEach((c) => contar(c, Number(c.dataset.n), quieto ? 0 : 900));
+      // G157 · «Ver la molienda» (de otro día): sin golpe de sello, pero el grano se posa y todo entra por orden.
+      if (soloVer && !reduceMovimiento()) {
+        nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
+        escalonar(nodo.querySelectorAll('.rd-cab > *, .rd-tarjeta, .ver-lo > h3, .ver-sub, .ver-lista > li, .ver-borrar'), { desde: 60, retraso: 45 });
+        nodo.querySelectorAll('.hecho-granos .grano').forEach((g, k) => g.animate([{ transform: 'translateY(-14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: 320 + k * 30, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
+      }
       if (quieto) { if (reduceMovimiento() && !soloVer) nodo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); return; }
+      nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
       // Se aclara a harina; el sello cae (140 ms, la única caída con aceleración) y se asienta con su golpe (220 ms).
       nodo.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
       sello.animate([
@@ -157,12 +170,12 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
       ], { duration: 360, delay: 460, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'backwards' });
       setTimeout(vibrar, 600);
       nodo.querySelector('.hecho-titulo').animate([{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 120, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
-      nodo.querySelector('.hecho-lema').animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 260, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+      nodo.querySelector('.hecho-lema')?.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 260, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
       nodo.querySelectorAll('.hecho-granos .grano').forEach((g, k) => g.animate(
         [{ transform: 'translateY(-14px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
         { duration: 300, delay: 700 + k * 40, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
       const fin = 700 + r.series * 40;
-      nodo.querySelector('.sierra-hecho i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 520, delay: fin, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+      nodo.querySelector('.hecho-fino')?.animate([{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: fin, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
       escalonar(nodo.querySelectorAll('.como-te-dejo, .bloque, [data-seguir], [data-cerrar]'), { desde: fin + 300, retraso: 120 });
     },
   };

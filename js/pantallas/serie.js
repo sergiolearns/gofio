@@ -65,7 +65,7 @@ export function porqueDe(p, slot) {
   switch (p.accion) {
     case 'subir': return `Llegaste a ${slot.repMax} en todas: toca subir un escalón y volver a ${slot.repMin}.`;
     case 'bajar': return 'La última vez no llegaste al mínimo: un escalón menos y recuperas reps.';
-    case 'mantener': return `Mismo peso y una más donde te quedaste corto: ${p.reps.join(' · ')}.`;
+    case 'mantener': return `Mismo peso y una más donde te quedaste corto: ${p.reps.join(', ')}.`;
     case 'inicial': return `Empiezas con el peso que pusiste: ${kg(p.peso)} kg.`;
     default: return `Primera vez: un peso que te deje ${rango(slot.repMin, slot.repMax)} reps con margen.`;
   }

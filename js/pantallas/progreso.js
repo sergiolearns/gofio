@@ -4,7 +4,7 @@
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, fuerzaEjercicios, propuestaDescarga, descargaActiva, empezarDescarga, terminarDescarga, apartarDescarga,
   cambiarEnPlantilla, cambiarRango, rangoEnPlantilla, huecoDe, prescripcion, ponerAjuste } from '../logica.js';
-import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
+import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo } from '../ui.js';
 import { porqueDe } from './serie.js';
 
 const GRANO = 'M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z';
@@ -63,19 +63,24 @@ export function progresoPantalla(_, nav) {
       <div class="botones-fila"><button class="chip" type="button" data-fin-descarga>Terminarla ya</button></div></div>`;
   }
 
+  // G147 · El estado se lee: «sube», «igual», «se atasca». Antes era un triángulo o un signo igual.
+  const PALABRA = { sube: 'sube', asienta: 'igual', atascado: 'se atasca', nuevo: 'nuevo' };
   const filas = fuerza.map((f) => {
     const [ic, txt] = ESTADO[f.estado];
     return `<li><button type="button" data-ej="${f.ej}" class="fila-fuerza ${f.estado}" aria-label="${esc(G.ejercicio(f.ej).nombre)}: ${Math.round(f.ahora)} kg de fuerza estimada, ${txt.toLowerCase()}">
-      <span class="nombre con-mat">${ejConMaterial(G.ejercicio(f.ej))}</span><span class="cubre">${linea(f.sesiones.map((s) => s.e1rm), 70, 24, f.estado === 'atascado' ? 'var(--piedra)' : 'var(--millo)')}<i></i></span>
-      <span class="cuanto"><b class="cifra">${Math.round(f.ahora)}</b> kg</span><span class="estado" title="${txt}">${icono(ic)}</span></button></li>`;
+      <span class="nombre con-mat">${ejConMaterial(G.ejercicio(f.ej))}</span><span class="cubre">${linea(f.sesiones.map((s) => s.e1rm), 48, 24, '#8A7F72')}<i></i></span>
+      <span class="cuanto"><b class="cifra">${Math.round(f.ahora)}</b></span><span class="estado est-${f.estado}">${PALABRA[f.estado] ?? esc(txt.toLowerCase())}</span></button></li>`;
   }).join('');
-  const chip = (num_, txt, ic, clase) => `<div class="chip-cuenta ${clase}"><span>${icono(ic)}<b class="cifra">${num_}</b></span><small>${txt}</small></div>`;
+  const chip = (num_, txt, ic, clase) => `<div class="chip-cuenta ${clase}"><b class="cifra" data-cuenta="${num_}">${num_}</b><small>${txt}</small></div>`;
 
-  const nodo = el(`<section class="progreso" aria-labelledby="titulo-progreso">
-    <h1 class="titular grande" id="titulo-progreso">Progreso</h1>
-    <p class="titular subtitulo-progreso">${subtitulo}</p>
-    <p class="etiqueta">Las últimas ${SEMANAS} semanas, ejercicio a ejercicio.</p>
-    ${propuesta ? '' : `<div class="cuentas">${chip(n('sube'), 'suben', 'sube', 'sube')}${chip(n('asienta'), 'se asientan', 'igual', 'asienta')}${chip(n('atascado'), n('atascado') === 1 ? 'atascado' : 'atascados', 'igual', 'atascado')}</div>`}
+  const nodo = el(`<section class="progreso rd-casa rd-progreso" aria-labelledby="titulo-progreso">
+    <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
+    <div class="rd-cab">
+      <h1 class="titular grande" id="titulo-progreso">Progreso</h1>
+      <p class="subtitulo-progreso">${subtitulo}</p>
+      <p class="etiqueta">Las últimas ${SEMANAS} semanas, ejercicio a ejercicio.</p>
+    </div>
+    ${propuesta ? '' : `<div class="rd-tarjeta"><span class="rd-sobre">${n('sube') + n('asienta') + n('atascado') === fuerza.length ? `De tus ${fuerza.length} ${fuerza.length === 1 ? 'ejercicio' : 'ejercicios'}` : `De los ${n('sube') + n('asienta') + n('atascado')} que ya tienen historia`}</span><div class="cuentas">${chip(n('sube'), n('sube') === 1 ? 'sube' : 'suben', 'sube', 'sube')}${chip(n('asienta'), n('asienta') === 1 ? 'sigue igual' : 'siguen igual', 'igual', 'asienta')}${chip(n('atascado'), n('atascado') === 1 ? 'se atasca' : 'se atascan', 'igual', 'atascado')}</div></div>`}
     ${tarjetaDescarga}${avisoAtascado}
     <div class="fila-titulo"><h2>Tu fuerza</h2><span class="etiqueta">estimada, en kg</span></div>
     <ul class="lista-fuerza">${filas}</ul>
@@ -95,10 +100,15 @@ export function progresoPantalla(_, nav) {
   nodo.querySelector('[data-mana]')?.addEventListener('click', (e) => otraMana(e.currentTarget.dataset.mana, nav));
 
   return {
-    nodo, pestana: 'progreso',
+    nodo, pestana: 'progreso', clara: true, cinta: false,
     alEntrar({ refresco } = {}) {
+      requestAnimationFrame(() => colocarGrano(nodo, '.rd-cab'));
       if (refresco || reduceMovimiento()) return;
-      escalonar(nodo.querySelectorAll('.chip-cuenta, .aviso-atascado, .lista-fuerza li'), { desde: 60, retraso: 40 });
+      // G157 · El grano se posa, el titular sube, la tarjeta entra y sus tres cifras cuentan.
+      nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
+      nodo.querySelectorAll('.rd-cab > *').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 60 + k * 60, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+      nodo.querySelectorAll('[data-cuenta]').forEach((b, k) => setTimeout(() => contar(b, Number(b.dataset.cuenta), 600), 240 + k * 90));
+      escalonar(nodo.querySelectorAll('.rd-tarjeta, .tarjeta-descarga, .aviso-atascado, .fila-titulo, .lista-fuerza li'), { desde: 120, retraso: 40 });
       // La línea de cada fila se dibuja de izquierda a derecha; los ▲ de «sube» suben una vez.
       nodo.querySelectorAll('.lista-fuerza .cubre i').forEach((c, k) => c.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 520, delay: 160 + k * 40, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
       nodo.querySelectorAll('.fila-fuerza.sube .estado svg, .chip-cuenta.sube svg').forEach((s, k) => s.animate([{ transform: 'translateY(6px)', opacity: 0 }, { transform: 'translateY(-2px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 320 + k * 40, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
@@ -155,27 +165,37 @@ export function ejercicioPantalla({ ej }, nav) {
   }
   const ultimas = (f?.todas ?? []).slice(-3).reverse().map((s) => {
     const xs = estado.series.filter((x) => x.sesionId === s.sesionId && x.ejercicioId === ej).sort((a, b) => a.ts - b.ts);
-    return `<li><span>${fechaCorta(s.fecha)}</span><b>${kg(xs[0]?.peso)} × ${xs.map((x) => x.reps).join(' · ')}</b></li>`;
+    return `<li><span>${fechaCorta(s.fecha)}</span><b>${kg(xs[0]?.peso)} × ${xs.map((x) => x.reps).join(', ')}</b></li>`;
   }).join('');
   const chipCambio = cambio == null ? '' : cambio > 0
     ? `<p class="chip-cambio">${icono('sube')}+${cambio} kg en ${SEMANAS} semanas</p>`
     : `<p class="chip-cambio igual">${icono('igual')}${cambio === 0 ? `Igual que hace ${SEMANAS} semanas` : `${cambio} kg en ${SEMANAS} semanas`}</p>`;
 
-  const nodo = el(`<section class="ejercicio" aria-labelledby="titulo-ejercicio">
-    <div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}Progreso</button></div>
-    <h1 class="titular serie-titulo" id="titulo-ejercicio">${esc(nombreCorto(G.ejercicio(ej)))}</h1>
-    <p class="serie-material">${iconoMaterial(G.ejercicio(ej))}${materialDe(G.ejercicio(ej))}</p>
-    <div class="fuerza-grande"><b class="cifra" data-n="${ahora}">${ahora}</b><span>kg de fuerza<br>estimada</span></div>
+  const nodo = el(`<section class="ejercicio rd-casa rd-ejercicio" aria-labelledby="titulo-ejercicio">
+    <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
+    <div class="rd-cab">
+      <div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}Progreso</button></div>
+      <h1 class="titular serie-titulo" id="titulo-ejercicio">${esc(nombreCorto(G.ejercicio(ej)))}</h1>
+      <p class="serie-material">${iconoMaterial(G.ejercicio(ej))}${materialDe(G.ejercicio(ej))}</p>
+    </div>
+    <div class="rd-tarjeta">
+    <div class="fuerza-grande"><b class="cifra" data-n="${ahora}">${ahora}</b><span>kg de fuerza estimada</span></div>
     ${chipCambio}
     ${grafica ? `<div class="tarjeta-grafica">${grafica}</div>` : ''}
+    </div>
     <div class="tarjeta-proxima"><span><small>La próxima</small>${esc(porqueDe(p, slot))}</span><b class="cifra">${proxima}</b></div>
     ${ultimas ? `<h2 class="sub-ejercicio">Las últimas moliendas</h2><ul class="ultimas">${ultimas}</ul>` : ''}
     <p class="nota-fuerza">Fuerza estimada: lo que podrías levantar una vez, calculado con tus series. Sirve para ver si subes; no es para probarlo.</p>
   </section>`);
   nodo.querySelector('[data-volver]').onclick = () => nav.volver();
   return {
-    nodo, pestana: null,
+    nodo, pestana: null, clara: true, cinta: false,
     alEntrar() {
+      requestAnimationFrame(() => { ajustarTitulo(nodo.querySelector('#titulo-ejercicio'), { max: window.innerHeight < 700 ? 40 : 64, min: 30, lineas: 2, alto: 0.92 }); colocarGrano(nodo, '.rd-cab'); });
+      if (!reduceMovimiento()) {
+        nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
+        nodo.querySelector('.rd-tarjeta')?.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 60, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+      }
       const n = nodo.querySelector('[data-n]');
       contar(n, ahora, reduceMovimiento() ? 0 : 800);
       if (reduceMovimiento()) return;
