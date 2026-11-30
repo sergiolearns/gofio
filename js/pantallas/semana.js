@@ -148,6 +148,8 @@ export function semanaPantalla(_, nav) {
       nodo.querySelector('.era .centro').animate([{ transform: 'rotate(-90deg)' }, { transform: 'rotate(0deg)' }], { duration: 1100, delay: 200, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'backwards' });
       contarSvg(total, totalGranos, 1100);
       escalonar(nodo.querySelectorAll('.frase-semana'), { desde: 700, retraso: 90 });
+      // La comida de la semana: las barras crecen desde abajo, una detrás de otra.
+      nodo.querySelectorAll('.c-sem .c-barras i').forEach((b, k) => b.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 480, delay: 900 + k * 50, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
       // Lo que está más abajo se anima al entrar en pantalla: las filas se llenan de izquierda a derecha,
       // las ocho muelas llegan rodando desde la derecha y el zurrón late una vez.
       const vista = new IntersectionObserver((xs) => xs.forEach((x) => {
@@ -179,10 +181,10 @@ function detalleDia(f, nav) {
   const porEj = [...new Set(ss.map((x) => x.ejercicioId))].map((ej) => {
     const xs = ss.filter((x) => x.ejercicioId === ej);
     return `<li style="padding:10px 0;border-bottom:1px solid var(--harina-2)"><span class="ej-fila">${ejConMaterial(G.ejercicio(ej))}${granos(xs.length, xs.length)}</span>
-      <span class="sub num" style="display:block">${xs.map((x) => `${kg(x.peso)} × ${x.reps} (te quedaban ${x.rir === 4 ? '4+' : x.rir})`).join(' · ')}</span></li>`;
+      <span class="sub num" style="display:block">${xs.map((x) => `${kg(x.peso)} × ${x.reps} (te quedaban ${x.rir === 4 ? '4+' : x.rir})`).join(', ')}</span></li>`;
   }).join('');
   const r = resumen(s);
-  const { nodo } = hoja(`<h2>${esc(ses.map((x) => x.nombre).join(' + '))}</h2><p class="sub">${ss.length} granos · ${r.minutos} min</p><ul class="opciones">${porEj}</ul>
+  const { nodo } = hoja(`<h2>${esc(ses.map((x) => x.nombre).join(' + '))}</h2><p class="sub">${ss.length} ${ss.length === 1 ? 'grano' : 'granos'} en ${r.minutos} minutos.</p><ul class="opciones">${porEj}</ul>
     <div class="botones"><button class="boton plano" type="button" data-ver>Ver la molienda</button></div>`, { clara: true });
   nodo.querySelector('[data-ver]').onclick = () => { document.querySelector('.hoja-fondo')?.click(); nav.ir('hecho', { sesionId: s.id, soloVer: true }); };
 }
@@ -196,9 +198,9 @@ function comidaSemana(lunes) {
   const meta = w.protObjetivo;
   const max = Math.max(meta ?? 0, ...w.dias.map((d) => d.prot), 1);
   const llego = meta ? w.dias.filter((d) => d.apuntado && d.prot >= meta).length : 0;
-  const peso = !sn && w.pesoHasta != null ? `<span><b>${w.pesoDesde != null && w.pesoDesde !== w.pesoHasta ? `${num(w.pesoDesde, 1)} → ` : ''}${num(w.pesoHasta, 1)}</b>tu peso</span>` : '';
-  return `<div class="c-sem"><h2 style="font-size:20px;font-weight:800;margin:0">La comida de la semana</h2>
-    <div class="c-olla"><div class="c-cien">${peso}<span><b>${w.apuntados} de 7</b>días apuntados</span>${w.protMedia != null ? `<span><b>${w.protMedia} g</b>proteína media</span>` : ''}</div>
-    ${w.apuntados ? `<div class="c-barras">${w.dias.map((d, k) => `<div><i class="${d.apuntado ? '' : 'no'}" style="height:${d.apuntado ? Math.max(6, Math.round(44 * d.prot / max)) : 6}px"></i>${G.LETRA_DIA[k]}</div>`).join('')}</div>
-    <p class="c-nota" style="margin:8px 0 2px">Proteína de cada día.${meta && llego ? ` Llegaste en ${llego}.` : ''}</p>` : ''}</div></div>`;
+  const cifra = (v, t) => `<span><b class="cifra num">${v}</b><small>${t}</small></span>`;
+  return `<div class="c-sem"><h2>La comida de la semana</h2>
+    <div class="cs-cifras">${!sn && w.pesoHasta != null ? cifra(`${w.pesoDesde != null && w.pesoDesde !== w.pesoHasta ? `${num(w.pesoDesde, 1)} → ` : ''}${num(w.pesoHasta, 1)}`, 'kg, tu peso') : ''}${cifra(`${w.apuntados} de 7`, 'días apuntados')}${w.protMedia != null ? cifra(`${w.protMedia} g`, 'de proteína, de media') : ''}</div>
+    ${w.apuntados ? `<div class="c-barras" role="img" aria-label="Proteína de cada día de la semana">${w.dias.map((d, k) => `<div><i class="${d.apuntado ? '' : 'no'}" style="height:${d.apuntado ? Math.max(6, Math.round(44 * d.prot / max)) : 6}px"></i>${G.LETRA_DIA[k]}</div>`).join('')}</div>
+    <p class="cs-nota">La proteína de cada día.${meta && llego ? ` Llegaste en ${llego}.` : ''}</p>` : ''}</div>`;
 }

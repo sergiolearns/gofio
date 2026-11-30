@@ -10,6 +10,8 @@
 /* Va dentro de una caja que lo recorta: es más ancho que la pantalla y, sin ella, la página se podía ir de lado. */
 .rd-grano-caja { position: absolute; z-index: 0; left: 0; right: 0; top: 0; height: max(100%, 940px); overflow: hidden; pointer-events: none; }
 .rd-grano { position: absolute; z-index: 0; left: calc(34.9% - 376px); top: -404px; width: 752px; height: 865px; pointer-events: none; transform-origin: 50% 62%; }
+/* En las pantallas que siguen con una lista, más grande y más plano: su borde baja poco de lado a lado. */
+.rd-grano.ancho { left: calc(41% - 640px); width: 1280px; height: 1472px; }
 .rd-grano svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .rd-grano path { fill: var(--millo); }
 
@@ -703,7 +705,7 @@
 .rd-peso .p-frase p { margin: 0; font-size: var(--t15); line-height: 1.35; color: var(--basalto); text-wrap: pretty; }
 .rd-peso .p-frase b { font-weight: 700; }
 .rd-casa .p-h2 { margin: 24px 0 2px; font-size: var(--t17); font-weight: 700; line-height: 1.2; color: var(--basalto); }
-.rd-casa .p-h2.primero { margin-top: 88px; }
+.rd-casa .p-h2.primero { margin-top: var(--bajo-grano, 88px); }
 .rd-peso .p-lista, .rd-tuyo .t-lista { list-style: none; margin: 0; padding: 0; }
 .rd-peso .p-lista li + li, .rd-tuyo .t-lista li + li { border-top: 1px solid var(--harina-2); }
 .rd-peso .p-pesaje { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; text-align: left; font-size: var(--t17); font-weight: 500; color: var(--basalto); transition: transform .14s var(--curva-salida); }
@@ -726,7 +728,7 @@
 .rd-olla .rd-cab .c-nombre::placeholder { color: rgba(27,25,23,.34); }
 .rd-olla .rd-cab .c-nombre:focus { border-bottom-color: var(--basalto); }
 .rd-olla .o-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 24px; }
-.rd-olla .o-cab.primero { margin-top: 88px; }
+.rd-olla .o-cab.primero { margin-top: var(--bajo-grano, 88px); }
 .rd-olla .o-cab .p-h2 { margin: 0; }
 .rd-olla .o-cab span { font-size: var(--t13); color: var(--tierra-tinta); }
 .rd-olla .o-lista { list-style: none; margin: 2px 0 0; padding: 0; }
@@ -879,7 +881,9 @@
 .rd-paso .pasos-arranque .vacio { stroke: var(--basalto); stroke-opacity: .8; }
 .rd-casa .rd-cab .b-tit { margin: 6px 0 0; font-size: var(--titular-2); line-height: .9; letter-spacing: -.005em; color: var(--basalto); text-wrap: balance; }
 .rd-paso .elecciones { gap: 0; margin: 0 -14px; }
-.rd-paso .elecciones.primero, .rd-paso .b-nota.primero { margin-top: 88px; }
+.rd-paso .elecciones.primero, .rd-paso .b-campos.primero { margin-top: var(--bajo-grano, 88px); }
+/* La frase del paso: dentro del grano, debajo del titular, con su peso. Nunca suelta entre el millo y la crema. */
+.rd-casa .rd-cab .b-lema { margin: 10px 0 0; max-width: 300px; font-family: var(--letra-texto); font-stretch: normal; font-size: var(--t17); font-weight: 600; line-height: 1.25; color: var(--basalto); text-wrap: balance; }
 .rd-paso .tarjeta-eleccion { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 14px; border: 0; border-radius: var(--r16); background: none; text-align: left; color: var(--basalto); transition: background-color .2s, transform .14s var(--curva-salida); }
 .rd-paso .tarjeta-eleccion[aria-checked="true"] { background: var(--harina-2); }
 .rd-paso .tarjeta-eleccion b { display: block; font-size: var(--t17); font-weight: 600; }
@@ -916,11 +920,23 @@
 .rd-instalar { padding: 0 24px calc(var(--abajo) + 20px); }
 .rd-instalar .i-logo { display: block; width: 132px; height: auto; margin-top: 8px; }
 .rd-instalar .rd-cab .b-tit { margin-top: 18px; font-size: var(--titular-2); }
-.rd-instalar .i-para { margin: 88px 0 0; font-size: var(--t17); font-weight: 700; line-height: 1.3; color: var(--basalto); }
-.rd-instalar .i-pasos { list-style: none; margin: 14px 0 0; padding: 0; }
+.rd-instalar .i-pasos { list-style: none; margin: 4px 0 0; padding: 0; }
 .rd-instalar .i-pasos li { display: flex; align-items: center; gap: 14px; min-height: 60px; margin: 0; font-size: var(--t17); line-height: 1.3; }
 .rd-instalar .i-pasos i { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--basalto); color: var(--millo); display: grid; place-items: center; font-family: var(--letra-titulo); font-stretch: var(--estrecha, 75%); font-style: normal; font-weight: 800; font-size: var(--t21); }
 .rd-instalar .i-pasos svg { display: inline; width: 20px; height: 20px; vertical-align: -4px; color: var(--almagre-tinta); }
 .rd-instalar .i-seguir { align-self: center; min-height: 48px; padding: 0 16px; font-size: var(--t17); font-weight: 700; color: var(--almagre-tinta); }
 /* La portada: sus botones, en píldora */
 .bienvenida .portada-acciones .boton { min-height: 64px; }
+
+/* ── Mi semana: «La comida de la semana», sin caja (como el resto de la casa) ─────────── */
+.rd-casa .c-sem { margin: 28px 0 24px; }
+.rd-casa .c-sem h2 { margin: 0; }
+.rd-casa .cs-cifras { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 10px; }
+.rd-casa .cs-cifras span { display: flex; flex-direction: column; gap: 2px; }
+.rd-casa .cs-cifras b { font-size: var(--t28); line-height: 1; color: var(--basalto); white-space: nowrap; }
+.rd-casa .cs-cifras small { font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-casa .c-sem .c-barras { height: 64px; gap: 8px; margin-top: 16px; }
+.rd-casa .c-sem .c-barras div { font-size: var(--t13); font-weight: 600; color: var(--tierra-tinta); }
+.rd-casa .c-sem .c-barras i { border-radius: var(--r-redondo); background: var(--millo); transform-origin: bottom; }
+.rd-casa .c-sem .c-barras i.no { background: var(--harina-2); }
+.rd-casa .cs-nota { margin: 8px 0 0; font-size: var(--t13); color: var(--tierra-tinta); }

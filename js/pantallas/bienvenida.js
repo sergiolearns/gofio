@@ -13,8 +13,9 @@ const progresoGranos = (paso) => `<div class="pasos-arranque" role="img" aria-la
 // Cabecera de cada paso: «‹ Atrás» (al inicio, o a Ajustes si vienes de ahí) y los granos de progreso (G53).
 let desdeAjustesActual = false;
 // Con el rediseño (tablero 32), los pasos son de la casa: el grano grande arriba, con «Atrás», los granos y el titular encima.
-const cabeza = (paso, titulo) => `${GRANO_GRANDE}<div class="rd-cab"><div class="cabeza-paso"><button class="volver" type="button" data-atras>${icono('atras')}${paso === 1 ? (desdeAjustesActual ? 'Ajustes' : 'Inicio') : 'Atrás'}</button>${progresoGranos(paso)}</div>
-  <h1 class="titular b-tit" id="titulo-paso">${titulo}</h1></div>`;
+// «lema»: la frase que explica el paso va dentro del grano, debajo del titular; nunca suelta entre el grano y la lista.
+const cabeza = (paso, titulo, lema = '') => `${GRANO_GRANDE}<div class="rd-cab"><div class="cabeza-paso"><button class="volver" type="button" data-atras>${icono('atras')}${paso === 1 ? (desdeAjustesActual ? 'Ajustes' : 'Inicio') : 'Atrás'}</button>${progresoGranos(paso)}</div>
+  <h1 class="titular b-tit" id="titulo-paso">${titulo}</h1>${lema ? `<p class="b-lema">${lema}</p>` : ''}</div>`;
 // La opción elegida lleva su círculo lleno.
 const marca = '<i class="ob-radio" aria-hidden="true"></i>';
 const pie = (t, extra = '') => `<div class="relleno"></div><div class="pie-fijo"><button class="boton" type="button" data-sig ${extra}>${t}</button></div>`;
@@ -68,20 +69,18 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
       ${pie(desdeAjustes ? 'Guardar' : 'Seguir')}`;
   } else if (paso === 4) {
     const campo = (k, t, u, modo) => `<label class="b-campo"><span>${t}</span><span class="campo-u"><input class="campo" data-perfil="${k}" inputmode="${modo}" placeholder="—" value="${perfil[k] ?? ''}" aria-label="${t}"><small>${u}</small></span></label>`;
-    cuerpo = `${cabeza(4, 'Sobre ti.')}
-      <p class="b-nota primero">Opcional. Para la comida: tu proteína y tu gasto en reposo.</p>
-      <div class="b-campos">${campo('peso', 'Peso', 'kg', 'decimal')}${campo('altura', 'Altura', 'cm', 'numeric')}${campo('edad', 'Edad', 'años', 'numeric')}</div>
+    cuerpo = `${cabeza(4, 'Sobre ti.', 'Opcional. Para tu proteína y tu gasto en reposo.')}
+      <div class="b-campos primero">${campo('peso', 'Peso', 'kg', 'decimal')}${campo('altura', 'Altura', 'cm', 'numeric')}${campo('edad', 'Edad', 'años', 'numeric')}</div>
       ${pie('Seguir')}`;
   } else {
-    cuerpo = `${cabeza(5, '¿Sabes tus pesos?')}
-      <p class="b-nota primero">Pon los que sepas. El resto, en la primera serie.</p>
-      <div class="b-campos cargas">${formularioCargas()}</div>
+    cuerpo = `${cabeza(5, '¿Sabes tus pesos?', 'Pon los que sepas. El resto, en la primera serie.')}
+      <div class="b-campos cargas primero">${formularioCargas()}</div>
       ${pie('Listo', 'data-son="none"')}`;
   }
 
   const nodo = el(`<section class="bienvenida${paso > 0 ? ' con-pie rd-casa rd-paso' : ''}"${paso > 0 ? ' aria-labelledby="titulo-paso"' : ''}>${cuerpo}</section>`);
   // El titular cabe en dos líneas y el grano se coloca debajo: en estos pasos acaba antes, porque lo que sigue es una lista.
-  const medir = () => { if (!nodo.isConnected || paso === 0) return; ajustarTitulo(nodo.querySelector('.b-tit'), { max: innerHeight < 700 ? 40 : 64, min: 32, lineas: 2, alto: 0.92 }); colocarGrano(nodo, '.rd-cab', 96); };
+  const medir = () => { if (!nodo.isConnected || paso === 0) return; ajustarTitulo(nodo.querySelector('.b-tit'), { max: innerHeight < 700 ? 40 : 64, min: 32, lineas: 2, alto: 0.92 }); colocarGrano(nodo, '.rd-cab', { lista: true }); };
 
   // Elegir con tarjetas y chips: la selección se mueve con un pop.
   const marcar = (sel, b) => { nodo.querySelectorAll(sel).forEach((x) => { x.setAttribute('aria-checked', String(x === b)); x.setAttribute('aria-pressed', String(x === b)); }); pop(b, 1.04); vibrar(); };
@@ -135,7 +134,7 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
       if (paso > 0 && !reduceMovimiento()) {
         const sal = 'cubic-bezier(.22,1,.36,1)';
         nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: sal });
-        nodo.querySelector('.b-tit')?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80, easing: sal, fill: 'backwards' });
+        nodo.querySelectorAll('.b-tit, .b-lema').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80 + k * 70, easing: sal, fill: 'backwards' }));
         escalonar(nodo.querySelectorAll('.tarjeta-eleccion, .p-h2, .b-fichas, .b-nota, .vista-rutina > *, .b-campo, .b-campos .mat-titulo, .b-campos .fila'), { desde: 160, retraso: 36 });
         nodo.querySelector('.pie-fijo .boton')?.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });
         return;
@@ -169,8 +168,9 @@ export function instalarPantalla(_, nav) {
   const nodo = el(`<section class="instalar rd-casa rd-instalar" aria-labelledby="titulo-instalar">
     ${GRANO_GRANDE}
     <div class="rd-cab"><img class="i-logo" src="iconos/gofio-logo-claro.svg" alt="Gofio" width="132" height="54">
-      <h1 class="titular b-tit" id="titulo-instalar">Instálala.</h1></div>
-    <p class="i-para">Así funciona sin internet y guarda tus datos.</p>
+      <h1 class="titular b-tit" id="titulo-instalar">Instálala.</h1>
+      <p class="b-lema">Así funciona sin internet y guarda tus datos.</p></div>
+    <h2 class="p-h2 primero">En tres toques</h2>
     <ol class="i-pasos">
       <li><i aria-hidden="true">1</i><span>Toca ${icono('compartir')} <b>Compartir</b>.</span></li>
       <li><i aria-hidden="true">2</i><span><b>Añadir a pantalla de inicio</b>.</span></li>
@@ -183,7 +183,7 @@ export function instalarPantalla(_, nav) {
     sessionStorage.setItem('gofio-seguir-safari', '1');
     nav.ir(ajuste('inicioHecho') ? 'hoy' : 'bienvenida', {}, { modo: 'pestana' });
   };
-  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab', 96); };
+  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab', { lista: true }); };
   return {
     nodo, pestana: null, sinGesto: true, clara: true, cinta: false,
     alEntrar() {
@@ -192,7 +192,7 @@ export function instalarPantalla(_, nav) {
       const sal = 'cubic-bezier(.22,1,.36,1)';
       nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: sal });
       nodo.querySelectorAll('.rd-cab > *').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 60 + k * 70, easing: sal, fill: 'backwards' }));
-      escalonar(nodo.querySelectorAll('.i-para, .i-pasos li, .i-seguir'), { desde: 240, retraso: 90 });
+      escalonar(nodo.querySelectorAll('.p-h2, .i-pasos li, .i-seguir'), { desde: 240, retraso: 90 });
       // Los números de los pasos dan un bote al llegar, uno detrás de otro.
       nodo.querySelectorAll('.i-pasos i').forEach((x, k) => x.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 420, delay: 330 + k * 90, easing: 'ease-out', fill: 'backwards' }));
     },

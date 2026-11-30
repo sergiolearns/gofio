@@ -43,17 +43,17 @@ function mejorAntes(ejId, sesionId) {
 /** R12 (+R14, R21) · El aviso único bajo el nombre (G78): objetivo y reserva juntos. */
 function avisoDe(p, slot, n) {
   const busca = p.reps[Math.min(n, p.reps.length - 1)] ?? slot.repMin;
-  const r = `busca ${busca} · ${deja(p.rir)}`;
+  const r = `busca ${busca}, ${deja(p.rir)}`;
   // «corto»: lo que va en «Ahora», donde los números ya están en grande (G105).
-  if (slot.diaMalo) return { icono: 'malo', texto: `Día malo · ${r}`, corto: 'Día malo: cuenta igual' };
-  if (p.descarga) return { icono: 'baja', texto: `Descarga · ${r}`, corto: 'Semana de descarga' };
-  if (p.vuelta === 'larga') return { icono: 'baja', texto: `Vuelta suave · ${r}`, corto: 'Vuelta suave' };
+  if (slot.diaMalo) return { icono: 'malo', texto: `Día malo: ${r}`, corto: 'Día malo: cuenta igual' };
+  if (p.descarga) return { icono: 'baja', texto: `Descarga: ${r}`, corto: 'Semana de descarga' };
+  if (p.vuelta === 'larga') return { icono: 'baja', texto: `Vuelta suave: ${r}`, corto: 'Vuelta suave' };
   switch (p.accion) {
-    case 'subir': return { icono: 'sube', texto: `Sube a ${kg(p.peso)} · ${r}`, corto: `Sube a ${kg(p.peso)} kg` };
-    case 'bajar': return { icono: 'baja', texto: `Baja a ${kg(p.peso)} · ${r}`, corto: `Baja a ${kg(p.peso)} kg` };
-    case 'ajustar': return { icono: 'baja', texto: `Empieza en ${kg(p.peso)} · ${r}`, corto: `Empieza en ${kg(p.peso)} kg` };
-    case 'primera': return { icono: 'igual', texto: `Primera vez · ${rango(slot.repMin, slot.repMax)} reps · ${deja(p.rir)}`, corto: 'Primera vez' };
-    default: return { icono: 'igual', texto: `Mismo peso · ${r}`, corto: 'Mismo peso' };
+    case 'subir': return { icono: 'sube', texto: `Sube a ${kg(p.peso)}: ${r}`, corto: `Sube a ${kg(p.peso)} kg` };
+    case 'bajar': return { icono: 'baja', texto: `Baja a ${kg(p.peso)}: ${r}`, corto: `Baja a ${kg(p.peso)} kg` };
+    case 'ajustar': return { icono: 'baja', texto: `Empieza en ${kg(p.peso)}: ${r}`, corto: `Empieza en ${kg(p.peso)} kg` };
+    case 'primera': return { icono: 'igual', texto: `Primera vez: ${rango(slot.repMin, slot.repMax)} reps, ${deja(p.rir)}`, corto: 'Primera vez' };
+    default: return { icono: 'igual', texto: `Mismo peso: ${r}`, corto: 'Mismo peso' };
   }
 }
 /** El porqué del aviso, para la hoja que se abre al tocarlo (el historial va ahí, no en la pantalla). */
@@ -190,7 +190,7 @@ export function seriePantalla(params, nav) {
     <div class="rd-zona ahora-solo">${ultimaTxt ? `<p class="zona-ultima">${esc(ultimaTxt)}</p>` : ''}${!arrimando && sePuedeArrimar ? `<button class="zona-pildora" type="button" data-arrimar>${icono('piedra')}Arrimar antes</button>` : ''}</div>
     <div class="moliendo moliendo-solo" aria-live="polite">
       <p class="moliendo-que"><b class="cifra num" data-mol-que>${peso == null ? rep : `${kg(peso)} × ${reps}`}</b><span data-mol-deja>${arrimando ? 'ligera' : fallo ? 'al fallo' : esc(deja(p.rir))}</span></p>
-      <span class="moliendo-etiqueta">${arrimando ? `Arrimando · piedra ${piedrasHechas.length + 1} de ${totalPiedras}` : 'Moliendo'}</span>
+      <span class="moliendo-etiqueta">${arrimando ? `Arrimando, piedra ${piedrasHechas.length + 1} de ${totalPiedras}` : 'Moliendo'}</span>
       <div class="moliendo-muela" aria-hidden="true"><img src="iconos/disco-millo.svg" alt="" width="240" height="240" draggable="false"></div>
       <p class="titular moliendo-animo" data-animo>${esc(animoTxt)}</p>
       ${ajuste('pistaMoliendo') || arrimando ? '' : '<p class="moliendo-pista">Apaga el móvil si quieres: al volver, «Hecha».</p>'}
@@ -360,7 +360,7 @@ export function seriePantalla(params, nav) {
     s.moliendo = { i, n, peso, reps, fallo, desde: s.moliendo?.desde ?? Date.now() };
     delete s.prep;
     await guardarSesion(s);
-    molienda({ hasta: Date.now() + 180000, titulo: '¿Hecha? Apunta cómo fue.', cuerpo: `${ej.nombre}, serie ${n + 1} · ${peso == null ? rep : `${kg(peso)} × ${reps}`}` });
+    molienda({ hasta: Date.now() + 180000, titulo: '¿Hecha? Apunta cómo fue.', cuerpo: `${ej.nombre}, serie ${n + 1}: ${peso == null ? rep : `${kg(peso)} × ${reps}`}` });
   }
   async function salirMolienda() {
     if (!arrimando) molienda(null);
@@ -668,7 +668,7 @@ function aLaTolva(s, nav, grupo = 'pecho') {
   const filas = lista.map((e) => {
     const nuevo = G.slotNuevo(e.id);
     const princ = Object.entries(e.musculos).filter(([, f]) => f === 1).map(([m]) => musculoCorto(m));
-    return `<li><button type="button" data-ej="${e.id}">${iconoMaterial(e)}<span class="que"><b>${esc(nombreCorto(e))}</b><span>${materialDe(e)} · ${nuevo.series} × ${rango(nuevo.repMin, nuevo.repMax)} · ${esc(princ.join(', '))}</span></span>${icono('mas', 'class="flecha-der"')}</button></li>`;
+    return `<li><button type="button" data-ej="${e.id}">${iconoMaterial(e)}<span class="que"><b>${esc(nombreCorto(e))}</b><span>${materialDe(e)}, ${nuevo.series} × ${rango(nuevo.repMin, nuevo.repMax)}, ${esc(princ.join(', '))}</span></span>${icono('mas', 'class="flecha-der"')}</button></li>`;
   }).join('') || '<li class="vacio-tolva">Todo lo de este grupo ya está hoy.</li>';
   // El aviso de R10, para el músculo del grupo que más lleva hoy.
   const g = G.GRUPOS.find(([id]) => id === grupo);
@@ -801,7 +801,7 @@ export function descansoPantalla(params, nav) {
   const dejaSig = deja(pSig.rir);
   // G120 · La siguiente, en una línea (la regla del vistazo también en el descanso). Tocarla abre la hoja para cambiarla.
   const lineaSig = prep ? `<button class="linea-sig" type="button" data-linea-sig data-son="0" aria-label="La siguiente: serie ${hechasSig + 1}. Tocar para cambiarla">
-      <span class="ls-texto"><span class="ts-etiqueta">La siguiente · serie ${hechasSig + 1}</span>
+      <span class="ls-texto"><span class="ts-etiqueta">La siguiente, serie ${hechasSig + 1}</span>
         <span class="ls-que"><b class="cifra num" data-ls-que>${kg(prep.peso)} × ${prep.reps}</b><span data-ls-deja>${prep.fallo ? 'al fallo' : esc(dejaSig)}</span></span></span>
       <span class="ts-senal senal-${prep.senal}">${icono(senalIco === 'mas' ? 'sube' : senalIco)}${senalTxt}</span>${icono('sigue', 'class="ls-flecha"')}
     </button>` : '';
@@ -993,7 +993,7 @@ export function descansoPantalla(params, nav) {
   function hojaSiguiente() {
     const minis = (que) => [-1, 1].map((dir) => `<button class="redondo" type="button" data-hs="${que}" data-dir="${dir}" data-son="${dir}" aria-label="${que === 'peso' ? (dir > 0 ? 'Sumar el escalón' : 'Restar el escalón') : (dir > 0 ? 'Una rep más' : 'Una rep menos')}">${icono(dir > 0 ? 'mas' : 'menos')}</button>`);
     const [mp, Mp] = minis('peso'), [mr, Mr] = minis('reps');
-    const { nodo: h, cerrar } = hoja(`<div class="hoja-siguiente"><h2>La siguiente</h2><p class="sub">Serie ${hechasSig + 1} · ${esc(ejSig.nombre)}. Solo esta serie.</p>
+    const { nodo: h, cerrar } = hoja(`<div class="hoja-siguiente"><h2>La siguiente</h2><p class="sub">Serie ${hechasSig + 1} de ${esc(ejSig.nombre)}. Solo esta serie.</p>
       <div class="contador">${mp}<div class="valor"><button type="button" data-hs-peso data-son="0" aria-label="Escribir el peso"><span class="cifra peso num" data-hv-peso></span></button><span class="unidad">${lastreSig ? 'kg de lastre' : 'kg'}</span></div>${Mp}</div>
       <div class="contador">${mr}<div class="valor"><button type="button" data-hs-reps data-son="0" aria-label="Escribir las reps"><span class="cifra reps num" data-hv-reps></span></button><span class="unidad">reps</span></div>${Mr}</div>
       <div class="segmentado hs-deja" role="radiogroup" aria-label="Hasta dónde">

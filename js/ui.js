@@ -327,7 +327,7 @@ export { nombreCorto, materialDe };
 export const iconoMaterial = (ej) => `<span class="ej-mat" aria-hidden="true">${icono('m-' + ej.equipo)}</span>`;
 /** Icono del material + nombre corto + el material en pequeño (o lo que le pases en `debajo`). */
 /** En una línea, para el subtítulo de un solo ejercicio: icono + «Press inclinado · Mancuernas» (o lo que le pases en `texto`). */
-export const ejEnLinea = (ej, texto = `${nombreCorto(ej)} · ${materialDe(ej)}`) => `${iconoMaterial(ej)}<span>${esc(texto)}</span>`;
+export const ejEnLinea = (ej, texto = `${nombreCorto(ej)}, ${materialDe(ej)}`) => `${iconoMaterial(ej)}<span>${esc(texto)}</span>`;
 export const ejConMaterial = (ej, debajo = materialDe(ej)) => `${iconoMaterial(ej)}<span class="ej-nom"><b>${esc(nombreCorto(ej))}</b>${debajo ? `<small>${esc(debajo)}</small>` : ''}</span>`;
 
 /** G146 · Los tres puntos: todas las opciones de la pantalla, en una hoja (siempre en el mismo sitio). */
@@ -369,13 +369,56 @@ export function hojaOpciones(pie) {
  * modo que la tarjeta lo pisa. Con más texto (un aviso de dos líneas, «¿Te pesaste?»), baja con él. Mide 752 × 865 px:
  * tapa todo el ancho hasta en un iPhone de 430 y sube por encima de la barra de iOS, así que arriba solo se ve millo.
  */
-export function colocarGrano(nodo, cabeza = '.hoy-cabeza', sube = 0) {
+// El borde de abajo del grano se calcula con su propia forma (no con medidas a ojo): así se sabe, para cada ancho de
+// pantalla, por dónde pasa. Va en las coordenadas del dibujo (−80…80 × −92…92, girado −14°), sin mirar la pantalla,
+// para que dé lo mismo aunque el grano se esté moviendo al entrar.
+const FORMA_GRANO = 'M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z';
+let lienzoGrano = null, formaGrano = null;
+function dentroDelGrano(ux, uy) {
+  if (!lienzoGrano) { lienzoGrano = document.createElement('canvas').getContext('2d'); formaGrano = new Path2D(FORMA_GRANO); }
+  const a = 14 * Math.PI / 180;
+  return lienzoGrano.isPointInPath(formaGrano, ux * Math.cos(a) - uy * Math.sin(a), ux * Math.sin(a) + uy * Math.cos(a));
+}
+/** A qué altura (px desde lo alto del grano) queda su borde de abajo en cada x de la pantalla. null si ahí no hay grano. */
+function bordeGrano(grano, ancho, pasos = 16) {
+  const w = grano.offsetWidth, h = grano.offsetHeight, x0 = grano.offsetLeft;
+  return Array.from({ length: pasos + 1 }, (_, k) => {
+    const ux = (ancho * k / pasos - x0) / w * 160 - 80;
+    let si = null; for (let uy = 0; uy <= 80 && si == null; uy += 8) if (dentroDelGrano(ux, uy)) si = uy;
+    if (si == null) return null;
+    let no = 92; for (let i = 0; i < 12; i++) { const m = (si + no) / 2; if (dentroDelGrano(ux, m)) si = m; else no = m; }
+    return (si + 92) / 184 * h;
+  });
+}
+/**
+ * G145 y G158 · Coloca el grano grande midiendo el texto de arriba.
+ * - Con tarjeta (lo normal): el grano pasa por debajo del titular y la tarjeta lo pisa; si la tarjeta es baja, el grano
+ *   sube lo justo para acabar dentro de ella y no asomar por debajo.
+ * - `lista: true` (pantallas que siguen con una lista, sin tarjeta): el grano es más grande y más plano, cubre todo el
+ *   encabezado y acaba antes de la lista. Deja en `--bajo-grano` cuánto hay que bajar la lista para que nada lo cruce.
+ */
+export function colocarGrano(nodo, cabeza = '.hoy-cabeza', { lista = false } = {}) {
   const grano = nodo.querySelector('.rd-grano'), cab = nodo.querySelector(cabeza);
   if (!grano || !cab) return;
-  const abajo = cab.offsetTop + cab.offsetHeight;
-  // El centro, 214 px por encima del final del texto: a la izquierda el borde queda unos 88 px por debajo de él.
-  // «sube»: en las pantallas que siguen con una lista (sin tarjeta que lo pise), el grano acaba antes.
-  grano.style.top = `${abajo - 214 - 432 - sube}px`;
+  grano.classList.toggle('ancho', lista);
+  const fin = cab.offsetTop + cab.offsetHeight;
+  const borde = bordeGrano(grano, nodo.clientWidth).filter((y) => y != null);
+  if (!borde.length) return;
+  const alto = Math.max(...borde), bajo = Math.min(...borde);
+  if (lista) {
+    // Todo el encabezado, sobre el millo (con 14 px de aire); la lista empieza 22 px por debajo de donde acaba el grano.
+    grano.style.top = `${fin + 14 - bajo}px`;
+    nodo.style.setProperty('--bajo-grano', `${Math.round(alto - bajo + 14 + 22)}px`);
+    return;
+  }
+  // El centro, 214 px por encima del final del texto.
+  let top = fin - 214 - 432;
+  const tarjeta = nodo.querySelector('.rd-tarjeta');
+  if (tarjeta) {
+    let y = 0; for (let e = tarjeta; e && e !== nodo; e = e.offsetParent) y += e.offsetTop;
+    top = Math.min(top, y + tarjeta.offsetHeight - 18 - alto);
+  }
+  grano.style.top = `${top}px`;
 }
 /** El grano grande de las pantallas de la casa. */
 export const GRANO_GRANDE = '<div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>';

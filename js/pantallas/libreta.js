@@ -39,13 +39,13 @@ export function abrirLibreta({ ejId, porque = [], pestana = 'porque' }) {
       <p data-carga-txt>${c === 'discos' ? `Discos a los dos lados: sube de ${kg(2 * ajuste('material').disco)} en ${kg(2 * ajuste('material').disco)} y solo propone pesos que se montan.` : `Placas: sube de ${kg(ajuste('material').placas)} en ${kg(ajuste('material').placas)}.`}</p>`;
   };
   const paginas = {
-    otra: uv ? `<p class="lb-grande num">${kg(uv.peso)} kg × ${uv.series.map((x) => x.reps).join(' · ')}</p><p>Dejando ${[...new Set(uv.series.map((x) => (x.rir === 4 ? '4 o más' : x.rir)))].join(', ')}. ${esc(uv.fecha ? `El ${uv.fecha.slice(8)}/${uv.fecha.slice(5, 7)}.` : '')}</p>` : '<p>Aún no lo has hecho nunca. Lo que apuntes hoy será la otra vez.</p>',
+    otra: uv ? `<p class="lb-grande num">${kg(uv.peso)} kg × ${uv.series.map((x) => x.reps).join(', ')}</p><p>Dejando ${[...new Set(uv.series.map((x) => (x.rir === 4 ? '4 o más' : x.rir)))].join(', ')}. ${esc(uv.fecha ? `El ${uv.fecha.slice(8)}/${uv.fecha.slice(5, 7)}.` : '')}</p>` : '<p>Aún no lo has hecho nunca. Lo que apuntes hoy será la otra vez.</p>',
     porque: [...porque.map((f) => `<p>${f}</p>`),
       estilo?.n > 0 ? `<p><b>Tu jeito:</b> arrimas con ${estilo.n === 1 ? 'una piedra' : `${estilo.n} piedras`}, al ${estilo.fracs.map((f) => Math.round(f * 100)).join(', ').replace(/, (\d+)$/, ' y $1')} %.</p>`
         : estilo?.n === 0 ? '<p><b>Tu jeito:</b> aquí no sueles arrimar, así que Gofio no te lo propone (el botón sigue ahí).</p>' : ''].join(''),
     get mana() { return cargaHTML() + manaResto; },
   };
-  const manaResto = `${nota ? `<p class="lb-grande">${esc(nota)}</p><p>Tu nota.</p>` : ''}<p>Los consejos de técnica de cada ejercicio, con su fuente, llegan con la v1.1 · Tu rutina.</p>`;
+  const manaResto = `${nota ? `<p class="lb-grande">${esc(nota)}</p><p>Tu nota.</p>` : ''}<p>Los consejos de técnica de cada ejercicio, con su fuente, llegan con la v1.1, «Tu rutina».</p>`;
   Object.assign(paginas, {
     molino: `<p class="lb-grande">${esc(dato)}</p><p class="lb-fuente">${esc(fuente)}</p>`,
   });

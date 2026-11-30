@@ -17,7 +17,7 @@ export function ollaPantalla(params = {}, nav) {
   const o = vieja ? structuredClone(vieja) : { nombre: '', ingredientes: [], pesoCocinado: null, raciones: null, medidas: [], modo: 'pesada' };
   o.modo ??= o.pesoCocinado ? 'pesada' : o.raciones ? 'raciones' : 'pesada';
   const nodo = el('<section class="comida rd-casa rd-olla col" aria-label="La olla"></section>');
-  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab', 96); };
+  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab', { lista: true }); };
   let nuevo = null; // el ingrediente o la medida recién añadidos: entran con un bote
 
   function cuenta() {

@@ -121,7 +121,7 @@ export function progresoPantalla(_, nav) {
 function otraMana(ej, nav) {
   const lista = G.sustitutos(ej).filter((x) => x.id !== ej);
   const { nodo, cerrar } = hoja(`<h2>Otra maña</h2><p class="sub">${esc(G.ejercicio(ej).nombre)} lleva tres moliendas sin subir. Cámbialo en tu rutina por otro del mismo trabajo.</p>
-    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-n="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(nombreCorto(x))}</b><span>${materialDe(x)} · ${x.mismoPatron ? 'mismo movimiento' : 'mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
+    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-n="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(nombreCorto(x))}</b><span>${materialDe(x)}, ${x.mismoPatron ? 'mismo movimiento' : 'mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
   escalonar(nodo.querySelectorAll('.opciones li'), { desde: 120, retraso: 30 });
   nodo.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', async () => {
     await cambiarEnPlantilla(ej, b.dataset.n); cerrar(); vibrar();

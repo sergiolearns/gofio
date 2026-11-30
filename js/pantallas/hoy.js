@@ -92,10 +92,10 @@ export function hoyPantalla(params = {}, nav) {
   let porque = '';
   let etiqueta = 'La molienda de hoy';
   if (enCurso) { porque = `<b>Molienda a medias.</b>Llevas ${hechasTotal} de ${totalSeries} granos. Sigue donde lo dejaste.`; etiqueta = 'La molienda de ahora'; }
-  else if (diaMaloActivo) { porque = 'Día malo: un fisco de lo importante. Cuenta igual.'; etiqueta += ' · día malo'; }
-  else if (descargaActiva() && vuelta.tipo !== 'larga') { porque = '<b>Semana de descarga.</b>La mitad de series, un 10 % menos y más margen.'; etiqueta += ' · descarga'; }
-  else if (vuelta.tipo === 'larga') { porque = `<b>${vuelta.desde ? 'Semana de vuelta.' : '¡Ños, cuánto tiempo!'}</b>Hoy, suave: un 10 % menos y con margen.`; etiqueta += ' · vuelta'; }
-  else if (vuelta.tipo === 'media') { porque = '<b>¡Ños, cuánto tiempo!</b>Hoy, tu peso de siempre y algo más de margen.'; etiqueta += ' · vuelta'; }
+  else if (diaMaloActivo) { porque = 'Día malo: un fisco de lo importante. Cuenta igual.'; etiqueta += ', día malo'; }
+  else if (descargaActiva() && vuelta.tipo !== 'larga') { porque = '<b>Semana de descarga.</b>La mitad de series, un 10 % menos y más margen.'; etiqueta += ', descarga'; }
+  else if (vuelta.tipo === 'larga') { porque = `<b>${vuelta.desde ? 'Semana de vuelta.' : '¡Ños, cuánto tiempo!'}</b>Hoy, suave: un 10 % menos y con margen.`; etiqueta += ', vuelta'; }
+  else if (vuelta.tipo === 'media') { porque = '<b>¡Ños, cuánto tiempo!</b>Hoy, tu peso de siempre y algo más de margen.'; etiqueta += ', vuelta'; }
   else if (vuelta.tipo === 'primera') porque = '<b>Primera molienda.</b>Lo que no sepas, lo apuntas en la primera serie.';
   else if (eleccion) porque = esc(sesion.diaId === plan.diaId ? 'Lo eliges tú. Y Gofio también.' : `Lo eliges tú. Gofio decía ${plan.nombre.toLowerCase()}.`);
   else porque = esc(porQue(plan));
@@ -489,7 +489,7 @@ export function deslizable(li, { quitar, cambiar }) {
 function cambiarHoy(slot, yaHoy, elegir) {
   const lista = [...G.sustitutos(slot.original ?? slot.ej).filter((x) => x.id !== slot.ej && !yaHoy.includes(x.id)), ...(slot.original ? [{ ...G.ejercicio(slot.original), vuelta: true }] : [])];
   const { nodo: h, cerrar } = hoja(`<h2>Cambiar</h2><p class="sub">${esc(G.ejercicio(slot.ej).nombre)}, solo por hoy. Mismas series y reps.</p>
-    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-ej="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(x.vuelta ? 'El de tu rutina' : nombreCorto(x))}</b><span>${materialDe(x)} · ${x.vuelta ? esc(nombreCorto(x)) : x.mismoPatron ? 'mismo movimiento' : 'mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
+    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-ej="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(x.vuelta ? 'El de tu rutina' : nombreCorto(x))}</b><span>${materialDe(x)}, ${x.vuelta ? esc(nombreCorto(x)) : x.mismoPatron ? 'mismo movimiento' : 'mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
   escalonar(h.querySelectorAll('.opciones li'), { desde: 120, retraso: 30 });
   h.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', () => { cerrar(); elegir(b.dataset.ej); }));
 }
@@ -502,10 +502,10 @@ function fichaEjercicio(slot, p, acciones = null) {
   const rep = slot.repMin === slot.repMax ? slot.repMin : `${slot.repMin}-${slot.repMax}`;
   const rir = p.rir.min === p.rir.max ? p.rir.min : `${p.rir.min}-${p.rir.max}`;
   const nota = estado.notas[slot.ej]?.texto;
-  const { nodo, cerrar } = hoja(`<h2>${esc(nombreCorto(ej))}</h2><p class="sub ej-linea">${ejEnLinea(ej, `${materialDe(ej)} · ${p.series} × ${rep} · deja ${rir}`)}</p>
+  const { nodo, cerrar } = hoja(`<h2>${esc(nombreCorto(ej))}</h2><p class="sub ej-linea">${ejEnLinea(ej, `${materialDe(ej)}, ${p.series} × ${rep}, deja ${rir}`)}</p>
     <ul class="opciones">
       <li><button type="button" tabindex="-1"><span class="que"><b class="num">${p.peso == null ? 'Lo pones tú' : `${kg(p.peso)} kg`}</b><span>Hoy</span></span></button></li>
-      ${p.otraVez ? `<li><button type="button" tabindex="-1"><span class="que"><b class="num">${kg(p.otraVez.peso)} × ${p.otraVez.series.map((x) => x.reps).join(' · ')}</b><span>La última vez</span></span></button></li>` : ''}
+      ${p.otraVez ? `<li><button type="button" tabindex="-1"><span class="que"><b class="num">${kg(p.otraVez.peso)} × ${p.otraVez.series.map((x) => x.reps).join(', ')}</b><span>La última vez</span></span></button></li>` : ''}
       <li><button type="button" tabindex="-1"><span class="que"><b>${esc(princ.join(', ').replace(/^./, (c) => c.toUpperCase()))}</b><span>${ayuda.length ? `Ayudan: ${esc(ayuda.join(', '))}` : 'Trabaja'}</span></span></button></li>
       ${nota ? `<li><button type="button" tabindex="-1"><span class="que"><b>${esc(nota)}</b><span>Tu nota</span></span></button></li>` : ''}
     </ul>
@@ -527,7 +527,7 @@ function otroDia(plan, nav) {
     // G133 · Si más de la mitad de sus series son de músculos que aún se recuperan, se dice (y lo eliges tú).
     const cansadas = plan.recuperacion ? d.ejercicios.filter((e) => G.principalesCansados(e.ej, plan.recuperacion).length).reduce((s, e) => s + e.series, 0) : 0;
     const marca = d.id === plan.diaId ? 'Toca hoy' : cansadas > series / 2 ? 'Aún se recupera' : hechos.has(d.id) ? `Hecho el ${G.NOMBRE_DIA[G.diaSemana(hechos.get(d.id))]}` : '';
-    return `<li><button type="button" data-dia="${d.id}"><span class="que"><b>${esc(d.nombre)}</b><span>${nEj(d.ejercicios.length)} · ${nSer(series)}</span></span><span class="marca">${esc(marca)}</span></button></li>`;
+    return `<li><button type="button" data-dia="${d.id}"><span class="que"><b>${esc(d.nombre)}</b><span>${nEj(d.ejercicios.length)}, ${nSer(series)}</span></span><span class="marca">${esc(marca)}</span></button></li>`;
   });
   if (plan.tipo === 'combinada') opciones.unshift(`<li><button type="button" data-dia="combinada"><span class="que"><b>Combinada</b><span>${plan.razon === 'recuperacion' ? 'Lo que falta, con lo que está fresco' : 'Lo que más falta, en una'}</span></span><span class="marca">Toca hoy</span></button></li>`);
   const malo = `<li><button type="button" data-malo><span class="icono-fila">${icono('malo')}</span><span class="que"><b>${diaMaloActivo ? 'Volver a lo normal' : 'Día malo'}</b><span>${diaMaloActivo ? 'La molienda entera' : 'Un fisco de lo importante. Cuenta igual.'}</span></span></button></li>`;

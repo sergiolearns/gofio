@@ -34,7 +34,7 @@ export function ollaAlFuego(nombre, n) {
   return new Promise((ok) => {
     const c = document.createElement('div');
     c.className = 'c-cortina'; c.setAttribute('role', 'status');
-    c.innerHTML = `${OLLA}<h2></h2><p>${n} ${n === 1 ? 'ingrediente' : 'ingredientes'} · guardada</p>`;
+    c.innerHTML = `${OLLA}<h2></h2><p>${n} ${n === 1 ? 'ingrediente' : 'ingredientes'}. Guardada.</p>`;
     c.querySelector('h2').textContent = nombre;
     if (reduceMovimiento()) c.querySelector('svg').pauseAnimations?.();
     document.body.append(c);

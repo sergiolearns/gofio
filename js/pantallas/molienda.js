@@ -84,7 +84,7 @@ export function hojaSerie(s, k, n, { alCambiar }) {
   const minis = (que) => [-1, 1].map((dir) => `<button class="redondo" type="button" data-hs="${que}" data-dir="${dir}" data-son="${dir}" aria-label="${que === 'peso' ? (dir > 0 ? 'Sumar el escalón' : 'Restar el escalón') : (dir > 0 ? 'Una rep más' : 'Una rep menos')}">${icono(dir > 0 ? 'mas' : 'menos')}</button>`);
   const [mp, Mp] = minis('peso'), [mr, Mr] = minis('reps');
   const lastre = !!G.ejercicio(serie.ejercicioId).lastre;
-  const { nodo: h, cerrar } = hoja(`<div class="hoja-siguiente hoja-serie"><h2>Serie ${n + 1}</h2><p class="sub">${esc(G.ejercicio(serie.ejercicioId).nombre)} · la cambias o la borras.</p>
+  const { nodo: h, cerrar } = hoja(`<div class="hoja-siguiente hoja-serie"><h2>Serie ${n + 1}</h2><p class="sub">${esc(G.ejercicio(serie.ejercicioId).nombre)}. La cambias o la borras.</p>
     <div class="contador">${mp}<div class="valor"><button type="button" data-hs-peso data-son="0" aria-label="Escribir el peso"><span class="cifra peso num" data-hv-peso>${kg(peso)}</span></button><span class="unidad">${lastre ? 'kg de lastre' : 'kg'}</span></div>${Mp}</div>
     <div class="contador">${mr}<div class="valor"><button type="button" data-hs-reps data-son="0" aria-label="Escribir las reps"><span class="cifra reps num" data-hv-reps>${reps}</span></button><span class="unidad">reps</span></div>${Mr}</div>
     <p class="hs-pregunta" id="hs-rir">¿Cuántas te quedaban?</p>

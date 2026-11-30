@@ -7,7 +7,7 @@ import { nuevoAlimento } from './comida.js';
 
 export function misCosasPantalla(_, nav) {
   const nodo = el('<section class="comida rd-casa rd-tuyo col" aria-labelledby="titulo-tuyo"></section>');
-  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab', 96); };
+  const medir = () => { if (nodo.isConnected) colocarGrano(nodo, '.rd-cab', { lista: true }); };
   function pintar() {
     const ollas = C.misCosas().filter((a) => a.olla), mios = C.misCosas().filter((a) => !a.olla);
     const fila = (a, sub) => `<li><span class="c-dib" aria-hidden="true">${dibujo(a.dib, { tam: 32 })}</span><button class="t-abrir" type="button" data-abrir="${esc(a.id)}"><b>${esc(a.nombre)}</b><small>${esc(sub)}</small></button><button class="c-borrar" type="button" data-borrar="${esc(a.id)}" aria-label="Borrar ${esc(a.nombre)}">Borrar</button></li>`;
