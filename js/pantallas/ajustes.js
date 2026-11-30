@@ -1,13 +1,13 @@
 // Ajustes: copia de seguridad (exportar e importar), escalones de carga, cómo entreno, mis datos, rutina y créditos.
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
-import { estado, ajuste, ponerAjuste, arrancar, DESCANSO_POR_DEFECTO } from '../logica.js';
+import { estado, ajuste, ponerAjuste, arrancar } from '../logica.js';
 import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as S from '../sonidos.js';
 import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
 import { fuentes } from './comida.js';
 
-export const VERSION = '0.3.4';
+export const VERSION = '0.4.0';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {

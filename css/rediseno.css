@@ -940,3 +940,4 @@
 .rd-casa .c-sem .c-barras i { border-radius: var(--r-redondo); background: var(--millo); transform-origin: bottom; }
 .rd-casa .c-sem .c-barras i.no { background: var(--harina-2); }
 .rd-casa .cs-nota { margin: 8px 0 0; font-size: var(--t13); color: var(--tierra-tinta); }
+.letra-grande .rd-ajustes .a-z-botones { grid-template-columns: 1fr; }
