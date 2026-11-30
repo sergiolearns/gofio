@@ -259,6 +259,24 @@ export async function borrarSesion(sesion) {
   await D.borrar('sesiones', sesion.id);
 }
 
+/**
+ * G140 · «Moliendas pasadas»: las moliendas hechas, agrupadas por mes, de la más reciente a la más vieja. Pura.
+ * De cada una: cuántas series, cuántos minutos y qué ejercicios (en el orden en que se hicieron).
+ */
+export function historial(sesiones, series) {
+  const porSesion = new Map();
+  for (const x of series) { if (!porSesion.has(x.sesionId)) porSesion.set(x.sesionId, []); porSesion.get(x.sesionId).push(x); }
+  const meses = new Map();
+  for (const s of [...sesiones].filter((x) => x.estado === 'hecha').sort((a, b) => b.inicio - a.inicio)) {
+    const ss = (porSesion.get(s.id) ?? []).sort((a, b) => a.ts - b.ts);
+    const mes = s.fecha.slice(0, 7);
+    if (!meses.has(mes)) meses.set(mes, []);
+    meses.get(mes).push({ id: s.id, fecha: s.fecha, nombre: s.nombre, series: ss.length,
+      minutos: Math.max(1, Math.round(((s.fin ?? s.inicio) - s.inicio) / 60000)), ejercicios: [...new Set(ss.map((x) => x.ejercicioId))] });
+  }
+  return [...meses.entries()].map(([mes, lista]) => ({ mes, sesiones: lista }));
+}
+
 /** Deshace una sesión empezada sin ninguna serie (no cuenta como entreno). */
 export async function descartarSesion(sesion) {
   estado.sesiones = estado.sesiones.filter((s) => s.id !== sesion.id);

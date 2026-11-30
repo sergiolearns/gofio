@@ -16,7 +16,7 @@ const ARCHIVOS = [
   'js/cerebro/dia-malo.js', 'js/cerebro/sustituciones.js', 'js/cerebro/constancia.js', 'js/cerebro/generador.js', 'js/cerebro/fuerza.js', 'js/cerebro/marcha.js',
   'js/cerebro/molinero.js', 'js/cerebro/animos.js', 'js/cerebro/tostar.js', 'js/cerebro/comida.js', 'js/cerebro/recuperacion.js',
   // v0.3 · Comida y peso
-  'js/pantallas/comida.js', 'js/pantallas/peso.js', 'js/pantallas/olla.js', 'js/pantallas/escanear.js', 'js/pantallas/miscosas.js',
+  'js/pantallas/comida.js', 'js/pantallas/peso.js', 'js/pantallas/olla.js', 'js/pantallas/escanear.js', 'js/pantallas/miscosas.js', 'js/pantallas/moliendas.js',
   'js/comida/cocina.js', 'js/comida/dibujos.js', 'js/comida/piezas.js', 'js/comida/fuego.js', 'js/comida/etiqueta.js', 'js/comida/leer-etiqueta.js',
   'datos/alimentos.json',
 ];

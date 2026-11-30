@@ -136,3 +136,24 @@ test('G139 · «No era este» dos veces, de vuelta al de la rutina: no queda ras
   // y si ya venía de «Otra maña», el de la rutina sigue siendo el primero
   assert.equal(huecoCorregido({ ej: 'press-smith-inclinado', original: 'press-convergente' }, 'press-inclinado-mancuernas').original, 'press-convergente');
 });
+
+// ── G140 · «Moliendas pasadas»: el historial (tablero 24a) ──────────────────────────────────────────────────────────
+import { historial } from '../js/logica.js';
+
+test('G140 · el historial va por meses, de la más reciente a la más vieja, y solo cuenta las hechas', () => {
+  const t = (f, h = '18:00') => Date.parse(`${f}T${h}:00`);
+  const sesiones = [
+    { id: 'a', fecha: '2026-10-30', nombre: 'Torso', estado: 'hecha', inicio: t('2026-10-30'), fin: t('2026-10-30', '19:02') },
+    { id: 'b', fecha: '2026-11-02', nombre: 'Pierna', estado: 'hecha', inicio: t('2026-11-02'), fin: t('2026-11-02', '18:45') },
+    { id: 'c', fecha: '2026-11-28', nombre: 'Combinada', estado: 'hecha', inicio: t('2026-11-28'), fin: t('2026-11-28', '19:13') },
+    { id: 'd', fecha: '2026-11-30', nombre: 'Torso', estado: 'en-curso', inicio: t('2026-11-30') },
+  ];
+  const s = (sesionId, ejercicioId, ts) => ({ sesionId, ejercicioId, ts, peso: 50, reps: 8, rir: 1 });
+  const series = [s('c', 'press-militar-maquina', 3), s('c', 'press-convergente', 1), s('c', 'press-convergente', 2), s('b', 'prensa', 1), s('d', 'prensa', 1)];
+  const h = historial(sesiones, series);
+  assert.deepEqual(h.map((m) => m.mes), ['2026-11', '2026-10']);
+  assert.deepEqual(h[0].sesiones.map((x) => x.id), ['c', 'b']);                 // la que está en curso no sale
+  assert.deepEqual(h[0].sesiones[0], { id: 'c', fecha: '2026-11-28', nombre: 'Combinada', series: 3, minutos: 73, ejercicios: ['press-convergente', 'press-militar-maquina'] });
+  assert.equal(h[1].sesiones[0].series, 0);                                      // una molienda sin series también sale (y se puede borrar)
+  assert.deepEqual(historial([], []), []);
+});

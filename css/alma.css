@@ -1053,3 +1053,29 @@ button.cabeza-granos:disabled { opacity: 1; cursor: default; }
   .fila-fuerza .ej-mat svg { width: 19px; height: 19px; }
   .fila-fuerza .linea { width: 52px; height: auto; }
 }
+
+/* G140 (tablero 24a) · «Moliendas pasadas»: el historial, mes a mes. Se entra desde Mi semana. */
+.semana-pasadas { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; margin-top: 2px; }
+.semana-pasadas svg { width: 16px; height: 16px; }
+.moliendas-sub { margin: 6px 0 4px; font-size: 15px; color: var(--piedra); line-height: 1.35; }
+.lista-moliendas { list-style: none; margin: 0; padding: 0 14px; border-radius: 18px; background: var(--basalto-2); }
+.lista-moliendas li + li { border-top: 1px solid var(--basalto-3); }
+.fila-molienda { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 0; text-align: left; }
+.fila-molienda:active { transform: scale(.985); }
+.fm-dia { flex: none; width: 46px; height: 46px; border-radius: 13px; background: var(--basalto-3); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.fm-dia b { font-size: 21px; line-height: 1; color: var(--millo); }
+.fm-dia small { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--piedra); line-height: 1.2; }
+.fm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fm-txt b { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.fm-txt small { font-size: 13px; color: var(--piedra); line-height: 1.25; }
+.fm-txt .fm-ej { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fila-molienda .flecha-der { flex: none; width: 18px; height: 18px; color: var(--millo); }
+/* Es de la familia de Mi semana y de «Ver la molienda»: papel harina. */
+.pantalla.clara.moliendas { color: var(--basalto); }
+.pantalla.clara.moliendas .volver { color: var(--almagre); }
+.pantalla.clara.moliendas .moliendas-sub, .pantalla.clara.moliendas .fm-txt small { color: var(--tierra); }
+.pantalla.clara.moliendas .lista-moliendas { background: var(--harina-2); }
+.pantalla.clara.moliendas .lista-moliendas li + li { border-top-color: #E0D2B8; }
+.pantalla.clara.moliendas .fm-dia { background: var(--basalto); }
+.pantalla.clara.moliendas .fm-dia small { color: var(--harina-2); }
+.pantalla.clara.moliendas .fila-molienda .flecha-der { color: var(--almagre); }

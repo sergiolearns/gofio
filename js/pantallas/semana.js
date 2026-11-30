@@ -107,6 +107,7 @@ export function semanaPantalla(_, nav) {
     </div>
     <div class="era">${era}</div>
     <p class="era-pie">La era de la semana: cada día, lo que moliste.</p>
+    <button class="enlace semana-pasadas" type="button" data-pasadas>Moliendas pasadas${icono('sigue')}</button>
     ${frases.length ? `<div class="frases-semana">${frases.join('')}</div>` : ''}
     ${comidaSemana(lunes)}
     <div class="molido-cab"><h2>Lo molido por músculo</h2><span>un grano, una serie · <mark>lo bueno ${G.FRANJA.min}-${G.FRANJA.max}</mark></span></div>
@@ -118,6 +119,7 @@ export function semanaPantalla(_, nav) {
     ${recordar ? `<div class="zurron-semana"><span>¿Lo guardamos en el zurrón?</span><button type="button" data-copia>Guardar</button></div>` : ''}
   </section>`);
 
+  nodo.querySelector('[data-pasadas]').onclick = () => nav.ir('moliendas');
   nodo.querySelector('[data-copia]')?.addEventListener('click', async () => { await exportarCopia(); nav.refrescar(); });
   nodo.querySelectorAll('.trozo.tocable').forEach((t) => {
     const abrir = () => detalleDia(t.dataset.dia, nav);
