@@ -1,4 +1,5 @@
 // Piezas de interfaz: iconos dibujados (geometría de pintadera), granos, sierra, hojas, avisos y ajuste de títulos.
+import { nombreCorto, materialDe } from './cerebro/ejercicios.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const kg = (x) => (x == null || Number.isNaN(x) ? '—' : (Math.round(x * 100) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 }));
@@ -49,6 +50,13 @@ const I = {
   libreta: '<path fill-rule="evenodd" d="M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM7.5 7h6.5v1.7H7.5zM7.5 10.6h6.5v1.7H7.5zM7.5 14.2h4.5v1.7H7.5zM15.6 2.5h1.5v19h-1.5z"/>',
   tostar: '<path d="M15.5 2.5l1.6 1.2l-4.6 6.6l-1.6-1.2zM2 12.5h20c-.6 4.4-4.7 7.5-10 7.5S2.6 16.9 2 12.5zM7 9.6a1.5 1.8 0 1 1 0 3.6a1.5 1.8 0 1 1 0-3.6zM11.5 10a1.5 1.8 0 1 1 0 3.6a1.5 1.8 0 1 1 0-3.6zM16.5 9.8a1.5 1.8 0 1 1 0 3.6a1.5 1.8 0 1 1 0-3.6z"/>',
 };
+// G137, G139 (tablero 23) · El material de cada ejercicio, a la vista: seis iconos del mismo trazo (llenos con vaciados).
+I['m-mancuernas'] = '<path transform="rotate(-35 12 12)" d="M1.5 9.4h2.3V6.8h3.4v10.4H3.8v-2.6H1.5zM7.2 10.5h9.6v3H7.2zM16.8 6.8h3.4v2.6h2.3v5.2h-2.3v2.6h-3.4z"/>';
+I['m-barra'] = '<path d="M0.5 11.1h23v1.8h-23zM2.4 8h2.2v8H2.4zM5.2 5H8v14H5.2zM16 5h2.8v14H16zM19.4 8h2.2v8h-2.2z"/>';
+I['m-maquina'] = '<path d="M2 20h20v2H2zM7 15.6h2.4V20H7zM3.4 12.6h9.6v3H3.4zM2.8 3.2h3.2v9.4H2.8zM17.3 2.4h1.6v3.3h-1.6zM14.4 5.7h7.4v2.9h-7.4zM14.4 9.4h7.4v2.9h-7.4zM14.4 13.1h7.4V16h-7.4zM14.4 16.8h7.4V20h-7.4z"/>';
+I['m-polea'] = '<path fill-rule="evenodd" d="M4 1.2h16v2H4zM12 2.6a4.4 4.4 0 1 0 0 8.8a4.4 4.4 0 1 0 0-8.8zM12 5.4a1.6 1.6 0 1 1 0 3.2a1.6 1.6 0 1 1 0-3.2zM11.1 10.6h1.8v5h-1.8zM12 14.4L19 22.8H5zM12 17.6l2.8 3.3H9.2z"/>';
+I['m-smith'] = '<path d="M5.5 2h13v20h-2V4h-9v18h-2zM4 20.5h5V22H4zM15 20.5h5V22h-5zM0.5 11h23v2h-23zM1.6 7.5h2.6v9H1.6zM19.8 7.5h2.6v9h-2.6z"/>';
+I['m-lastre'] = '<path fill-rule="evenodd" d="M12 2.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2zM12 4.3a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 1 1 0-3.4zM7.2 8.6h9.6L21 21.5H3zM11.2 12.4h1.6v2.4h2.4v1.6h-2.4v2.4h-1.6v-2.4H8.8v-1.6h2.4z"/>';
 I.info = I.igual; I.vuelta = I.hoy; I.copia = I.zurron;
 export const icono = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ${extra}>${I[n]}</svg>`;
 
@@ -312,3 +320,12 @@ export function piedra(arriba, abajo, estado = 'luego', escala = 1) {
 export const selloTri = (clase = '') => `<svg class="sello-tri ${clase}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" class="st-c"/><path d="M12 5.5L18.2 16.5H5.8z" class="st-v"/><path d="M12 10L14.6 14.6H9.4z" class="st-c"/></svg>`;
 /** Golpe de tambor en la mano: dos pulsos, el segundo más suave (donde el móvil deje vibrar). */
 export function vibrarTambor() { vibrar(); setTimeout(vibrar, 110); }
+
+// G137, G139 (tablero 23) · El material a la vista: el icono delante del nombre corto y el material debajo, en pequeño.
+// Los nombres cortos y el material viven con el catálogo (cerebro/ejercicios.js), para poder probarlos.
+export { nombreCorto, materialDe };
+export const iconoMaterial = (ej) => `<span class="ej-mat" aria-hidden="true">${icono('m-' + ej.equipo)}</span>`;
+/** Icono del material + nombre corto + el material en pequeño (o lo que le pases en `debajo`). */
+/** En una línea, para el subtítulo de un solo ejercicio: icono + «Press inclinado · Mancuernas» (o lo que le pases en `texto`). */
+export const ejEnLinea = (ej, texto = `${nombreCorto(ej)} · ${materialDe(ej)}`) => `${iconoMaterial(ej)}<span>${esc(texto)}</span>`;
+export const ejConMaterial = (ej, debajo = materialDe(ej)) => `${iconoMaterial(ej)}<span class="ej-nom"><b>${esc(nombreCorto(ej))}</b>${debajo ? `<small>${esc(debajo)}</small>` : ''}</span>`;

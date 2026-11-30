@@ -226,6 +226,39 @@ export async function borrarSerie(serie) {
   await D.borrar('series', serie.id);
 }
 
+/**
+ * G137, G139 (tablero 23) · «No era este»: a qué hueco van las series del hueco k si en realidad eran de `aEj`.
+ * Si ese ejercicio ya está en la molienda (otro hueco), van con él y el hueco k se queda como no hecho; si no,
+ * el hueco k pasa a ser de ese ejercicio. Pura, para probarla.
+ */
+export function destinoDe(sesion, k, aEj) {
+  const otro = (sesion.plan ?? []).findIndex((p, i) => i !== k && p.ej === aEj);
+  return otro >= 0 ? { slot: otro, cambiaPlan: false } : { slot: k, cambiaPlan: true };
+}
+/** Lo que le pasa al hueco del plan cuando sus series eran de otro ejercicio: igual que «Otra maña» (recuerda el de la rutina). */
+export function huecoCorregido(hueco, aEj) {
+  const p = { ...hueco, original: hueco.original ?? hueco.ej, ej: aEj };
+  if (p.original === aEj) delete p.original;
+  return p;
+}
+/** G137, G139 (tablero 23) · «No era este»: las series de un hueco de una molienda pasan a otro ejercicio. Devuelve cuántas. */
+export async function moverSeries(sesion, k, aEj) {
+  const ss = seriesDelHueco(sesion, k);
+  if (!ss.length || ss[0].ejercicioId === aEj) return 0;
+  const { slot, cambiaPlan } = destinoDe(sesion, k, aEj);
+  for (const x of ss) { x.ejercicioId = aEj; x.slot = slot; await D.guardar('series', x); }
+  if (cambiaPlan && sesion.plan?.[k]) sesion.plan[k] = huecoCorregido(sesion.plan[k], aEj);
+  await D.guardar('sesiones', sesion);
+  return ss.length;
+}
+/** G137, G139 (tablero 23) · Borrar una molienda entera, con sus series. */
+export async function borrarSesion(sesion) {
+  for (const x of seriesDe(sesion.id)) await D.borrar('series', x.id);
+  estado.series = estado.series.filter((x) => x.sesionId !== sesion.id);
+  estado.sesiones = estado.sesiones.filter((x) => x.id !== sesion.id);
+  await D.borrar('sesiones', sesion.id);
+}
+
 /** Deshace una sesión empezada sin ninguna serie (no cuenta como entreno). */
 export async function descartarSesion(sesion) {
   estado.sesiones = estado.sesiones.filter((s) => s.id !== sesion.id);

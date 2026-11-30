@@ -2,12 +2,12 @@
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
 import { estado, ajuste, ponerAjuste, arrancar, DESCANSO_POR_DEFECTO } from '../logica.js';
-import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pedirNumero } from '../ui.js';
+import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as S from '../sonidos.js';
 import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
 import { fuentes } from './comida.js';
 
-export const VERSION = '0.3.2';
+export const VERSION = '0.3.3';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -285,7 +285,7 @@ export function formularioCargas() {
   const vistos = new Set();
   return plantilla.dias.map((d) => `<h3 style="font-size:13px;font-weight:700;margin:16px 0 4px;color:inherit;opacity:.75">${esc(d.nombre)}</h3>` + d.ejercicios.filter((e) => !vistos.has(e.ej) && vistos.add(e.ej)).map((e) => {
     const ej = G.ejercicio(e.ej);
-    return `<label class="fila"><span class="que">${esc(ej.nombre)}<small>${ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? 'kg cada mancuerna' : 'kg'}</small></span><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}"></label>`;
+    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? 'Mancuernas · kg cada una' : `${materialDe(ej)} · kg`}</small></span><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}"></label>`;
   }).join('')).join('');
 }
 export async function guardarCargas(nodo) {

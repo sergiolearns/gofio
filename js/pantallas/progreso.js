@@ -4,7 +4,7 @@
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, fuerzaEjercicios, propuestaDescarga, descargaActiva, empezarDescarga, terminarDescarga, apartarDescarga,
   cambiarEnPlantilla, cambiarRango, rangoEnPlantilla, huecoDe, prescripcion, ponerAjuste } from '../logica.js';
-import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento } from '../ui.js';
+import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
 import { porqueDe } from './serie.js';
 
 const GRANO = 'M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z';
@@ -66,7 +66,7 @@ export function progresoPantalla(_, nav) {
   const filas = fuerza.map((f) => {
     const [ic, txt] = ESTADO[f.estado];
     return `<li><button type="button" data-ej="${f.ej}" class="fila-fuerza ${f.estado}" aria-label="${esc(G.ejercicio(f.ej).nombre)}: ${Math.round(f.ahora)} kg de fuerza estimada, ${txt.toLowerCase()}">
-      <span class="nombre">${esc(G.ejercicio(f.ej).nombre)}</span><span class="cubre">${linea(f.sesiones.map((s) => s.e1rm), 70, 24, f.estado === 'atascado' ? 'var(--piedra)' : 'var(--millo)')}<i></i></span>
+      <span class="nombre con-mat">${ejConMaterial(G.ejercicio(f.ej))}</span><span class="cubre">${linea(f.sesiones.map((s) => s.e1rm), 70, 24, f.estado === 'atascado' ? 'var(--piedra)' : 'var(--millo)')}<i></i></span>
       <span class="cuanto"><b class="cifra">${Math.round(f.ahora)}</b> kg</span><span class="estado" title="${txt}">${icono(ic)}</span></button></li>`;
   }).join('');
   const chip = (num_, txt, ic, clase) => `<div class="chip-cuenta ${clase}"><span>${icono(ic)}<b class="cifra">${num_}</b></span><small>${txt}</small></div>`;
@@ -111,7 +111,7 @@ export function progresoPantalla(_, nav) {
 function otraMana(ej, nav) {
   const lista = G.sustitutos(ej).filter((x) => x.id !== ej);
   const { nodo, cerrar } = hoja(`<h2>Otra maña</h2><p class="sub">${esc(G.ejercicio(ej).nombre)} lleva tres moliendas sin subir. Cámbialo en tu rutina por otro del mismo trabajo.</p>
-    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-n="${x.id}"><span class="que"><b>${esc(x.nombre)}</b><span>${x.mismoPatron ? 'Mismo movimiento' : 'Mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
+    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-n="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(nombreCorto(x))}</b><span>${materialDe(x)} · ${x.mismoPatron ? 'mismo movimiento' : 'mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
   escalonar(nodo.querySelectorAll('.opciones li'), { desde: 120, retraso: 30 });
   nodo.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', async () => {
     await cambiarEnPlantilla(ej, b.dataset.n); cerrar(); vibrar();
@@ -163,7 +163,8 @@ export function ejercicioPantalla({ ej }, nav) {
 
   const nodo = el(`<section class="ejercicio" aria-labelledby="titulo-ejercicio">
     <div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}Progreso</button></div>
-    <h1 class="titular serie-titulo" id="titulo-ejercicio">${esc(nombre)}</h1>
+    <h1 class="titular serie-titulo" id="titulo-ejercicio">${esc(nombreCorto(G.ejercicio(ej)))}</h1>
+    <p class="serie-material">${iconoMaterial(G.ejercicio(ej))}${materialDe(G.ejercicio(ej))}</p>
     <div class="fuerza-grande"><b class="cifra" data-n="${ahora}">${ahora}</b><span>kg de fuerza<br>estimada</span></div>
     ${chipCambio}
     ${grafica ? `<div class="tarjeta-grafica">${grafica}</div>` : ''}

@@ -73,3 +73,18 @@ export function ejercicio(id, catalogo = CATALOGO) {
   if (!e) throw new Error(`Ejercicio desconocido: ${id}`);
   return e;
 }
+
+// G137, G139 (tablero 23) · El material a la vista. El nombre dice el movimiento; el material va delante, en un icono,
+// y debajo en pequeño. Así «Press inclinado» con mancuernas, en Smith o en máquina no se confunden por el final del nombre.
+const MATERIAL = { mancuernas: 'Mancuernas', maquina: 'Máquina', barra: 'Barra', polea: 'Polea', smith: 'Smith', lastre: 'Lastre' };
+const CORTO = {
+  'remo-maquina-pecho': 'Remo con apoyo', 'remo-t-apoyo': 'Remo en T', 'remo-barra': 'Remo', 'remo-polea-sentado': 'Remo sentado', 'remo-mancuerna': 'Remo',
+  'press-inclinado-mancuernas': 'Press inclinado', 'press-convergente': 'Press convergente', 'press-smith-inclinado': 'Press inclinado',
+  'press-plano-mancuernas': 'Press plano', 'press-militar-maquina': 'Press militar', 'press-militar-mancuernas': 'Press militar',
+  'sentadilla-smith': 'Sentadilla', 'peso-muerto-rumano-mancuernas': 'Peso muerto rumano', 'laterales-polea': 'Elevación lateral', 'laterales-mancuernas': 'Elevación lateral',
+  'pajaros-mancuernas': 'Pájaros', 'cruces-polea-baja': 'Cruces bajas', 'aperturas-maquina': 'Aperturas', 'pullover-polea': 'Pullover', 'pullover-mancuerna': 'Pullover',
+  'curl-alterno': 'Curl alterno', 'curl-polea': 'Curl', 'press-frances-polea': 'Press francés', 'crunch-polea': 'Crunch', 'crunch-maquina': 'Crunch',
+  'dominadas-lastradas': 'Dominadas', 'fondos-lastrados': 'Fondos', 'extension-triceps-cuerda': 'Extensión de tríceps', 'extension-cuadriceps-unilateral': 'Extensión a una pierna',
+};
+export const nombreCorto = (ej) => CORTO[ej.id] ?? ej.nombre;
+export const materialDe = (ej) => MATERIAL[ej.equipo] ?? '';

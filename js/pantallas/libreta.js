@@ -2,7 +2,7 @@
 // una hoja de harina que abres si quieres. Cuatro pestañas: la otra vez, por qué este peso, la maña y del molino.
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, ponerAjuste, ultimaVez, historialArrimar, cargaDe } from '../logica.js';
-import { hoja, esc, kg, escalonar, vibrar } from '../ui.js';
+import { hoja, esc, kg, escalonar, vibrar, ejEnLinea } from '../ui.js';
 import * as S from '../sonidos.js';
 
 /** Datos del molino y de Canarias, cada uno con su fuente (investigacion/gofio-cultura.md e identidad/brega/00-concepto.md). */
@@ -49,7 +49,7 @@ export function abrirLibreta({ ejId, porque = [], pestana = 'porque' }) {
   Object.assign(paginas, {
     molino: `<p class="lb-grande">${esc(dato)}</p><p class="lb-fuente">${esc(fuente)}</p>`,
   });
-  const { nodo: h } = hoja(`<div class="libreta"><h2>La libreta</h2><p class="sub">${esc(ej.nombre)}</p>
+  const { nodo: h } = hoja(`<div class="libreta"><h2>La libreta</h2><p class="sub ej-linea">${ejEnLinea(ej)}</p>
     <div class="lb-pestanas" role="tablist">${PESTANAS.map(([id, t]) => `<button type="button" role="tab" data-p="${id}" aria-selected="${id === pestana}">${t}</button>`).join('')}</div>
     <div class="lb-pagina" role="tabpanel" data-pagina>${paginas[pestana]}</div></div>`, { clara: true });
   const pag = h.querySelector('[data-pagina]');

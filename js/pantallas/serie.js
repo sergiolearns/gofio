@@ -6,7 +6,7 @@ import * as G from '../cerebro/index.js';
 import { estado, prescripcion, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
   escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente } from '../logica.js';
 import { el, esc, kg, mmss, icono, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
-  pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips } from '../ui.js';
+  pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe } from '../ui.js';
 import * as S from '../sonidos.js';
 import { descansoEnCurso, molienda } from '../avisos.js';
 import { aLaBrega } from '../amoler.js';
@@ -169,7 +169,8 @@ export function seriePantalla(params, nav) {
       <button class="volver" type="button" data-volver>${icono('atras')}Hoy</button>
       <button class="cabeza-granos" type="button" data-granos ${n ? '' : 'disabled'} aria-label="${n} de ${total} series. Tocar para corregir una">${granos(n, total, -1, { ahora: !arrimando, clase: 'millo-tenue' })}</button>
     </div>
-    <h1 class="titular serie-titulo ahora-solo moliendo-tambien" id="titulo-serie">${esc(ej.nombre)}</h1>
+    <h1 class="titular serie-titulo ahora-solo moliendo-tambien" id="titulo-serie">${esc(nombreCorto(ej))}</h1>
+    <p class="serie-material ahora-solo moliendo-tambien">${iconoMaterial(ej)}${materialDe(ej)}</p>
     ${cabezaAviso}
     ${filaPiedras}
     <div class="ahora ahora-solo" data-ahora>
@@ -186,7 +187,7 @@ export function seriePantalla(params, nav) {
     </div>
     <div class="como-cabeza como-solo">
       <h2 class="titular">¿Cómo fue?</h2>
-      <p>${esc(ej.nombre)}</p>
+      <p class="ej-linea">${ejEnLinea(ej)}</p>
     </div>
     <div class="numeros como-solo" data-numeros>
       <div class="contador">
@@ -577,7 +578,7 @@ export function otraMana(s, k, alCambiar) {
   const sust = G.sustitutos(slot.original ?? slot.ej);
   const lista = [...sust.filter((x) => x.id !== slot.ej), ...(slot.original ? [{ ...G.ejercicio(slot.original), vuelta: true }] : [])];
   const { nodo: h, cerrar } = hoja(`<h2>Otra maña</h2><p class="sub">¿Máquina ocupada? Mismo trabajo.</p>
-    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-ej="${x.id}"><span class="que"><b>${esc(x.vuelta ? 'El de tu rutina' : x.nombre)}</b><span>${x.vuelta ? esc(x.nombre) : x.mismoPatron ? 'Mismo movimiento' : 'Mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
+    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-ej="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(x.vuelta ? 'El de tu rutina' : nombreCorto(x))}</b><span>${materialDe(x)} · ${x.vuelta ? esc(nombreCorto(x)) : x.mismoPatron ? 'mismo movimiento' : 'mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
   escalonar(h.querySelectorAll('.opciones li'), { desde: 120, retraso: 30 });
   h.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', async () => {
     slot.original = slot.original ?? slot.ej;
@@ -636,7 +637,7 @@ function aLaTolva(s, nav, grupo = 'pecho') {
   const filas = lista.map((e) => {
     const nuevo = G.slotNuevo(e.id);
     const princ = Object.entries(e.musculos).filter(([, f]) => f === 1).map(([m]) => musculoCorto(m));
-    return `<li><button type="button" data-ej="${e.id}"><span class="que"><b>${esc(e.nombre)}</b><span>${nuevo.series} × ${rango(nuevo.repMin, nuevo.repMax)} · ${esc(princ.join(', '))}</span></span>${icono('mas', 'class="flecha-der"')}</button></li>`;
+    return `<li><button type="button" data-ej="${e.id}">${iconoMaterial(e)}<span class="que"><b>${esc(nombreCorto(e))}</b><span>${materialDe(e)} · ${nuevo.series} × ${rango(nuevo.repMin, nuevo.repMax)} · ${esc(princ.join(', '))}</span></span>${icono('mas', 'class="flecha-der"')}</button></li>`;
   }).join('') || '<li class="vacio-tolva">Todo lo de este grupo ya está hoy.</li>';
   // El aviso de R10, para el músculo del grupo que más lleva hoy.
   const g = G.GRUPOS.find(([id]) => id === grupo);
@@ -777,7 +778,7 @@ export function descansoPantalla(params, nav) {
   // Va en el sitio de la frase de ánimo (una línea), para que el pie no se mueva (G119).
   const cayendo = mismo && prep && G.vasCayendo(hechasDesde, { repMin: desde.repMin, repsObjetivo: objetivoSig })
     ? `Empezaste por encima. Quédate en ${kg(prep.peso)} kg.` : '';
-  const loQueViene = `<div class="lo-que-viene" data-lqv><span class="ts-etiqueta">Lo que viene</span><span class="lqv-fila"><b class="lqv-nombre">${esc(ejSig.nombre)}</b><b class="cifra lqv-que">${esc(queSig())}</b></span></div>`;
+  const loQueViene = `<div class="lo-que-viene" data-lqv><span class="ts-etiqueta">Lo que viene</span><span class="lqv-fila"><span class="lqv-ej">${iconoMaterial(ejSig)}<b class="lqv-nombre">${esc(nombreCorto(ejSig))}<small>${materialDe(ejSig)}</small></b></span><b class="cifra lqv-que">${esc(queSig())}</b></span></div>`;
   // Lo molido (G120): una tarjeta con dos datos. Si la fuerza sube, cuánto; si no, tu mejor serie de hoy. Y la próxima vez.
   let resumen = '';
   if (molido) {
@@ -792,7 +793,7 @@ export function descansoPantalla(params, nav) {
       ? `<p class="mol-fuerza">${icono('sube')}+${pct} % de fuerza</p>`
       : `<p class="mol-mejor"><span>Tu mejor serie</span><b class="cifra num">${kg(mejor.peso)} × ${mejor.reps}</b></p>`;
     resumen = `<div class="tarjeta-molido">
-      <div><h2 class="titular molido-titulo">Lo molido</h2><p class="molido-ej">${esc(ejDesde.nombre)}</p></div>
+      <div><h2 class="titular molido-titulo">Lo molido</h2><p class="molido-ej ej-linea">${ejEnLinea(ejDesde)}</p></div>
       ${dato}
       <p class="mol-proxima"><span>La próxima</span><b>${proxima}</b></p>
     </div>`;

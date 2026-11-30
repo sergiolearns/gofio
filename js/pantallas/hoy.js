@@ -3,7 +3,7 @@
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, planDeHoy, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
   siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion } from '../logica.js';
-import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar } from '../ui.js';
+import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
 import { reordenable } from '../reordenar.js';
@@ -109,7 +109,7 @@ export function hoyPantalla(params = {}, nav) {
     const e = ejercicios[i];
     const p = presc[i]; const ej = G.ejercicio(e.ej);
     const rep = e.repMin === e.repMax ? e.repMin : `${e.repMin}-${e.repMax}`;
-    return `<li data-i="${i}" role="button" tabindex="0" aria-label="${esc(ej.nombre)}: ${p.series} series de ${rep}. Ver ficha">${editable ? FONDOS : ''}<div class="fila-mueve"><span class="nombre">${esc(ej.nombre)}</span>
+    return `<li data-i="${i}" role="button" tabindex="0" aria-label="${esc(ej.nombre)}: ${p.series} series de ${rep}. Ver ficha">${editable ? FONDOS : ''}<div class="fila-mueve"><span class="nombre con-mat">${ejConMaterial(ej)}</span>
       <span class="der">${granos(Math.min(hechasHueco[i], p.series), p.series, -1, { clase: 'millo' })}<span class="rango">${rep}</span><b class="carga cifra num${p.peso == null ? ' vacia' : ''}">${p.accion === 'subir' && !p.descarga && p.vuelta !== 'larga' ? `<i class="sube-peso" title="Hoy sube">${icono('sube')}</i>` : ''}${p.peso == null ? '—' : kg(p.peso)}</b></span></div></li>`;
   }).join('');
 
@@ -274,7 +274,7 @@ function cuentaMolienda(sesion, r, dia, fecha, manana = '') {
   const lineas = porEj.map((e) => {
     const top = e.series.reduce((a, b) => (G.e1rm(b.peso, b.reps, b.rir) > G.e1rm(a.peso, a.reps, a.rir) ? b : a));
     const marca = r.mejor?.ej === e.ej && r.mejor.marca;
-    return `<li><span class="cuenta-nombre">${esc(G.ejercicio(e.ej).nombre)}${marca ? ` <i class="cuenta-marca" title="Marca nueva">${icono('marca')}</i>` : ''}</span>
+    return `<li><span class="cuenta-nombre">${iconoMaterial(G.ejercicio(e.ej))}<span class="ej-nom"><b>${esc(nombreCorto(G.ejercicio(e.ej)))}</b><small>${materialDe(G.ejercicio(e.ej))}</small></span>${marca ? ` <i class="cuenta-marca" title="Marca nueva">${icono('marca')}</i>` : ''}</span>
       <span class="cuenta-granos" aria-label="${e.series.length} ${e.series.length === 1 ? 'serie' : 'series'}">${e.series.map(() => grano(true)).join('')}</span>
       <b class="cifra num">${top.peso ? `${kg(top.peso)} × ` : ''}${top.reps}</b></li>`;
   }).join('');
@@ -486,7 +486,7 @@ export function deslizable(li, { quitar, cambiar }) {
 function cambiarHoy(slot, yaHoy, elegir) {
   const lista = [...G.sustitutos(slot.original ?? slot.ej).filter((x) => x.id !== slot.ej && !yaHoy.includes(x.id)), ...(slot.original ? [{ ...G.ejercicio(slot.original), vuelta: true }] : [])];
   const { nodo: h, cerrar } = hoja(`<h2>Cambiar</h2><p class="sub">${esc(G.ejercicio(slot.ej).nombre)}, solo por hoy. Mismas series y reps.</p>
-    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-ej="${x.id}"><span class="que"><b>${esc(x.vuelta ? 'El de tu rutina' : x.nombre)}</b><span>${x.vuelta ? esc(x.nombre) : x.mismoPatron ? 'Mismo movimiento' : 'Mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
+    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-ej="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(x.vuelta ? 'El de tu rutina' : nombreCorto(x))}</b><span>${materialDe(x)} · ${x.vuelta ? esc(nombreCorto(x)) : x.mismoPatron ? 'mismo movimiento' : 'mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
   escalonar(h.querySelectorAll('.opciones li'), { desde: 120, retraso: 30 });
   h.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', () => { cerrar(); elegir(b.dataset.ej); }));
 }
@@ -499,7 +499,7 @@ function fichaEjercicio(slot, p, acciones = null) {
   const rep = slot.repMin === slot.repMax ? slot.repMin : `${slot.repMin}-${slot.repMax}`;
   const rir = p.rir.min === p.rir.max ? p.rir.min : `${p.rir.min}-${p.rir.max}`;
   const nota = estado.notas[slot.ej]?.texto;
-  const { nodo, cerrar } = hoja(`<h2>${esc(ej.nombre)}</h2><p class="sub">${p.series} × ${rep} · deja ${rir}</p>
+  const { nodo, cerrar } = hoja(`<h2>${esc(nombreCorto(ej))}</h2><p class="sub ej-linea">${ejEnLinea(ej, `${materialDe(ej)} · ${p.series} × ${rep} · deja ${rir}`)}</p>
     <ul class="opciones">
       <li><button type="button" tabindex="-1"><span class="que"><b class="num">${p.peso == null ? 'Lo pones tú' : `${kg(p.peso)} kg`}</b><span>Hoy</span></span></button></li>
       ${p.otraVez ? `<li><button type="button" tabindex="-1"><span class="que"><b class="num">${kg(p.otraVez.peso)} × ${p.otraVez.series.map((x) => x.reps).join(' · ')}</b><span>La última vez</span></span></button></li>` : ''}

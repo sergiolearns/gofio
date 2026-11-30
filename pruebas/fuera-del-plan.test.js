@@ -94,3 +94,45 @@ test('Fuera del plan · una bajada de peso al final (100×9, 100×8, 60×12): la
   const r = G.proximaVez({ peso: 60, series: [{ peso: 100, reps: 9, rir: 1 }, { peso: 100, reps: 8, rir: 1 }, { peso: 60, reps: 12, rir: 0 }], repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS });
   assert.equal(r.peso, 100);
 });
+
+// ── G137, G139 · El material a la vista y corregir lo apuntado (tablero 23, Gofio 0.3.3) ────────────────────────────
+import { destinoDe, huecoCorregido } from '../js/logica.js';
+
+test('G139 · cada ejercicio tiene material, y «nombre corto + material» no se repite en el catálogo', () => {
+  const vistos = new Map();
+  for (const e of G.EJERCICIOS) {
+    assert.ok(G.materialDe(e), `${e.id} no tiene material`);
+    const clave = `${G.nombreCorto(e)} · ${G.materialDe(e)}`;
+    assert.ok(!vistos.has(clave), `${e.id} y ${vistos.get(clave)} se verían igual: ${clave}`);
+    vistos.set(clave, e.id);
+  }
+});
+test('G139 · el nombre dice el movimiento y el material va aparte: los tres press inclinados no se confunden', () => {
+  const m = G.ejercicio('press-inclinado-mancuernas'), s = G.ejercicio('press-smith-inclinado'), c = G.ejercicio('press-convergente');
+  assert.deepEqual([G.nombreCorto(m), G.materialDe(m)], ['Press inclinado', 'Mancuernas']);
+  assert.deepEqual([G.nombreCorto(s), G.materialDe(s)], ['Press inclinado', 'Smith']);
+  assert.deepEqual([G.nombreCorto(c), G.materialDe(c)], ['Press convergente', 'Máquina']);
+  assert.deepEqual([G.nombreCorto(G.ejercicio('remo-barra')), G.materialDe(G.ejercicio('remo-barra'))], ['Remo', 'Barra']);
+  assert.equal(G.nombreCorto(G.ejercicio('sentadilla-hack')), 'Sentadilla hack');   // el que no cambia, se queda
+});
+test('G139 · «No era este»: si el bueno no estaba en la molienda, el hueco pasa a ser suyo y recuerda el de la rutina', () => {
+  const sesion = { plan: [{ ej: 'press-convergente', series: 4, repMin: 8, repMax: 10 }, { ej: 'fondos-lastrados', series: 3, repMin: 8, repMax: 10 }] };
+  assert.deepEqual(destinoDe(sesion, 0, 'press-inclinado-mancuernas'), { slot: 0, cambiaPlan: true });
+  const h = huecoCorregido(sesion.plan[0], 'press-inclinado-mancuernas');
+  assert.equal(h.ej, 'press-inclinado-mancuernas');
+  assert.equal(h.original, 'press-convergente');
+  assert.equal(h.series, 4);                                  // las series y el rango del hueco no se tocan
+  assert.equal(sesion.plan[0].ej, 'press-convergente');       // pura: no cambia lo que le pasas
+});
+test('G139 · «No era este»: si el bueno ya estaba en la molienda, las series van con él y el hueco queda sin hacer', () => {
+  const sesion = { plan: [{ ej: 'press-convergente', series: 4 }, { ej: 'fondos-lastrados', series: 3 }] };
+  assert.deepEqual(destinoDe(sesion, 0, 'fondos-lastrados'), { slot: 1, cambiaPlan: false });
+  assert.deepEqual(destinoDe({}, 0, 'fondos-lastrados'), { slot: 0, cambiaPlan: true });   // moliendas viejas sin plan
+});
+test('G139 · «No era este» dos veces, de vuelta al de la rutina: no queda rastro', () => {
+  const ida = huecoCorregido({ ej: 'press-convergente', series: 4 }, 'press-inclinado-mancuernas');
+  const vuelta = huecoCorregido(ida, 'press-convergente');
+  assert.deepEqual(vuelta, { ej: 'press-convergente', series: 4 });
+  // y si ya venía de «Otra maña», el de la rutina sigue siendo el primero
+  assert.equal(huecoCorregido({ ej: 'press-smith-inclinado', original: 'press-convergente' }, 'press-inclinado-mancuernas').original, 'press-convergente');
+});

@@ -2,8 +2,9 @@
 // «Hecho gofio.» y tres datos. Movimiento: el sello cae y se estampa, el título sube, los números cuentan, los granos
 // caen escalonados, la sierra se dibuja de izquierda a derecha y «Lo más fino» entra al final. Sonido: G83.
 import * as G from '../cerebro/index.js';
-import { estado, resumen, planDeHoy, seriesDe, ponerSensacion, quedaAlgo, seguirMoliendo, siguienteHueco, hoy } from '../logica.js';
-import { el, esc, kg, num, grano, contar, vibrar, reduceMovimiento, escalonar, avisar } from '../ui.js';
+import { estado, resumen, planDeHoy, seriesDe, ponerSensacion, quedaAlgo, seguirMoliendo, siguienteHueco, hoy, moverSeries, borrarSesion } from '../logica.js';
+import { el, esc, kg, num, grano, contar, vibrar, reduceMovimiento, escalonar, avisar, hoja, icono, confirmar, ejConMaterial, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
+import { hojaSerie } from './molienda.js';
 import { suena } from '../sonidos.js';
 
 /** R11 · Marcas nuevas de la sesión: ejercicios cuya mejor fuerza estimada supera la de antes. */
@@ -20,8 +21,54 @@ export function marcasDe(sesion) {
   return res.sort((a, b) => b.delta - a.delta);
 }
 
+/** G137, G139 (tablero 23) · «Lo que apuntaste»: ejercicio a ejercicio, con sus series para tocarlas. */
+function loQueApuntaste(s) {
+  const ss = seriesDe(s.id);
+  const huecos = [...new Set(ss.map((x) => x.slot))];
+  if (!huecos.length) return `<div class="ver-lo"><h3>Lo que apuntaste</h3><p class="ver-sub">Esta molienda se quedó sin series.</p><button class="enlace ver-borrar" type="button" data-borrar-molienda>Borrar esta molienda</button></div>`;
+  const filas = huecos.map((k) => {
+    const suyas = ss.filter((x) => x.slot === k);
+    const ej = G.ejercicio(suyas[0].ejercicioId);
+    return `<li><button class="ver-ej" type="button" data-no-era="${k}" aria-label="${esc(ej.nombre)}. No era este: cambiar de ejercicio">${ejConMaterial(ej)}<span class="ver-no">No era este</span></button>
+      <div class="ver-series">${suyas.map((x, n) => `<button class="ver-serie" type="button" data-ver-serie="${n}" data-k="${k}" aria-label="Serie ${n + 1}: ${kg(x.peso)} kilos por ${x.reps}. Corregir"><b class="cifra num">${kg(x.peso)} × ${x.reps}</b><small>${x.rir === 0 ? 'al fallo' : `quedaban ${x.rir === 4 ? '4+' : x.rir}`}</small></button>`).join('')}</div></li>`;
+  }).join('');
+  return `<div class="ver-lo"><h3>Lo que apuntaste</h3><p class="ver-sub">Toca una serie para corregirla.</p><ul class="ver-lista">${filas}</ul>
+    <button class="enlace ver-borrar" type="button" data-borrar-molienda>Borrar esta molienda</button></div>`;
+}
+
+/** G137, G139 (tablero 23) · «No era este»: eliges el que hiciste de verdad y las series pasan a él. */
+function noEraEste(s, k, alCambiar) {
+  const suyas = seriesDe(s.id).filter((x) => x.slot === k);
+  const de = G.ejercicio(suyas[0].ejercicioId);
+  const pintar = (grupo) => {
+    const lista = grupo === 'parecidos' ? G.sustitutos(de.id) : G.ejerciciosDeGrupo(grupo, []).filter((x) => x.id !== de.id);
+    return lista.map((x) => `<li><button type="button" data-ej="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(nombreCorto(x))}</b><span>${materialDe(x)}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('');
+  };
+  const { nodo: h, cerrar } = hoja(`<h2>¿Cuál era?</h2><p class="sub">${suyas.length === 1 ? 'La serie' : `Las ${suyas.length} series`} de ${esc(nombreCorto(de))} (${materialDe(de).toLowerCase()}) pasan al que elijas.</p>
+    <div class="fila-chips grupos-tolva"><button class="chip" type="button" data-g="parecidos" aria-pressed="true">Parecidos</button>${G.GRUPOS.map(([id, nombre]) => `<button class="chip" type="button" data-g="${id}" aria-pressed="false">${nombre}</button>`).join('')}</div>
+    <ul class="opciones" data-lista>${pintar('parecidos')}</ul>`);
+  const lista = h.querySelector('[data-lista]');
+  const enganchar = () => lista.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', async () => {
+    const a = G.ejercicio(b.dataset.ej);
+    const n = await moverSeries(s, k, a.id); vibrar(); cerrar();
+    avisar(`${n === 1 ? '1 serie pasada' : `${n} series pasadas`} a ${nombreCorto(a)} (${materialDe(a).toLowerCase()}).`);
+    setTimeout(alCambiar, 220);
+  }));
+  h.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => {
+    h.querySelectorAll('[data-g]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    lista.innerHTML = pintar(b.dataset.g); enganchar();
+  }));
+  enganchar();
+  escalonar(lista.querySelectorAll('li'), { desde: 100, retraso: 30 });
+}
+
 export function hechoPantalla({ sesionId, soloVer = false }, nav) {
   const s = estado.sesiones.find((x) => x.id === sesionId);
+  if (!s) {   // la borraste (G139) y vuelves a ella desde otra pantalla: no se rompe, te lleva a Hoy
+    const vacia = el('<section class="hecho"><p class="titular hecho-lema">Esta molienda ya no existe.</p><div class="relleno" style="min-height:28px"></div><div class="hecho-pie"><button class="boton oscuro" type="button" data-cerrar>Volver</button></div></section>');
+    vacia.querySelector('[data-cerrar]').onclick = () => nav.ir('hoy', {}, { modo: 'pestana' });
+    return { nodo: vacia, clara: true };
+  }
   const r = resumen(s);
   const cuando = new Date(s.inicio).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
   const marcas = marcasDe(s);
@@ -60,6 +107,7 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
     </div>`}
     <div class="sierra-hecho" aria-hidden="true"><svg width="100%" height="10"><defs><pattern id="ph" width="12" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L6 2L12 10Z" fill="currentColor"/></pattern></defs><rect width="100%" height="10" fill="url(#ph)"/></svg><i></i></div>
     <div class="bloque"><h3>Lo más fino</h3><p>${fino}</p></div>
+    ${soloVer ? loQueApuntaste(s) : ''}
     ${proxima && !soloVer ? `<div class="bloque"><h3>La próxima</h3><p>${esc(proxima)}</p></div>` : ''}
     <div class="relleno" style="min-height:28px"></div>
     <div class="hecho-pie">${!soloVer && s.fecha === hoy() && quedaAlgo(s) ? '<button class="enlace hecho-seguir" type="button" data-seguir data-son="-1">‹ Me faltó algo: seguir moliendo</button>' : ''}<button class="boton oscuro" type="button" data-cerrar data-son="barrido">${soloVer ? 'Volver' : 'A casa'}</button></div>
@@ -81,6 +129,14 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
     nav.reemplazar('serie', { sesionId: s.id, i: Math.max(0, siguienteHueco(s, s.actual ?? 0)), anima: true }, { duracion: 320 });
   });
   nodo.querySelector('[data-cerrar]').onclick = () => { vibrar(); if (soloVer) nav.volver(); else nav.ir('hoy', {}, { modo: 'pestana' }); };
+  // G137, G139 (tablero 23) · Corregir lo apuntado: cada serie se toca; el ejercicio, si no era ese; y borrar la molienda.
+  nodo.querySelectorAll('[data-ver-serie]').forEach((b) => { b.onclick = () => hojaSerie(s, Number(b.dataset.k), Number(b.dataset.verSerie), { alCambiar: () => nav.refrescar() }); });
+  nodo.querySelectorAll('[data-no-era]').forEach((b) => { b.onclick = () => noEraEste(s, Number(b.dataset.noEra), () => nav.refrescar()); });
+  nodo.querySelector('[data-borrar-molienda]')?.addEventListener('click', async () => {
+    const ok = await confirmar({ titulo: '¿Borrar esta molienda?', texto: r.series ? `${r.series === 1 ? 'Su serie deja' : `Sus ${r.series} series dejan`} de contar. No se puede deshacer.` : 'No se puede deshacer.', si: 'Borrar', no: 'Dejarla', peligro: true });
+    if (!ok) return;
+    await borrarSesion(s); vibrar(); nav.volver(); avisar('Molienda borrada.');
+  });
 
   return {
     nodo, clara: true, pestana: null, sinGesto: !soloVer,

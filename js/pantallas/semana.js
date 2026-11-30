@@ -3,7 +3,7 @@
 // músculo en granos con la franja 10-20 de R9, la constancia como ocho muelas (R23) y el zurrón.
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, sesionesHechas, seriesHechas, seriesDe, resumen } from '../logica.js';
-import { el, esc, kg, num, icono, hoja, granos, contar, reduceMovimiento, escalonar } from '../ui.js';
+import { el, esc, kg, num, icono, hoja, granos, contar, reduceMovimiento, escalonar, ejConMaterial } from '../ui.js';
 import { exportarCopia } from './ajustes.js';
 import { marcasDe } from './hecho.js';
 import * as C from '../comida/cocina.js';
@@ -169,7 +169,7 @@ function detalleDia(f, nav) {
   const ss = ses.flatMap((x) => seriesDe(x.id));
   const porEj = [...new Set(ss.map((x) => x.ejercicioId))].map((ej) => {
     const xs = ss.filter((x) => x.ejercicioId === ej);
-    return `<li style="padding:10px 0;border-bottom:1px solid var(--harina-2)"><b>${esc(G.ejercicio(ej).nombre)}</b> ${granos(xs.length, xs.length)}
+    return `<li style="padding:10px 0;border-bottom:1px solid var(--harina-2)"><span class="ej-fila">${ejConMaterial(G.ejercicio(ej))}${granos(xs.length, xs.length)}</span>
       <span class="sub num" style="display:block">${xs.map((x) => `${kg(x.peso)} × ${x.reps} (te quedaban ${x.rir === 4 ? '4+' : x.rir})`).join(' · ')}</span></li>`;
   }).join('');
   const r = resumen(s);

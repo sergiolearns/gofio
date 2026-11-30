@@ -4,7 +4,7 @@
 import * as G from '../cerebro/index.js';
 import { seriesDelHueco, ordenDe, huecoVivo, siguienteTras, mandarAlFinal, quitarPorHoy, guardarSesion, cambiarSerie, borrarSerie,
   escalonDe } from '../logica.js';
-import { hoja, esc, kg, icono, granos, grano, vibrar, escalonar, reduceMovimiento, pedirNumero, avisar } from '../ui.js';
+import { hoja, esc, kg, icono, granos, grano, vibrar, escalonar, reduceMovimiento, pedirNumero, avisar, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
 import { deslizable } from './hoy.js';
 import { reordenable } from '../reordenar.js';
 import * as S from '../sonidos.js';
@@ -25,7 +25,7 @@ export function hojaMolienda(s, { actual, alElegir, alQuitado, alCambiar, alTolv
     return `<li class="mol-fila${ahora ? ' es-ahora' : ''}${hecho ? ' es-hecho' : ''}" data-k="${k}">${hecho ? '' : FONDOS}
       <div class="fila-mueve">${hecho ? '<span class="mol-agarre vacio" aria-hidden="true"></span>' : AGARRADERA}
         <button class="mol-ir" type="button" data-ir="${k}" ${hecho ? 'disabled' : ''} aria-label="${esc(G.ejercicio(slot.ej).nombre)}: ${h} de ${slot.series}${ahora ? ', ahora' : '. Ir a este'}">
-          <b>${esc(G.ejercicio(slot.ej).nombre)}</b>${granos(h, slot.series, -1, { clase: 'millo-tenue' })}</button>
+          ${iconoMaterial(G.ejercicio(slot.ej))}<span class="mol-txt"><b>${esc(nombreCorto(G.ejercicio(slot.ej)))}</b><span class="mol-bajo"><small>${materialDe(G.ejercicio(slot.ej))}</small>${granos(h, slot.series, -1, { clase: 'millo-tenue' })}</span></span></button>
         ${ahora ? '<span class="mol-ahora">Ahora</span><button class="chip mol-luego" type="button" data-luego>Luego</button>' : hecho ? '<span class="mol-hecho">Hecho</span>' : ''}
       </div></li>`;
   }).join('');
