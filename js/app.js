@@ -295,6 +295,15 @@ addEventListener('pageshow', (e) => { if (e.persisted) setTimeout(abrirCortinill
 // de pestañas subía y los botones se montaban (G58). Se le obliga a medir de nuevo al cerrarlo.
 let altoMax = window.innerHeight;
 window.addEventListener('resize', () => { altoMax = Math.max(altoMax, window.innerHeight); });
+
+// G153 · La letra grande: si la letra de leer del sistema pasa de 20 px (17 es lo normal en iOS), las listas sueltan lo
+// accesorio para que los nombres quepan. Se mide al abrir y al volver a la app (por si se cambió en Ajustes del iPhone).
+function medirLetra() {
+  const raiz = parseFloat(getComputedStyle(document.documentElement).fontSize) || 17;
+  document.documentElement.classList.toggle('letra-grande', raiz > 20);
+}
+medirLetra();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) medirLetra(); });
 function curarVentana() {
   window.gofioMedir?.();
   if (altoMax - window.innerHeight <= 4) return;

@@ -109,4 +109,7 @@
   .rd-hoy .lista-hoy .fila-mueve { min-height: 52px; }
   .rd-hoy .hoy-pie .boton { min-height: 56px; font-size: 28px; }
 }
+/* Con la letra grande, en la lista el nombre manda: los granos de las series se quedan en la ficha y en la tarjeta. */
+.letra-grande .rd-hoy .lista-hoy .granos { display: none; }
+.letra-grande .rd-primero-fila { flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .rd-primero, .rd-primero.recibe { transition: none; transform: none; } }
