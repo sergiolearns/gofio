@@ -186,6 +186,8 @@ ${instalacionVieja() ? `
   const barra = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content;
   med.textContent = `${screen.width} × ${screen.height} · falta ${cs.getPropertyValue('--falta').trim() || '0px'}`.replace('px', ' px')
     + (navigator.standalone ? ` · barra ${ar > 0 ? 'translúcida' : 'opaca'}` : ` · en Safari · al instalar, barra ${barra === 'default' ? 'opaca' : 'translúcida'}`);
+  // G153 · La letra de leer que manda el sistema (17 px por defecto en iOS): con esto se ve si Gofio sigue el tamaño de letra del iPhone.
+  med.textContent += ` · letra ${Math.round(parseFloat(cs.fontSize) * 10) / 10} px`.replace('.', ',');
   return { nodo, clara: true, pestana: 'ajustes', alEntrar({ refresco } = {}) { if (!refresco) escalonar(nodo.querySelectorAll('.grupo, .pie-ajustes'), { desde: 40, retraso: 50 }); } };
 }
 

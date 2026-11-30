@@ -28,3 +28,26 @@
   --curva-muelle:cubic-bezier(.34,1.56,.64,1); /* rebote corto (sello, granos) */
   --curva-ios:cubic-bezier(.32,.72,0,1);       /* hojas y pantallas, como iOS */
 }
+
+/* ── La escala del rediseño (G144-G145, G153). Todavía no la usa ninguna pantalla: se van pasando una a una. ──
+   1rem = la letra de leer del iPhone. Fuera de iOS, 17 px. En iOS, `-apple-system-body` hace que 1rem siga el tamaño de
+   letra que la persona eligió en Ajustes del iPhone (17 px por defecto). Lo demás de la app sigue en px y no cambia. */
+html{font-size:17px}
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+:root{
+  /* Letra de leer: crece entera con el tamaño de letra del iPhone */
+  --t13:.765rem; --t15:.882rem; --t17:1rem; --t21:1.235rem;
+  /* Titulares y cifras: ya son grandes y crecen poco (el 28, hasta un 25 %; los demás, un 12 %) */
+  --t28:clamp(28px,1.647rem,35px); --t40:clamp(40px,2.353rem,45px); --t64:clamp(64px,3.765rem,72px); --t92:clamp(92px,5.412rem,103px);
+  /* Por su papel: en pantallas bajas (menos de 700 px de alto) bajan un escalón */
+  --titular-1:var(--t92); --titular-2:var(--t64); --titular-3:var(--t40); --cifra-1:var(--t64);
+  /* Esquinas: la de dentro = la de fuera − el margen */
+  --r10:10px; --r16:16px; --r26:26px; --r-redondo:999px;
+  /* Espacios */
+  --e4:4px; --e8:8px; --e12:12px; --e16:16px; --e24:24px; --e32:32px; --e48:48px;
+  /* El toque mínimo */
+  --toque:44px;
+}
+@media (max-height:700px){
+  :root{ --titular-1:var(--t64); --titular-2:var(--t40); --titular-3:var(--t28); --cifra-1:var(--t40); }
+}
