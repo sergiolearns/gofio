@@ -484,7 +484,11 @@ export function seriePantalla(params, nav) {
   }
   // El porqué y el historial, en la libreta (G115-G116).
   nodo.querySelectorAll('[data-aviso]').forEach((b) => b.addEventListener('click', () => abrirLibreta({
-    ejId: slot.ej, porque: porqueSerie({ p, slot, arrimando, vasFuerte, piedrasHechas, trabajo, ar }),
+    // A mitad del ejercicio el porqué es el de hoy (R29): lo que acabas de hacer, no lo que decía el plan al empezar
+    // (antes seguía diciendo «Primera vez» con la primera serie ya apuntada).
+    ejId: slot.ej, porque: n > 0 && ultimaHoy && (prep ?? r29) && !slot.diaMalo && !arrimando
+      ? [porqueSenal(prep ?? r29, ultimaHoy)[0]]
+      : porqueSerie({ p, slot, arrimando, vasFuerte, piedrasHechas, trabajo, ar }),
   })));
 
   async function guardar() {

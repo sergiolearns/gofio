@@ -977,3 +977,29 @@
 @media (max-width: 400px), (max-height: 700px) { .rd-atras { width: 56px; height: 56px; } .con-atras { gap: 10px; } }
 .pantalla:has(> .rd-pie-atras) { padding-bottom: 0; }
 .rd-hoy::before { margin: 0 0 -60vh; }   /* Hoy no lleva relleno a los lados */
+
+/* ── G170 · El pie de la fuerza, a su altura de verdad ───────────────────────────────────────────────
+   El hueco de abajo se contaba dos veces (el relleno de la pantalla y el «bottom» del pie pegajoso, que se mide
+   por dentro de ese relleno): en un iPhone con raya de inicio el botón quedaba a 108 px del borde y lo de encima
+   no cabía. Ahora se cuenta una: el botón, a 16 px de la zona de la raya (24 px si no hay raya). */
+.pantalla.serie, .pantalla.descanso, .pantalla.tostar { --f-abajo: max(calc(var(--abajo) + 16px), 24px); }
+.pie-fuerza { bottom: 0; }
+/* Lo de debajo del papel se mide con el hueco que hay, no con el alto del teléfono: la muela se encoge antes de
+   que nada empuje al pie, y si el hueco es muy corto se queda solo la frase. La pantalla no se desplaza nunca. */
+.rd-fuerza .moliendo { flex: 1 1 0; min-height: 0; container-type: size; overflow: hidden; }
+.rd-fuerza .moliendo-muela { flex: none; width: clamp(64px, calc(100cqh - 104px), 150px); height: clamp(64px, calc(100cqh - 104px), 150px); }
+.rd-fuerza .moliendo-animo, .rd-fuerza .moliendo-pista { flex: none; }
+@container (max-height: 176px) {
+  .rd-fuerza .moliendo-pista { display: none; }
+  .rd-fuerza .moliendo-muela { width: clamp(56px, calc(100cqh - 66px), 150px); height: clamp(56px, calc(100cqh - 66px), 150px); }
+  .rd-fuerza .moliendo-animo { font-size: var(--t21); margin-top: 2px; }
+}
+@container (max-height: 118px) {
+  .rd-fuerza .moliendo-muela { display: none; }
+}
+/* «¿Cómo fue?»: la fila de los botones crece para que quepan sus letreros («al fallo», «sobrado») */
+.rd-fuerza .fila-accion.rir-botones { height: auto; }
+/* Tostar en un iPhone mediano (793 de alto): las filas, un punto más bajas para que la lista quepa entera sobre el pie */
+@media (min-height: 701px) and (max-height: 820px) {
+  .rd-tostar .tt-fila, .rd-tostar .tostar-lista li.tt-ahora .tt-fila { min-height: 52px; }
+}

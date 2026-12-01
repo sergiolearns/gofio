@@ -62,6 +62,10 @@
     // Solo para las pruebas en el ordenador: ?prueba-barra=59 hace como si hubiera encima la barra opaca del iPhone.
     var pb = /[?&]prueba-barra=(\d+)/.exec(location.search);
     if (pb) { raiz.style.setProperty('--barra', pb[1] + 'px'); window.gofioPantalla = { alto: innerHeight + +pb[1], app: innerHeight, arriba: 0, barra: +pb[1] }; }
+    // Y ?prueba-abajo=34, como si hubiera abajo la raya de inicio del iPhone. Para imitar un iPhone de verdad hacen falta las dos y,
+    // además, que la ventana mida lo que mide la app en él (alto de la pantalla menos la barra): 430 × 873, 393 × 793, 375 × 647.
+    var pa = /[?&]prueba-abajo=(\d+)/.exec(location.search);
+    if (pa) raiz.style.setProperty('--abajo', pa[1] + 'px');
   }
   raiz.style.backgroundColor = '#D4922B';                // mientras está la cortinilla
   medir();

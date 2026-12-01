@@ -221,7 +221,28 @@ test('R22 · la hack se cambia por otro ejercicio de sentadilla', () => {
 
 test('R22 · las dominadas se cambian por jalones (tirón vertical)', () => {
   const s = G.sustitutos('dominadas-lastradas').filter((x) => x.mismoPatron);
-  assert.deepEqual(s.map((x) => x.id).sort(), ['jalon-estrecho-neutro', 'jalon-pecho']);
+  assert.deepEqual(s.map((x) => x.id).sort(), ['dominadas-supinas-lastradas', 'jalon-estrecho-neutro', 'jalon-maquina', 'jalon-pecho', 'jalon-unilateral']);
+});
+
+test('R22 (G172) · el press inclinado se puede hacer con mancuernas, barra, Smith o máquina', () => {
+  const s = G.sustitutos('press-inclinado-mancuernas').filter((x) => x.mismoPatron);
+  assert.deepEqual(s.map((x) => x.equipo).sort(), ['barra', 'maquina', 'smith']);
+  assert.deepEqual(G.escalonDeEjercicio(G.ejercicio('press-inclinado-barra')), { base: 20, paso: 5 });   // la barra se apunta con su peso
+  assert.deepEqual(G.escalonDeEjercicio(G.ejercicio('press-smith-inclinado')), { base: 0, paso: 5 });    // en Smith, solo los discos
+});
+
+test('R22 (G172) · todo ejercicio tiene al menos dos alternativas del mismo movimiento, y ninguna se llama igual con el mismo material', () => {
+  for (const e of G.EJERCICIOS) assert.ok(G.sustitutos(e.id).filter((x) => x.mismoPatron).length >= (e.patron === 'extension-rodilla' ? 1 : 2), e.id);
+  const vistos = new Set();
+  for (const e of G.EJERCICIOS) { const k = `${G.nombreCorto(e)} · ${e.equipo}`; assert.ok(!vistos.has(k), k); vistos.add(k); }
+});
+
+test('R9 (G172) · las variantes de un mismo movimiento cuentan igual en los músculos', () => {
+  const tabla = (e) => JSON.stringify(Object.entries(e.musculos).sort());
+  for (const p of ['empuje-inclinado', 'empuje-horizontal', 'empuje-vertical', 'tiron-vertical', 'tiron-horizontal', 'sentadilla', 'bisagra']) {
+    const xs = G.EJERCICIOS.filter((e) => e.patron === p);
+    assert.ok(xs.every((e) => tabla(e) === tabla(xs[0])), p);
+  }
 });
 
 test('R22 · todo ejercicio de la plantilla tiene al menos un sustituto', () => {

@@ -7,7 +7,7 @@ import * as S from '../sonidos.js';
 import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
 import { fuentes } from './comida.js';
 
-export const VERSION = '0.3.7';
+export const VERSION = '0.3.8';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -203,9 +203,10 @@ ${instalacionVieja() ? `
   $('[data-fuentes]').onclick = () => fuentes();
   $('[data-sin-numeros]').onchange = async (e) => { await ponerAjuste('sinNumeros', e.target.checked); vibrar(); avisar(e.target.checked ? 'Sin números: quedan la proteína y si apuntaste.' : 'Con números.'); };
   $('[data-version]').onclick = async (e) => {
-    e.currentTarget.textContent = 'Buscando…';
+    const b = e.currentTarget;   // tras el «await» el evento ya no lo guarda: sin esto, el botón se quedaba en «Buscando…»
+    b.textContent = 'Buscando…';
     const hay = await window.gofioBuscarVersion?.();
-    e.currentTarget.textContent = hay ? 'Actualizando…' : 'Ya tienes la última';
+    b.textContent = hay ? 'Actualizando…' : 'Ya tienes la última';
   };
   $('[data-plan]').onclick = () => nav.ir('bienvenida', { paso: 1, desdeAjustes: true });
   // Al encender o apagar, la fila da un bote corto: se nota qué ha cambiado.
