@@ -947,10 +947,16 @@
 .rd-racion > .boton.plano { min-height: 48px; margin-top: 6px; font-family: var(--letra-texto); font-stretch: normal; font-size: var(--t17); font-weight: 700; letter-spacing: 0; color: var(--harina-texto); }
 .pantalla.clara.rd-moliendas .rd-cab .volver { color: var(--basalto); }
 
-/* ── El rebote de iOS (G165): al tirar hacia abajo con el dedo, la pantalla baja y por arriba asomaba la crema del
-   fondo, entre la barra del iPhone y el grano. Un bloque de millo por encima del principio de la pantalla (fuera de
-   lo que se puede recorrer) hace que lo que asome sea millo. No cambia nada con la pantalla quieta. */
-.rd-casa::before, .rd-hoy::before { content: ""; position: absolute; z-index: 0; left: 0; right: 0; top: -1400px; height: 1400px; background: var(--millo); pointer-events: none; }
+/* ── El rebote de iOS (G165, rehecho en G169) ─────────────────────────────────────────────────────────────
+   Al tirar hacia abajo, iOS baja lo de dentro de la pantalla y deja ver el fondo de la propia pantalla (no pinta
+   nada que esté por encima de su principio: por eso el primer arreglo, un bloque de millo ahí arriba, no hizo nada).
+   Ahora el fondo de la pantalla es millo por arriba y crema por abajo, y lo tapa una hoja crema que va con el
+   contenido: quieta o recorriendo la pantalla, todo se ve igual que antes; al tirar hacia abajo, la hoja baja con
+   lo demás y lo que asoma por arriba es el millo del fondo. */
+.pantalla.clara.rd-casa, .pantalla.clara.rd-hoy { background: linear-gradient(to bottom, var(--millo) 0, var(--millo) 34%, var(--harina) 34%, var(--harina) 100%) no-repeat; }
+/* La hoja crema: va con el contenido mientras se tira o se empieza a recorrer, y a partir de 120 px recorridos se
+   queda quieta tapando la parte de arriba (top negativo: lo pegajoso se mide desde dentro del relleno de la pantalla). */
+.rd-casa::before, .rd-hoy::before { content: ""; display: block; flex: none; position: sticky; top: -120px; z-index: 0; height: 60vh; margin: 0 -24px -60vh; background: var(--harina); pointer-events: none; }
 
 /* ── Hoy: «Añadir ejercicio», al final de la lista (G166) ─────────────────── */
 .rd-hoy .hoy-anadir { display: flex; align-items: center; gap: 10px; min-height: 52px; margin-top: 4px; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta, #A43B29); text-align: left; transition: transform .14s var(--curva-salida); }
@@ -970,3 +976,4 @@
 .rd-hecho.solo-ver, .rd-moliendas, .rd-tuyo, .rd-ejercicio { display: flex; flex-direction: column; }
 @media (max-width: 400px), (max-height: 700px) { .rd-atras { width: 56px; height: 56px; } .con-atras { gap: 10px; } }
 .pantalla:has(> .rd-pie-atras) { padding-bottom: 0; }
+.rd-hoy::before { margin: 0 0 -60vh; }   /* Hoy no lleva relleno a los lados */
