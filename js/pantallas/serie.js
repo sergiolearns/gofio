@@ -129,12 +129,12 @@ export function seriePantalla(params, nav) {
     && (arr === true || piedrasHechas.length > 0 || estilo?.n !== 0);
   const totalPiedras = piedrasHechas.length + ar.piedras.length;
   if (arrimando && !piedraEnCurso) { peso = ar.piedras[0].peso; reps = ar.piedras[0].reps; }
-  const vasFuerte = !arrimando && n === 0 && ar.vasFuerte && piedrasHechas.length > 0;
+  const vasFuerte = !arrimando && n === 0 && ar.vasFuerte && piedrasHechas.length > 0 && !prep?.arrimada;
   const repsMeta = reps, pesoMeta = peso;
   let aviso = avisoDe(p, slot, n);
   // G134 · A mitad del ejercicio manda lo de hoy (R29), no lo que decía el plan al empezar.
   const s29 = (prep ?? r29)?.senal;
-  if (n > 0 && s29 && !slot.diaMalo) {
+  if ((n > 0 || prep?.arrimada) && s29 && !slot.diaMalo) {
     const w = prep?.peso ?? r29?.peso;
     aviso = { ...aviso, ...({ baja: { icono: 'baja', corto: `Baja a ${kg(w)} kg` }, sube: { icono: 'sube', corto: `Sube a ${kg(w)} kg` }, mas: { icono: 'sube', corto: 'Una más' }, igual: { icono: 'igual', corto: 'Mismo peso' } })[s29] };
   }
@@ -486,7 +486,11 @@ export function seriePantalla(params, nav) {
   nodo.querySelectorAll('[data-aviso]').forEach((b) => b.addEventListener('click', () => abrirLibreta({
     // A mitad del ejercicio el porqué es el de hoy (R29): lo que acabas de hacer, no lo que decía el plan al empezar
     // (antes seguía diciendo «Primera vez» con la primera serie ya apuntada).
-    ejId: slot.ej, porque: n > 0 && ultimaHoy && (prep ?? r29) && !slot.diaMalo && !arrimando
+    ejId: slot.ej, porque: prep?.arrimada && !arrimando
+      ? [`<b>Fue arrimar.</b> Hiciste ${kg(prep.arrimada.peso)} × ${prep.arrimada.reps} y te quedaban 4 o más: no cuenta como serie. ${prep.peso > prep.arrimada.peso
+        ? `${kg(prep.peso)} kg es lo que tu fuerza de ahora dice para ${prep.reps} repes. Con «4 o más» Gofio no sabe cuánto te sobraba, así que es un mínimo: si se queda corto, súbelo con +.`
+        : 'Gofio no sube el peso por su cuenta: con «4 o más» no sabe cuánto te sobraba y no pasa de un 10 % sobre tu mejor fuerza reciente. Súbelo tú con +.'}`]
+      : n > 0 && ultimaHoy && (prep ?? r29) && !slot.diaMalo && !arrimando
       ? [porqueSenal(prep ?? r29, ultimaHoy)[0]]
       : porqueSerie({ p, slot, arrimando, vasFuerte, piedrasHechas, trabajo, ar }),
   })));
@@ -494,6 +498,28 @@ export function seriePantalla(params, nav) {
   async function guardar() {
     if (guardando) return;
     if (peso == null) { await escribirPeso(); if (peso == null) { nodo.querySelectorAll('[data-rir]').forEach((x) => x.setAttribute('aria-pressed', 'false')); return; } }
+    // R29 v1.8 (G174) · Sobrada: «4 o más» y con mucho margen. Tú decides si cuenta o si fue arrimar (no en descarga,
+    // vuelta o día malo, donde el margen es a propósito).
+    if (!p.descarga && !['larga', 'media'].includes(p.vuelta) && !slot.diaMalo
+      && G.serieSobrada({ reps, rir }, { repsObjetivo: repsMeta, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo })) {
+      const que = await new Promise((ok) => {
+        const { nodo: h, cerrar } = hoja(`<h2>Ibas sobrado</h2><p class="sub">${kg(peso)} kg × ${reps} y te quedaban 4 o más. Si fue arrimar, no cuenta como serie y la repites.</p>
+          <div class="botones"><button class="boton" type="button" data-v="cuenta" data-son="barrido">Cuenta como serie</button><button class="boton plano grande" type="button" data-v="arrimar">Fue arrimar</button></div>`,
+        { alCerrar: (v) => ok(v ?? null) });
+        h.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => cerrar(b.dataset.v); });
+      });
+      if (!que) { nodo.querySelectorAll('[data-rir]').forEach((x) => x.setAttribute('aria-pressed', 'false')); return; }
+      if (que === 'arrimar') {
+        guardando = true; vibrar(); S.suena('piedra', 0, 1);
+        molienda(null); delete s.moliendo;
+        s.calentamientos = [...(s.calentamientos ?? []), { i, peso, reps, ts: Date.now(), sobrada: true }];
+        const r = G.siguienteSerie({ hecha: { peso, reps, rir }, repsObjetivo: repsMeta, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej), anteriores: seriesDelHueco(s, i) });
+        s.prep = { i, n, peso: r.peso, reps: r.reps, fallo: false, senal: r.senal, gofio: { peso: r.peso, reps: r.reps }, arrimada: { peso, reps } };
+        await guardarSesion(s);
+        nav.reemplazar('serie', { sesionId: s.id, i, arr: false, anima: true }, { sinAnimacion: true });
+        return;
+      }
+    }
     guardando = true;
     vibrar();
     S.suena('guardar');
@@ -745,7 +771,7 @@ function porqueSenal(prep, ultima) {
   const qued = ultima ? (ultima.rir === 4 ? '4 o más' : ultima.rir) : null;
   const de = ultima ? `Hiciste ${kg(ultima.peso)} × ${ultima.reps} y te quedaban ${qued}.` : '';
   const t = {
-    sube: `<b>Sube.</b> ${de} Te sobró margen y ya estás arriba del rango: un escalón más, sin pasar de un 10 % sobre tu mejor fuerza reciente.`,
+    sube: `<b>Sube.</b> ${de} Te sobró margen: el peso sube hasta el que tu fuerza de hoy dice para las repes que tocan, sin pasar de un 10 % sobre tu mejor fuerza reciente.`,
     mas: `<b>Una más.</b> ${de} Te sobró margen, pero aún no estás arriba del rango: mismo peso y una rep más.`,
     baja: `<b>Baja.</b> ${de} Costó más de lo que tocaba: el peso baja hasta el que hoy te deja llegar a las repes. Cuanto más corto te quedaste, más baja.`,
     igual: `<b>Igual.</b> ${de} Fue justo lo que tocaba: repite.`,

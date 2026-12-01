@@ -102,6 +102,7 @@ export const UMBRAL_MARGEN = 3;   // ⚪ diseño de Gofio: para subir hace falta
 export const TOPE_SEGURIDAD = 1.10; // ley 7: nada por encima de un 10 % sobre tu mejor fuerza estimada reciente
 export const FATIGA_SERIE = 0.02;  // ⚪ lo que se pierde de una serie a la siguiente si aún no hay datos de hoy (2 %)
 export const FATIGA_MAX = 0.06;    // ⚪ y como mucho, aunque hoy vayas cayendo deprisa (6 %)
+export const TOPE_SUBIDA = 0.25;   // ⚪ ni sube más de un 25 % de una serie a otra (G174)
 export const TOPE_BAJADA = 0.25;   // ⚪ de una serie a otra, Gofio no baja más de un 25 %
 
 export const HOLGURA = 0.025;      // ⚪ si lo ideal queda a menos de un escalón o de un 2,5 %, se deja el peso
@@ -124,7 +125,7 @@ export function fatigaEsperada(hecha, anteriores = []) {
  * 1) Tu fuerza de ahora = la fuerza estimada de la serie hecha (Epley con la reserva, R11), menos la fatiga esperada.
  * 2) El peso que toca = el que, con esa fuerza, da las repeticiones objetivo con la reserva objetivo (la del medio).
  *    Así no es lo mismo 7 que 4 al fallo: cuanto más corto te quedaste, más baja. Para bajar, lo que haga falta
- *    (hasta un 25 %); para subir, como mucho un escalón y solo si sobró mucho (margen ≥ 3) estando arriba del rango.
+ *    (hasta un 25 %); para subir, solo si sobró mucho (margen ≥ 3): también lo que diga tu fuerza (v1.8), hasta un 25 %.
  * @returns {{peso:number, reps:number, senal:'igual'|'sube'|'baja'|'mas', margen:number, fuerza:number}}
  */
 export function siguienteSerie({ hecha, repsObjetivo, repMin, repMax, tipo = 'multi', escalon, mejorReciente = 0, anteriores = [] }) {
@@ -136,7 +137,13 @@ export function siguienteSerie({ hecha, repsObjetivo, repMin, repMax, tipo = 'mu
   const ideal = fuerza / (1 + (objetivo + (ro.min + ro.max) / 2) / 30);
   let peso = hecha.peso, reps = objetivo, senal = 'igual';
   if (margen >= UMBRAL_MARGEN) {
-    if (hecha.reps >= repMax) { peso = siguienteEscalon(hecha.peso, escalon, +1); senal = 'sube'; }
+    // v1.8 (G174) · Hacia arriba, la misma cuenta que hacia abajo: el peso que tu fuerza de ahora dice para las reps
+    // objetivo, no un escalón fijo. Antes subía un escalón aunque sobrara mucho. Como mucho, un 25 % de golpe.
+    const unoMas = siguienteEscalon(hecha.peso, escalon, +1);
+    const techo = redondearAEscalon(hecha.peso * (1 + TOPE_SUBIDA), escalon, 'abajo');
+    const porFuerza = Math.min(redondearAEscalon(ideal, escalon, 'abajo'), Math.max(techo, unoMas));
+    if (porFuerza >= unoMas - 1e-9) { peso = porFuerza; senal = 'sube'; }
+    else if (hecha.reps >= repMax) { peso = unoMas; senal = 'sube'; }
     else { reps = Math.min(repMax, hecha.reps + 1); senal = 'mas'; }
   } else if (hecha.peso - ideal >= Math.max(escalonMinimo(escalon), HOLGURA * hecha.peso) - 1e-9) {
     // Bajar lo que diga tu fuerza de ahora, redondeado al escalón más cercano, con tope.
@@ -149,7 +156,9 @@ export function siguienteSerie({ hecha, repsObjetivo, repMin, repMax, tipo = 'mu
   }
   // Ley 7 · Seguridad (R8): nada por encima de un 10 % sobre tu mejor fuerza estimada reciente.
   if (mejorReciente > 0 && peso > hecha.peso) {
-    if (e1rm(peso, reps, ro.min) > TOPE_SEGURIDAD * mejorReciente) { peso = hecha.peso; senal = 'igual'; }
+    // Si el salto se pasa del tope, se baja escalón a escalón hasta el que cabe (antes era un solo escalón: o cabía o no).
+    while (peso > hecha.peso + 1e-9 && e1rm(peso, reps, ro.min) > TOPE_SEGURIDAD * mejorReciente) peso = siguienteEscalon(peso, escalon, -1);
+    if (!(peso > hecha.peso + 1e-9)) { peso = hecha.peso; senal = 'igual'; }
   }
   return { peso: r2(peso), reps, senal, margen, fuerza: r2(fuerza) };
 }
@@ -180,3 +189,15 @@ export const LEYES = [
   'Series, solo tú: Gofio no añade series por su cuenta; la ñapa la pides tú.',
   'Seguridad (R8): ningún peso propuesto pasa de un 10 % sobre tu mejor fuerza estimada de las últimas 6 semanas.',
 ];
+
+/**
+ * R29 (v1.8, G174) · ¿Fue una serie «sobrada»? Marcaste «4 o más» y te sobró mucho (margen ≥ 3). Gofio entonces pregunta
+ * si la cuentas o si fue arrimar: lo decides tú. No hay un umbral demostrado a partir del cual una serie «no cuenta»
+ * (el estímulo baja poco a poco al alejarte del fallo, R11), así que Gofio solo lo ofrece.
+ */
+export function serieSobrada({ reps, rir }, { repsObjetivo, repMin, repMax, tipo = 'multi' }) {
+  if (!(rir >= 4)) return false;
+  const ro = rirObjetivo(tipo);
+  const objetivo = Math.max(repMin, Math.min(repMax, repsObjetivo ?? repMin));
+  return reps + rir - (objetivo + ro.max) >= UMBRAL_MARGEN;
+}

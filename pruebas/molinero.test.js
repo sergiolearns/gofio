@@ -42,12 +42,14 @@ test('R28 · con lastre poco, una sin lastre (G109)', () => {
   assert.deepEqual(G.arrimar({ trabajo: 2, escalon: 2.5, lastre: true }).piedras, [{ peso: 0, reps: 5 }]);
 });
 
-test('R29 · margen: sobra mucho y estás arriba del rango → +1 escalón; sobra mucho → una más; corto → −1', () => {
+test('R29 (v1.8) · margen: si sobra mucho, sube a lo que dice tu fuerza (no un escalón fijo); corto → baja', () => {
   const b = { repsObjetivo: 12, repMin: 10, repMax: 12, tipo: 'multi', escalon: 2.5 };
   assert.deepEqual(G.siguienteSerie({ ...b, hecha: { peso: 180, reps: 13, rir: 4 } }).senal, 'sube');
-  assert.equal(G.siguienteSerie({ ...b, hecha: { peso: 180, reps: 13, rir: 4 } }).peso, 182.5);
+  assert.equal(G.siguienteSerie({ ...b, hecha: { peso: 180, reps: 13, rir: 4 } }).peso, 190);   // fuerza 282 − 2 % = 276,4; ÷ (1 + 13,5/30) = 190,6
   assert.equal(G.siguienteSerie({ ...b, hecha: { peso: 180, reps: 12, rir: 4 } }).senal, 'igual'); // margen 2: igual
-  { const x = G.siguienteSerie({ ...b, repsObjetivo: 10, hecha: { peso: 180, reps: 11, rir: 4 } }); assert.deepEqual([x.peso, x.reps, x.senal, x.margen], [180, 12, 'mas', 3]); }
+  { const x = G.siguienteSerie({ ...b, repsObjetivo: 10, hecha: { peso: 180, reps: 11, rir: 4 } }); assert.deepEqual([x.peso, x.reps, x.senal, x.margen], [190, 10, 'sube', 3]); }
+  // Si la fuerza no da ni para un escalón y no estás arriba del rango: mismo peso y una más.
+  { const x = G.siguienteSerie({ repsObjetivo: 12, repMin: 8, repMax: 15, tipo: 'multi', escalon: 5, hecha: { peso: 20, reps: 13, rir: 4 } }); assert.deepEqual([x.peso, x.reps, x.senal], [20, 14, 'mas']); }
   assert.equal(G.siguienteSerie({ ...b, hecha: { peso: 180, reps: 9, rir: 0 } }).senal, 'baja');
   assert.equal(G.siguienteSerie({ ...b, hecha: { peso: 180, reps: 12, rir: 2 } }).senal, 'igual');
 });
@@ -113,7 +115,7 @@ test('Leyes 1 y 2 (Arrimar) en 4000 moliendas al azar: suben, no bajan de lo lev
   }
 });
 
-test('Leyes 3, 4 y 7 (Lo que queda, v1.7) en 5000 series al azar: sube como mucho un escalón, baja solo si no llegas y como mucho un 25 %, nunca más de un 10 % sobre lo mejor', () => {
+test('Leyes 3, 4 y 7 (Lo que queda, v1.8) en 5000 series al azar: sube como poco un escalón y como mucho un 25 %, baja solo si no llegas y como mucho un 25 %, nunca más de un 10 % sobre lo mejor', () => {
   const r = azar(1715);
   for (let k = 0; k < 5000; k++) {
     const escalon = elige(r, ESCALONES);
@@ -125,7 +127,11 @@ test('Leyes 3, 4 y 7 (Lo que queda, v1.7) en 5000 series al azar: sube como much
     const repsObjetivo = repMin + Math.floor(r() * (repMax - repMin + 1));
     const mejorReciente = r() < 0.5 ? 0 : G.e1rm(peso, repMax, 2) * (0.8 + r() * 0.4);
     const s = G.siguienteSerie({ hecha, repsObjetivo, repMin, repMax, tipo, escalon, mejorReciente });
-    if (s.peso > peso + 1e-6) assert.ok(Math.abs(s.peso - G.siguienteEscalon(peso, escalon, +1)) < 1e-6, `ley 4 (sube) ${JSON.stringify({ hecha, s })}`);
+    if (s.peso > peso + 1e-6) {
+      const unoMas = G.siguienteEscalon(peso, escalon, +1);
+      assert.ok(s.peso >= unoMas - 1e-6 && s.peso <= Math.max(unoMas, peso * 1.25) + 1e-6, `ley 4 (sube) ${JSON.stringify({ hecha, s })}`);
+      assert.ok(hecha.reps + Math.min(4, hecha.rir) - (repsObjetivo + G.rirObjetivo(tipo).max) >= 3, `solo sube si sobró mucho ${JSON.stringify({ hecha, s })}`);
+    }
     if (s.peso < peso - 1e-6) {
       assert.ok(s.peso >= G.redondearAEscalon(peso * 0.75, escalon, 'arriba') - 1e-6 || s.peso >= peso * 0.75 - 1e-6, `ley 4 (baja) ${JSON.stringify({ hecha, s })}`);
       const ro = G.rirObjetivo(tipo);
@@ -162,4 +168,16 @@ test('R12 (G134) · si cambiaste el peso entre series, la próxima vez se empiez
   const r = G.proximaVez({ peso: 100, series: [{ peso: 120, reps: 6, rir: 0 }, { peso: 110, reps: 6, rir: 0 }, { peso: 100, reps: 7, rir: 0 }, { peso: 100, reps: 4, rir: 0 }], repMin: 8, repMax: 10, tipo: 'multi', escalon: { base: 0, paso: 5 } });
   assert.ok(r.mixto && r.peso < 120 && r.peso >= 100, JSON.stringify(r));
   assert.equal(r.peso, 105); // 120 × 6 al fallo ≈ 144 de fuerza → 8 con 2 de reserva ≈ 108 → 105
+});
+
+test('R29 (v1.8, G174) · serie sobrada: «4 o más» y con mucho margen; Gofio pregunta si cuenta o fue arrimar', () => {
+  const b = { repsObjetivo: 8, repMin: 8, repMax: 10, tipo: 'multi' };
+  assert.equal(G.serieSobrada({ reps: 10, rir: 4 }, b), true);    // 10 + 4 − (8 + 2) = 4
+  assert.equal(G.serieSobrada({ reps: 8, rir: 4 }, b), false);    // margen 2: fue fácil, pero no sobrada
+  assert.equal(G.serieSobrada({ reps: 12, rir: 3 }, b), false);   // dijiste 3: Gofio no pregunta
+  assert.equal(G.serieSobrada({ reps: 10, rir: 0 }, b), false);
+});
+test('R29 (v1.8, G174) · sobrado de verdad: 30 kg × 12 con 4 o más, buscando 8-10 → 34, no 32', () => {
+  const x = G.siguienteSerie({ repsObjetivo: 8, repMin: 8, repMax: 10, tipo: 'multi', escalon: 2, hecha: { peso: 30, reps: 12, rir: 4 } });
+  assert.deepEqual([x.peso, x.senal], [34, 'sube']);   // fuerza 46 − 2 % = 45,1; ÷ (1 + 9,5/30) = 34,2 → 34 (mancuernas de 2 en 2)
 });
