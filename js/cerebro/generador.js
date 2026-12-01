@@ -19,11 +19,11 @@ const DIAS = {
   fbC: D('Cuerpo completo C', [['sentadilla-bulgara', 3], ['press-convergente', 3], ['remo-barra', 3], ['curl-femoral-tumbado', 3], ['fondos-lastrados', 2], ['laterales-mancuernas', 3], ['press-frances-polea', 2], ['curl-declinado', 2], ['gemelos-de-pie', 2]]),
   torsoA: D('Torso A', [['dominadas-lastradas', 3], ['press-inclinado-mancuernas', 4], ['remo-maquina-pecho', 3], ['laterales-polea', 4], ['curl-alterno', 3], ['extension-triceps-cuerda', 3]]),
   piernaA: D('Pierna A', [['sentadilla-hack', 4], ['peso-muerto-rumano', 3], ['prensa', 3], ['curl-femoral-tumbado', 3], ['gemelos-prensa', 4], ['crunch-polea', 2]]),
-  torsoB: D('Torso B', [['press-convergente', 4], ['remo-barra', 3], ['jalon-estrecho-neutro', 3], ['press-militar-maquina', 3], ['pajaros-mancuernas', 3], ['press-frances-polea', 3], ['curl-predicador', 3]]),
+  torsoB: D('Torso B', [['press-convergente', 4], ['remo-barra', 3], ['jalon-pecho', 3], ['press-militar-maquina', 3], ['pajaros-mancuernas', 3], ['press-frances-polea', 3], ['curl-predicador', 3]]),
   piernaB: D('Pierna B', [['sentadilla-bulgara', 3], ['extension-cuadriceps', 3], ['curl-femoral-sentado', 3], ['peso-muerto-rumano-mancuernas', 3], ['gemelos-de-pie', 3], ['crunch-polea', 3]]),
   brazos: D('Brazos y hombro', [['press-militar-maquina', 3], ['laterales-mancuernas', 4], ['pajaros-mancuernas', 3], ['curl-declinado', 3], ['press-frances', 3], ['curl-polea', 2], ['extension-triceps-cuerda', 2]]),
   empujesA: D('Empujes A', [['press-banca', 4], ['press-inclinado-mancuernas', 3], ['press-militar-maquina', 3], ['laterales-mancuernas', 4], ['extension-triceps-cuerda', 3]]),
-  jalonesA: D('Jalones A', [['dominadas-lastradas', 3], ['remo-barra', 3], ['jalon-estrecho-neutro', 3], ['pajaros-mancuernas', 3], ['curl-predicador', 3]]),
+  jalonesA: D('Jalones A', [['dominadas-lastradas', 3], ['remo-barra', 3], ['jalon-pecho', 3], ['pajaros-mancuernas', 3], ['curl-predicador', 3]]),
   empujesB: D('Empujes B', [['press-convergente', 4], ['fondos-lastrados', 3], ['laterales-polea', 4], ['cruces-polea-baja', 3], ['press-frances-polea', 3]]),
   jalonesB: D('Jalones B', [['jalon-pecho', 3], ['remo-maquina-pecho', 3], ['pullover-polea', 3], ['peck-deck-inverso', 3], ['curl-declinado', 3], ['crunch-polea', 3]]),
 };

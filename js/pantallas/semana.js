@@ -90,6 +90,9 @@ export function semanaPantalla(_, nav) {
     return `<li><span class="m">${esc(nombre)}</span><span class="fila-granos">${huecos}</span><b class="n cifra">${num(v)}</b></li>`;
   }).join('');
   const tablaAccesible = orden.map(([m, n]) => `${n}: ${num(vol[m])}`).join('; ');
+  // R9 v1.9 (G182) · Lo que también trabajaste y no tiene objetivo: trapecio, lumbares, antebrazo, aductores, tibial.
+  const extra = Object.entries(G.volumenExtra(seriesSemana.map((s) => ({ ejercicioId: s.ejercicioId })))).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const otros = extra.length ? `<p class="molido-pie molido-otros"><b>También:</b> ${extra.map(([p, v]) => `${G.NOMBRE_PARTE[p].toLowerCase()} ${num(v)}`).join(', ')}. Se cuentan, pero sin objetivo: no hay estudios que digan cuántas series les hacen falta.</p>` : '';
 
   // Constancia (R23): ocho muelas, una por semana; sin rachas.
   const muelas = c.semanas.map((w, k) => {
@@ -115,7 +118,7 @@ export function semanaPantalla(_, nav) {
     ${comidaSemana(lunes)}
     <div class="molido-cab"><h2>Lo molido por músculo</h2><span>lo bueno, de ${G.FRANJA.min} a ${G.FRANJA.max}</span></div>
     <ul class="molido" role="img" aria-label="Series por músculo esta semana: ${tablaAccesible}">${filas}</ul>
-    <p class="molido-pie">Un grano, una serie. Si el músculo solo ayuda, medio grano.</p>
+    <p class="molido-pie">Un grano, una serie. Si el músculo solo ayuda, medio grano.</p>${otros}
     <h2 class="constancia-titulo">Constancia</h2>
     <div class="muelas" role="img" aria-label="Días entrenados en las últimas 8 semanas: ${c.semanas.map((w) => w.dias).join(', ')}">${muelas}</div>
     <p class="constancia-pie">${c.conEntreno} de ${c.total} semanas moliendo. Una floja no borra nada.</p>

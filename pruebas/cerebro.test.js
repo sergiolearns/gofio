@@ -221,7 +221,7 @@ test('R22 · la hack se cambia por otro ejercicio de sentadilla', () => {
 
 test('R22 · las dominadas se cambian por jalones (tirón vertical)', () => {
   const s = G.sustitutos('dominadas-lastradas').filter((x) => x.mismoPatron);
-  assert.deepEqual(s.map((x) => x.id).sort(), ['dominadas-supinas-lastradas', 'jalon-estrecho-neutro', 'jalon-maquina', 'jalon-pecho', 'jalon-unilateral']);
+  assert.deepEqual(s.map((x) => x.id).sort(), ['jalon-maquina', 'jalon-pecho', 'jalon-unilateral']);
 });
 
 test('R22 (G172) · el press inclinado se puede hacer con mancuernas, barra, Smith o máquina', () => {

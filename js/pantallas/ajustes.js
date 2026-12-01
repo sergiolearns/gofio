@@ -1,12 +1,12 @@
 // Ajustes: copia de seguridad (exportar e importar), escalones de carga, cómo entreno, mis datos, rutina y créditos.
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
-import { estado, ajuste, ponerAjuste, arrancar } from '../logica.js';
+import { estado, ajuste, ponerAjuste, arrancar, misEjercicios } from '../logica.js';
 import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as S from '../sonidos.js';
 import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
 import { fuentes } from './comida.js';
-import { hojaEsfuerzo, nombreModo } from './ejercicio.js';
+import { hojaEsfuerzo, nombreModo, hojaMisEjercicios } from './ejercicio.js';
 
 export const VERSION = '0.3.9';
 
@@ -118,6 +118,7 @@ ${instalacionVieja() ? `
       <li><div class="a-fila">${txt('Descanso corto', 'Ejercicios pequeños.')}${paso('aislamiento', mmss(desc.aislamiento), 'descanso corto')}</div></li>
       <li><button class="a-fila" type="button" data-escalones>${txt('El material del gimnasio', esc(resumenEsc))}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-esfuerzo>${txt('Cómo aprietas', esc(nombreModo()), 'data-esfuerzo-sub')}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-mios>${txt('Tus ejercicios', misEjercicios().length ? `${misEjercicios().length} ${misEjercicios().length === 1 ? 'creado' : 'creados'}. Para cambiarlos o borrarlos.` : 'Los que crees tú cuando falte alguno.')}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-cargas>${txt('Pesos de partida', cargasN ? `${cargasN} con peso. El resto, en la primera serie.` : 'En la primera serie de cada ejercicio.')}${CHEV}</button></li>
       <li><label class="a-fila">${txt('Tostar antes de moler', 'Movilidad del día, de 5 a 8 minutos. Se salta con un toque.')}${interruptor('data-tostar', ajuste('tostar') !== false)}</label></li>
     </ul>
@@ -199,6 +200,7 @@ ${instalacionVieja() ? `
   }));
   $('[data-escalones]').onclick = () => editarMaterial(() => nav.refrescar());
   $('[data-cargas]').onclick = () => editarCargas(() => nav.refrescar());
+  $('[data-mios]').onclick = () => hojaMisEjercicios({ alCambiar: () => nav.refrescar() });
   $('[data-esfuerzo]').onclick = () => hojaEsfuerzo({ alCambiar: () => { $('[data-esfuerzo-sub]').textContent = nombreModo(); } });
   $('[data-perfil]').onclick = () => editarPerfil(() => nav.refrescar());
   $('[data-objetivo]').onclick = () => editarObjetivo(() => nav.refrescar());

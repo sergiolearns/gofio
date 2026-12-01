@@ -38,12 +38,15 @@ export const ajuste = (clave) => {
 export async function ponerAjuste(clave, valor) { estado.ajustes[clave] = valor; await D.ponerAjuste(clave, valor); }
 
 export async function arrancar() {
-  Object.assign(estado, await D.cargar());
+  // G182 · Lo guardado con ejercicios que ya se unieron a otro (jalón estrecho neutro…) se traduce aquí, sin reescribir nada.
+  Object.assign(estado, G.ponerAlDia(await D.cargar()));
   // G178 · Tus ejercicios entran en el catálogo antes de pintar nada.
   for (const e of ajuste('misEjercicios')) { try { G.registrarEjercicio(e); } catch { /* uno roto no tumba la app */ } }
 }
 /** G178 · Cómo haces un ejercicio (en una frase), y guardarlo. */
-export const comoHago = (ejId) => G.comoTexto(G.ejercicio(ejId), ajuste('comoLoHago')[ejId]);
+/** Lo elegido para un ejercicio: lo tuyo manda; si no, lo que trae el hueco de la rutina (mientras no lo hayas cambiado por otro). */
+export const comoElegido = (ejId, hueco = null) => ({ ...(hueco?.como && !hueco.original ? hueco.como : {}), ...(ajuste('comoLoHago')[ejId] ?? {}) });
+export const comoHago = (ejId, hueco = null) => G.comoTexto(G.ejercicio(ejId), comoElegido(ejId, hueco));
 export async function ponerComo(ejId, clave, valor) { const t = { ...ajuste('comoLoHago') }; t[ejId] = { ...(t[ejId] ?? {}), [clave]: valor }; await ponerAjuste('comoLoHago', t); }
 /** G178 · Cómo aprietas en un ejercicio: lo suyo si lo cambiaste en su ficha; si no, lo de todos. */
 export const modoEsfuerzo = (ejId) => ajuste('esfuerzoPor')[ejId] ?? ajuste('esfuerzo');
@@ -59,6 +62,14 @@ export async function guardarEjercicioPropio(def) {
   await ponerAjuste('misEjercicios', [...ajuste('misEjercicios').filter((x) => x.id !== e.id), e]);
   return e;
 }
+/** G182 · Borrar un ejercicio tuyo: deja de salir en las listas. Lo apuntado con él se conserva. */
+export async function borrarEjercicioPropio(id) {
+  const e = ajuste('misEjercicios').find((x) => x.id === id); if (!e) return;
+  const oculto = { ...e, oculto: true };
+  G.registrarEjercicio(oculto);
+  await ponerAjuste('misEjercicios', ajuste('misEjercicios').map((x) => (x.id === id ? oculto : x)));
+}
+export const misEjercicios = () => ajuste('misEjercicios').filter((e) => !e.oculto);
 
 export const hoy = () => G.hoyLocal();
 export const sesionesHechas = () => estado.sesiones.filter((s) => s.estado === 'hecha');
@@ -177,7 +188,7 @@ export async function empezarSesion({ diaId, nombre, ejercicios, modo = 'normal'
   const vuelta = vueltaHoy();
   const s = {
     id: D.id(), fecha: hoy(), diaId, nombre, modo, vuelta: vuelta.tipo, inicio: Date.now(), fin: null, estado: 'en-curso',
-    plan: ejercicios.map((e) => ({ ej: e.ej, series: e.series, repMin: e.repMin, repMax: e.repMax, ...(e.original ? { original: e.original } : {}), ...(e.anadido ? { anadido: true } : {}), ...(e.diaMalo ? { diaMalo: true, rir: e.rir } : {}) })),
+    plan: ejercicios.map((e) => ({ ej: e.ej, series: e.series, repMin: e.repMin, repMax: e.repMax, ...(e.original ? { original: e.original } : {}), ...(e.como ? { como: e.como } : {}), ...(e.anadido ? { anadido: true } : {}), ...(e.diaMalo ? { diaMalo: true, rir: e.rir } : {}) })),
   };
   // La vuelta larga recorta series desde el principio (R14); la descarga, a la mitad (R13).
   if (vuelta.tipo === 'larga') s.plan = s.plan.map((p) => ({ ...p, series: Math.max(1, Math.round(p.series * vuelta.factorSeries)) }));
@@ -237,7 +248,7 @@ export function mandarAlFinal(sesion, k) { sesion.orden = [...ordenDe(sesion).fi
 
 export async function guardarSerie(sesion, i, { peso, reps, rir }) {
   const s = { id: D.id(), sesionId: sesion.id, slot: i, ejercicioId: sesion.plan[i].ej, fecha: sesion.fecha, ts: Date.now(), peso, reps, rir };
-  const como = comoHago(s.ejercicioId); if (como) s.como = como;   // G178 · el agarre, las manos o los pies de esa serie
+  const como = comoHago(s.ejercicioId, sesion.plan?.[i]); if (como) s.como = como;   // G178 · el agarre, las manos o los pies de esa serie
   estado.series.push(s);
   await D.guardar('series', s);
   return s;

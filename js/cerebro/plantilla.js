@@ -33,7 +33,7 @@ export const PLANTILLA_SERGIO = {
     ] },
     { id: 'd4', nombre: 'Jalones', ejercicios: [
       S('remo-barra', 4, 8, 10),
-      S('jalon-estrecho-neutro', 3, 10, 12),
+      S('jalon-pecho', 3, 10, 12, { como: { agarre: 'Neutro', manos: 'Juntas' } }),
       S('pullover-polea', 3, 12, 15),
       S('pajaros-mancuernas', 4, 12, 15),
       S('curl-predicador', 3, 8, 10),

@@ -179,7 +179,7 @@ export function seriePantalla(params, nav) {
       : `<button class="aviso-serie ahora-solo" type="button" data-aviso aria-label="${esc(aviso.texto)}. Ver por qué"><span data-aviso-txt>${esc(aviso.corto)}</span><b class="por-que">¿Por qué?</b></button>`;
   // G178 · Debajo del nombre limpio, cómo lo haces: el material y la primera etiqueta. Se toca para cambiarlo.
   const tieneComo = G.opcionesDe(ej).length > 0 || G.hermanos(ej.id).length > 1 || !!G.aUnaMano(ej.id);
-  const comoLinea = () => { const c = comoHago(slot.ej).split(', ')[0]; return `${materialDe(ej)}${c ? `, ${c}` : ''}`; };
+  const comoLinea = () => { const c = comoHago(slot.ej, slot).split(', ')[0]; return `${materialDe(ej)}${c ? `, ${c}` : ''}`; };
   const nodo = el(`<section class="serie rd-fuerza${arrimando ? ' arrimando' : ''}" data-momento="${momento0}" aria-labelledby="titulo-serie">
     <div class="serie-cabeza">
       <button class="volver" type="button" data-volver>${icono('atras')}Hoy</button>
@@ -573,6 +573,7 @@ export function seriePantalla(params, nav) {
   };
   nodo.querySelectorAll('[data-cambiar]').forEach((b) => { b.onclick = () => otraMana(s, i, alCambiar); });
   nodo.querySelector('[data-como]')?.addEventListener('click', () => hojaComo(slot.ej, {
+    hueco: slot,
     alCambiar: () => { const t = nodo.querySelector('[data-como-txt]'); if (t) t.textContent = comoLinea(); nodo.querySelector('[data-como]').setAttribute('aria-label', `Cómo lo haces: ${comoLinea()}. Cambiar`); },
     alMaterial: async (id) => { await cambiaEj(s, i, id); S.toque('barrido'); setTimeout(alCambiar, 200); },
   }));

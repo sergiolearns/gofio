@@ -42,7 +42,19 @@ export function partesDe(ej) {
   if (ej.partes) return { principal: [...(ej.partes.principal ?? [])], ayuda: [...(ej.partes.ayuda ?? [])] };
   const principal = [], ayuda = [];
   for (const [m, f] of Object.entries(ej.musculos ?? {})) (f >= 1 ? principal : ayuda).push(...(PARTES_DE[m] ?? []));
+  for (const [p, f] of Object.entries(ej.extra ?? {})) (f >= 1 ? principal : ayuda).push(p);
   // El press inclinado carga más la parte alta del pecho (un ensayo, en gente sin entrenar: Chaves 2020).
   if (ej.patron === 'empuje-inclinado' && principal.includes('pecho')) { principal.splice(principal.indexOf('pecho'), 1); ayuda.push('pecho'); }
   return { principal, ayuda };
+}
+
+/** Las partes que se dibujan y se cuentan, pero sin objetivo semanal: R9 no tiene estudios con los que ponérselo. */
+export const PARTES_SIN_OBJETIVO = PARTES.map(([p]) => p).filter((p) => !MUSCULO_DE[p]);
+/** Lo que un ejercicio da a esas partes por serie: { trapecio: 0.5 }. De su tabla (catálogo) o de las partes marcadas (los tuyos). */
+export function extraDe(ej) {
+  if (!ej.partes) return ej.extra ?? {};
+  const t = {};
+  for (const p of ej.partes.ayuda ?? []) if (!MUSCULO_DE[p]) t[p] = 0.5;
+  for (const p of ej.partes.principal ?? []) if (!MUSCULO_DE[p]) t[p] = 1;
+  return t;
 }

@@ -1063,9 +1063,10 @@
 .crear-vista button[aria-pressed="true"] { background: var(--harina); color: var(--basalto); font-weight: 700; }
 .crear-dos { display: flex; align-items: stretch; gap: 12px; margin-top: 8px; }
 .crear-fig { flex: none; display: flex; align-items: center; }
+.hoja .botones .boton.plano[data-borrar] { color: #F08A73; }
 .crear-fig [data-m] { cursor: pointer; }
 .crear-lista { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.crear-lista li { flex: 1 1 0; display: flex; min-height: 32px; }
+.crear-lista li { flex: 1 1 0; display: flex; min-height: 44px; }
 .crear-lista button { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; font-size: var(--t15); line-height: 1.15; font-weight: 500; color: var(--piedra); transition: color .15s ease; }
 .crear-lista button i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #5A534C; transition: background-color .15s ease, transform .25s var(--curva-muelle, cubic-bezier(.34,1.56,.64,1)); }
 .crear-lista button.pr, .crear-lista button.ay { color: var(--harina-texto); font-weight: 700; }
@@ -1084,3 +1085,7 @@
 .esfuerzo-lista button[aria-checked="true"] .ob-radio::after { transform: scale(1); }
 .esfuerzo-lista .que span { text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) { .cuerpo-svg [data-m], .crear-lista button i, .serie-material.como-pildora { transition: none; } }
+
+/* G182 · Mi semana: lo que también trabajaste y no tiene objetivo. */
+.molido-pie.molido-otros { margin-top: 6px; text-wrap: pretty; }
+.molido-otros b { font-weight: 700; }

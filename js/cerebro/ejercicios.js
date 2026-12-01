@@ -11,9 +11,7 @@ const E = (id, nombre, patron, tipo, equipo, musculos, extra = {}) =>
 export const EJERCICIOS = [
   // Tirón vertical
   E('dominadas-lastradas', 'Dominadas lastradas', 'tiron-vertical', 'multi', 'lastre', { dorsal: 1, biceps: 0.5 }, { lastre: true }),
-  E('jalon-pecho', 'Jalón al pecho', 'tiron-vertical', 'multi', 'polea', { dorsal: 1, biceps: 0.5 }),
-  E('jalon-estrecho-neutro', 'Jalón estrecho neutro', 'tiron-vertical', 'multi', 'polea', { dorsal: 1, biceps: 0.5 }),
-  E('dominadas-supinas-lastradas', 'Dominadas supinas lastradas', 'tiron-vertical', 'multi', 'lastre', { dorsal: 1, biceps: 0.5 }, { lastre: true }),
+  E('jalon-pecho', 'Jalón en polea', 'tiron-vertical', 'multi', 'polea', { dorsal: 1, biceps: 0.5 }),
   E('jalon-maquina', 'Jalón en máquina', 'tiron-vertical', 'multi', 'maquina', { dorsal: 1, biceps: 0.5 }),
   E('jalon-unilateral', 'Jalón a una mano', 'tiron-vertical', 'multi', 'polea', { dorsal: 1, biceps: 0.5 }, { unilateral: true }),
   // Tirón horizontal
@@ -82,10 +80,9 @@ export const EJERCICIOS = [
   E('curl-barra', 'Curl con barra', 'curl', 'aislamiento', 'barra', { biceps: 1 }, { barra: 'z' }),
   E('curl-martillo', 'Curl martillo', 'curl', 'aislamiento', 'mancuernas', { biceps: 1 }),
   E('curl-maquina', 'Curl en máquina', 'curl', 'aislamiento', 'maquina', { biceps: 1 }),
-  E('extension-triceps-cuerda', 'Extensión de tríceps con cuerda', 'extension-triceps', 'aislamiento', 'polea', { triceps: 1 }),
+  E('extension-triceps-cuerda', 'Extensión de tríceps en polea', 'extension-triceps', 'aislamiento', 'polea', { triceps: 1 }),
   E('press-frances', 'Press francés', 'extension-triceps', 'aislamiento', 'barra', { triceps: 1 }, { barra: 'z' }),
   E('press-frances-polea', 'Press francés en polea', 'extension-triceps', 'aislamiento', 'polea', { triceps: 1 }),
-  E('extension-triceps-barra', 'Extensión de tríceps con barra', 'extension-triceps', 'aislamiento', 'polea', { triceps: 1 }),
   E('extension-triceps-sobre-cabeza', 'Extensión de tríceps sobre la cabeza', 'extension-triceps', 'aislamiento', 'polea', { triceps: 1 }),
   // Abdomen
   E('crunch-polea', 'Crunch en polea', 'flexion-tronco', 'aislamiento', 'polea', { abdomen: 1 }),
@@ -93,11 +90,17 @@ export const EJERCICIOS = [
   E('elevaciones-piernas', 'Elevaciones de piernas colgado', 'flexion-tronco', 'aislamiento', 'lastre', { abdomen: 1 }),
 ];
 
+// G182 · Lo que también trabaja un ejercicio y aún no tiene objetivo semanal (R9, v1.9): se dibuja y se cuenta aparte.
+// Aductores en la sentadilla: Kubo y cols. 2019 (crecen con la sentadilla profunda). Trapecio en los remos y lumbares en la
+// bisagra: por lo que hace cada músculo en el movimiento, sin ensayo de crecimiento (diseño de Gofio).
+const EXTRA_PATRON = { sentadilla: { aductores: 0.5 }, 'tiron-horizontal': { trapecio: 0.5 }, bisagra: { lumbares: 0.5 } };
+const EXTRA_ID = { hiperextensiones: { lumbares: 1 }, 'face-pull': { trapecio: 0.5 }, 'curl-martillo': { antebrazo: 0.5 } };
+for (const e of EJERCICIOS) { const x = EXTRA_ID[e.id] ?? EXTRA_PATRON[e.patron]; if (x) e.extra = x; }
 export const CATALOGO = Object.fromEntries(EJERCICIOS.map((e) => [e.id, e]));
 
 /** Ejercicio por id; lanza un error claro si no existe (evita contar series en silencio a nadie). */
 export function ejercicio(id, catalogo = CATALOGO) {
-  const e = catalogo[id];
+  const e = catalogo[id] ?? catalogo[UNIDOS[id]?.a];
   if (!e) throw new Error(`Ejercicio desconocido: ${id}`);
   return e;
 }
@@ -113,14 +116,47 @@ const CORTO = {
   'pajaros-mancuernas': 'Pájaros', 'cruces-polea-baja': 'Cruces bajas', 'aperturas-maquina': 'Aperturas', 'pullover-polea': 'Pullover', 'pullover-mancuerna': 'Pullover',
   'curl-alterno': 'Curl alterno', 'curl-polea': 'Curl', 'press-frances-polea': 'Press francés', 'crunch-polea': 'Crunch', 'crunch-maquina': 'Crunch',
   'press-inclinado-barra': 'Press inclinado', 'press-banca-smith': 'Press de banca', 'press-pecho-maquina': 'Press de pecho', 'press-militar-barra': 'Press militar', 'press-militar-smith': 'Press militar',
-  'dominadas-supinas-lastradas': 'Dominadas supinas', 'jalon-maquina': 'Jalón', 'jalon-unilateral': 'Jalón a una mano', 'remo-polea-unilateral': 'Remo a una mano',
+  'jalon-pecho': 'Jalón', 'jalon-maquina': 'Jalón', 'jalon-unilateral': 'Jalón a una mano', 'remo-polea-unilateral': 'Remo a una mano',
   'sentadilla-barra': 'Sentadilla', 'zancadas-mancuernas': 'Zancadas', 'peso-muerto-rumano-smith': 'Peso muerto rumano', 'gemelos-smith': 'Gemelos de pie', 'laterales-maquina': 'Elevación lateral',
   'pajaros-polea': 'Pájaros', 'pullover-maquina': 'Pullover', 'cruces-polea-alta': 'Cruces altas', 'aperturas-mancuernas': 'Aperturas', 'curl-barra': 'Curl', 'curl-maquina': 'Curl',
-  'extension-triceps-barra': 'Tríceps con barra', 'extension-triceps-sobre-cabeza': 'Tríceps sobre la cabeza',
-  'dominadas-lastradas': 'Dominadas', 'fondos-lastrados': 'Fondos', 'extension-triceps-cuerda': 'Tríceps con cuerda', 'extension-cuadriceps-unilateral': 'Extensión a una pierna',
+  'extension-triceps-sobre-cabeza': 'Tríceps sobre la cabeza',
+  'dominadas-lastradas': 'Dominadas', 'fondos-lastrados': 'Fondos', 'extension-triceps-cuerda': 'Extensión de tríceps', 'extension-cuadriceps-unilateral': 'Extensión a una pierna',
 };
 export const nombreCorto = (ej) => CORTO[ej.id] ?? ej.nombre;
 export const materialDe = (ej) => MATERIAL[ej.equipo] ?? '';
+
+// ── G182 · Los que eran el mismo ejercicio con el agarre en el nombre ─────────────────────────────────────
+// «Jalón estrecho neutro» es un jalón en polea con agarre neutro y manos juntas; «Dominadas supinas», unas dominadas con
+// agarre supino; «Tríceps con barra», la extensión de tríceps en polea con otro mango. Se unen con su ejercicio de verdad y
+// lo que decía el nombre pasa a ser la etiqueta de esas series. En el móvil no se reescribe nada: se traduce al cargar.
+export const UNIDOS = {
+  'jalon-estrecho-neutro': { a: 'jalon-pecho', como: { agarre: 'Neutro', manos: 'Juntas' } },
+  'dominadas-supinas-lastradas': { a: 'dominadas-lastradas', como: { agarre: 'Supino' } },
+  'extension-triceps-barra': { a: 'extension-triceps-cuerda', como: { mango: 'Barra' } },
+};
+export const idDeAhora = (id) => UNIDOS[id]?.a ?? id;
+/**
+ * Traduce lo guardado (series, sesiones, notas, ajustes) a los ejercicios de ahora. No toca lo que no cambia y se puede
+ * pasar las veces que haga falta. Las series del ejercicio viejo conservan cómo se hacían (`como`), y el hueco de la
+ * rutina que lo llevaba, también (`como` del hueco: vale mientras tú no elijas otra cosa).
+ */
+export function ponerAlDia(datos) {
+  const frase = (v) => comoTexto(CATALOGO[v.a], v.como);
+  const hueco = (h) => { const v = UNIDOS[h?.ej]; if (v) { h.ej = v.a; h.como = { ...v.como, ...(h.como ?? {}) }; } if (h && UNIDOS[h.original]) h.original = UNIDOS[h.original].a; if (h && h.original === h.ej) delete h.original; return h; };
+  const claves = (o) => { if (!o) return o; for (const [k, v] of Object.entries(UNIDOS)) if (k in o) { if (!(v.a in o)) o[v.a] = o[k]; delete o[k]; } return o; };
+  const lista = (xs) => (Array.isArray(xs) ? [...new Set(xs.map(idDeAhora))] : xs);
+  for (const s of datos.series ?? []) { const v = UNIDOS[s.ejercicioId]; if (v) { s.ejercicioId = v.a; s.como = s.como ?? frase(v); } }
+  for (const s of datos.sesiones ?? []) (s.plan ?? []).forEach(hueco);
+  if (datos.notas) for (const [k, v] of Object.entries(UNIDOS)) if (datos.notas[k]) { if (!datos.notas[v.a]) datos.notas[v.a] = { ...datos.notas[k], ejercicioId: v.a }; delete datos.notas[k]; }
+  const a = datos.ajustes ?? {};
+  for (const d of a.plantilla?.dias ?? []) (d.ejercicios ?? []).forEach(hueco);
+  for (const k of ['cargasIniciales', 'cargas', 'comoLoHago', 'esfuerzoPor']) claves(a[k]);
+  for (const r of Object.values(a.retoquesHoy?.por ?? {})) {
+    if (r.cambios) r.cambios = Object.fromEntries(Object.entries(r.cambios).map(([k, v]) => [idDeAhora(k), idDeAhora(v)]).filter(([k, v]) => k !== v));
+    for (const k of ['quitados', 'extras', 'orden']) if (r[k]) r[k] = lista(r[k]);
+  }
+  return datos;
+}
 
 // ── G178 · El mismo movimiento, cómo lo haces ─────────────────────────────────────────────────────────────
 // Un ejercicio = un movimiento con nombre limpio + cómo lo haces. Lo que cambia el peso (el material, hacerlo a una mano, la
@@ -129,7 +165,7 @@ export const materialDe = (ej) => MATERIAL[ej.equipo] ?? '';
 // (investigacion/ejercicios-y-esfuerzo-2026-12-01.md).
 
 // La máquina de un movimiento suele tener otro nombre: va con su familia para que salga entre los materiales.
-const FAMILIA = { 'press-convergente': 'Press inclinado', 'press-plano-mancuernas': 'Press de banca', 'press-pecho-maquina': 'Press de banca', 'jalon-pecho': 'Jalón', 'peck-deck-inverso': 'Pájaros' };
+const FAMILIA = { 'press-convergente': 'Press inclinado', 'press-plano-mancuernas': 'Press de banca', 'press-pecho-maquina': 'Press de banca', 'peck-deck-inverso': 'Pájaros' };
 export const familia = (ej) => FAMILIA[ej.id] ?? nombreCorto(ej);
 /** Los hermanos de un ejercicio: mismo movimiento y misma familia, con otro material. Él incluido, en el orden del catálogo. */
 export function hermanos(id, lista = EJERCICIOS, catalogo = CATALOGO) {
@@ -149,17 +185,18 @@ const AGARRE = ['Prono', 'Supino', 'Neutro'], MANOS = ['Juntas', 'A los hombros'
 /** Las etiquetas que se pueden elegir en un ejercicio: [[clave, título, opciones, la de siempre], ...]. */
 export function opcionesDe(ej) {
   const o = [];
-  if (ej.patron === 'tiron-vertical' || ej.patron === 'tiron-horizontal') { o.push(['agarre', 'Agarre', AGARRE, ej.id.includes('supinas') ? 'Supino' : ej.patron === 'tiron-vertical' && ej.id !== 'jalon-estrecho-neutro' && !ej.unilateral ? 'Prono' : 'Neutro']); if (!ej.unilateral && ej.equipo !== 'mancuernas') o.push(['manos', 'Manos', MANOS, ej.id === 'jalon-estrecho-neutro' ? 'Juntas' : 'A los hombros']); }
+  if (ej.patron === 'tiron-vertical' || ej.patron === 'tiron-horizontal') { o.push(ej.equipo === 'barra' ? ['agarre', 'Agarre', ['Prono', 'Supino'], 'Prono'] : ['agarre', 'Agarre', AGARRE, ej.patron === 'tiron-vertical' && !ej.unilateral ? 'Prono' : 'Neutro']); if (!ej.unilateral && ej.equipo !== 'mancuernas') o.push(['manos', 'Manos', MANOS, 'A los hombros']); }
+  if (ej.id === 'extension-triceps-cuerda') o.push(['mango', 'Mango', ['Cuerda', 'Barra'], 'Cuerda']);
   if (ej.patron?.startsWith('empuje')) {
     if (ej.equipo === 'barra' || ej.equipo === 'smith') o.push(['manos', 'Manos', MANOS, 'A los hombros']);
     if (ej.equipo === 'mancuernas') o.push(['agarre', 'Agarre', ['Prono', 'Neutro'], 'Prono']);
     if (ej.patron === 'empuje-inclinado' && ej.equipo !== 'maquina') o.push(['banco', 'Banco', ['A 30°', 'A 45°'], 'A 30°']);
   }
   if (ej.patron === 'sentadilla' && (ej.equipo === 'maquina' || ej.equipo === 'smith' || ej.equipo === 'barra')) { o.push(['pies', 'Pies', ['Altos', 'Medios', 'Bajos'], ej.id === 'prensa' ? 'Bajos' : 'Medios']); o.push(['apertura', 'Separación', ['Juntos', 'A la cadera', 'Abiertos'], 'A la cadera']); }
-  if (ej.patron === 'curl' && ej.equipo !== 'maquina') o.push(['agarre', 'Agarre', ['Supino', 'Neutro', 'Prono'], ej.id === 'curl-martillo' ? 'Neutro' : 'Supino']);
+  if (ej.patron === 'curl' && ej.equipo !== 'maquina') o.push(['agarre', 'Agarre', ej.equipo === 'barra' ? ['Supino', 'Prono'] : ['Supino', 'Neutro', 'Prono'], ej.id === 'curl-martillo' ? 'Neutro' : 'Supino']);
   return o;
 }
-const FRASE = { agarre: (v) => `agarre ${v.toLowerCase()}`, manos: (v) => `manos ${v.toLowerCase()}`, banco: (v) => `banco ${v.toLowerCase()}`, pies: (v) => `pies ${v.toLowerCase()}`, apertura: (v) => (v === 'A la cadera' ? '' : `pies ${v.toLowerCase()}`) };
+const FRASE = { mango: (v) => `con ${v.toLowerCase()}`, agarre: (v) => `agarre ${v.toLowerCase()}`, manos: (v) => `manos ${v.toLowerCase()}`, banco: (v) => `banco ${v.toLowerCase()}`, pies: (v) => `pies ${v.toLowerCase()}`, apertura: (v) => (v === 'A la cadera' ? '' : `pies ${v.toLowerCase()}`) };
 /** Cómo lo haces, con lo elegido (o lo de siempre): { agarre: 'Neutro', … }. */
 export function comoDe(ej, elegido = {}) { return Object.fromEntries(opcionesDe(ej).map(([k, , ops, def]) => [k, ops.includes(elegido?.[k]) ? elegido[k] : def])); }
 /** En una frase corta para debajo del nombre: «agarre neutro, manos juntas». Vacío si el ejercicio no tiene etiquetas. */
@@ -179,14 +216,15 @@ export function ejercicioPropio({ id, nombre, equipo, parecidoA, principal = [],
   if (partes ? !partes.principal?.length : !principal.length) throw new Error('Falta lo que más trabaja');
   const musculos = partes ? musculosDePartes(partes)
     : { ...Object.fromEntries(ayuda.filter((m) => !principal.includes(m)).map((m) => [m, 0.5])), ...Object.fromEntries(principal.map((m) => [m, 1])) };
-  return { id, nombre: n, patron: base.patron, tipo: base.tipo, equipo, musculos, propio: true, parecidoA: base.id,
+  return { id, nombre: n, patron: base.patron, tipo: base.tipo, equipo, musculos, propio: true, parecidoA: base.propio ? base.parecidoA : base.id,
     ...(partes ? { partes: { principal: [...partes.principal], ayuda: (partes.ayuda ?? []).filter((x) => !partes.principal.includes(x)) } } : {}),
     ...(equipo === 'lastre' ? { lastre: true } : {}) };
 }
 /** Mete (o cambia) un ejercicio propio en el catálogo, para que salga en «Cambiar», «Otra maña» y «Añadir ejercicio». */
 export function registrarEjercicio(e) {
   const k = EJERCICIOS.findIndex((x) => x.id === e.id);
-  if (k >= 0) EJERCICIOS[k] = e; else EJERCICIOS.push(e);
+  // Uno borrado sale de las listas (tolva, Cambiar, Otra maña), pero se queda en el catálogo: su historial sigue leyéndose.
+  if (e.oculto) { if (k >= 0) EJERCICIOS.splice(k, 1); } else if (k >= 0) EJERCICIOS[k] = e; else EJERCICIOS.push(e);
   CATALOGO[e.id] = e;
   return e;
 }

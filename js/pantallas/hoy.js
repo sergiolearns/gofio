@@ -532,7 +532,7 @@ function fichaEjercicio(slot, p, acciones = null, nav = null) {
   const ej = G.ejercicio(slot.ej);
   const rep = slot.repMin === slot.repMax ? slot.repMin : `${slot.repMin} a ${slot.repMax}`;
   const nota = estado.notas[slot.ej]?.texto;
-  const linea = () => { const c = comoHago(slot.ej); return `${p.series} series de ${rep}. ${materialDe(ej)}${c ? `, ${c}` : ''}.`; };
+  const linea = () => { const c = comoHago(slot.ej, slot); return `${p.series} series de ${rep}. ${materialDe(ej)}${c ? `, ${c}` : ''}.`; };
   const { nodo, cerrar } = hoja(`<h2>${esc(nombreCorto(ej))}</h2><p class="sub ej-linea" data-linea>${ejEnLinea(ej, linea())}</p>
     <div class="rd-cuerpo" data-cuerpo></div>
     <ul class="opciones">
@@ -541,7 +541,7 @@ function fichaEjercicio(slot, p, acciones = null, nav = null) {
       <li><button type="button" data-esfuerzo><span class="que"><b data-modo-txt>${esc(nombreModo(slot.ej))}</b><span>Cómo aprietas</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>
       ${nota ? `<li><button type="button" tabindex="-1"><span class="que"><b>${esc(nota)}</b><span>Tu nota</span></span></button></li>` : ''}
     </ul>
-    ${htmlComo(ej)}
+    ${htmlComo(ej, { hueco: slot })}
     ${acciones ? `<div class="ficha-acciones"><button class="boton piedra" type="button" data-cambiar>${icono('cambiar')}Cambiar</button><button class="boton piedra quitar" type="button" data-quitar>Quitar de hoy</button></div>` : ''}`);
   pintaCuerpo(nodo.querySelector('[data-cuerpo]'), ej);
   escalonar(nodo.querySelectorAll('.opciones li'), { desde: 120, retraso: 40 });
