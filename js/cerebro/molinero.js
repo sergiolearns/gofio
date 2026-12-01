@@ -145,7 +145,9 @@ export function siguienteSerie({ hecha, repsObjetivo, repMin, repMax, tipo = 'mu
     if (porFuerza >= unoMas - 1e-9) { peso = porFuerza; senal = 'sube'; }
     else if (hecha.reps >= repMax) { peso = unoMas; senal = 'sube'; }
     else { reps = Math.min(repMax, hecha.reps + 1); senal = 'mas'; }
-  } else if (hecha.peso - ideal >= Math.max(escalonMinimo(escalon), HOLGURA * hecha.peso) - 1e-9) {
+  } else if (hecha.peso - ideal >= (rir === 0 ? escalonMinimo(escalon) / 2 : Math.max(escalonMinimo(escalon), HOLGURA * hecha.peso)) - 1e-9) {
+    // v1.9 (G178) · Tras una serie al fallo no hay holgura: si la cuenta dice menos peso (aunque sea medio escalón), se baja.
+    // Antes, con el objetivo cumplido al fallo, proponía repetir peso y repeticiones dejando 1-2, y eso no sale.
     // Bajar lo que diga tu fuerza de ahora, redondeado al escalón más cercano, con tope.
     const suelo = redondearAEscalon(hecha.peso * (1 - TOPE_BAJADA), escalon, 'arriba');
     let p = redondearAEscalon(ideal, escalon, 'abajo');

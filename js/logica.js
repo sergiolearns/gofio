@@ -28,12 +28,37 @@ export const ajuste = (clave) => {
     case 'recordatorio': return a.recordatorio ?? true;
     case 'tostar': return a.tostar ?? true;            // R30: Tostar antes de moler (G115)
     case 'tostarModo': return a.tostarModo ?? 'cuerpo';
+    case 'comoLoHago': return a.comoLoHago ?? {};        // G178 · agarre, manos, pies… de cada ejercicio: { ejId: { agarre: 'Neutro' } }
+    case 'esfuerzo': return a.esfuerzo ?? 'margen';       // G178 · cómo aprietas: 'margen' | 'tope' | 'ultima'
+    case 'esfuerzoPor': return a.esfuerzoPor ?? {};       // G178 · y por ejercicio, si lo cambiaste en su ficha: { ejId: 'tope' }
+    case 'misEjercicios': return a.misEjercicios ?? [];   // G178 · los ejercicios creados por ti
     default: return a[clave];
   }
 };
 export async function ponerAjuste(clave, valor) { estado.ajustes[clave] = valor; await D.ponerAjuste(clave, valor); }
 
-export async function arrancar() { Object.assign(estado, await D.cargar()); }
+export async function arrancar() {
+  Object.assign(estado, await D.cargar());
+  // G178 · Tus ejercicios entran en el catálogo antes de pintar nada.
+  for (const e of ajuste('misEjercicios')) { try { G.registrarEjercicio(e); } catch { /* uno roto no tumba la app */ } }
+}
+/** G178 · Cómo haces un ejercicio (en una frase), y guardarlo. */
+export const comoHago = (ejId) => G.comoTexto(G.ejercicio(ejId), ajuste('comoLoHago')[ejId]);
+export async function ponerComo(ejId, clave, valor) { const t = { ...ajuste('comoLoHago') }; t[ejId] = { ...(t[ejId] ?? {}), [clave]: valor }; await ponerAjuste('comoLoHago', t); }
+/** G178 · Cómo aprietas en un ejercicio: lo suyo si lo cambiaste en su ficha; si no, lo de todos. */
+export const modoEsfuerzo = (ejId) => ajuste('esfuerzoPor')[ejId] ?? ajuste('esfuerzo');
+export async function ponerEsfuerzo(modo, ejId = null) {
+  if (!ejId) return ponerAjuste('esfuerzo', modo);
+  const t = { ...ajuste('esfuerzoPor') }; if (modo == null) delete t[ejId]; else t[ejId] = modo;
+  return ponerAjuste('esfuerzoPor', t);
+}
+/** G178 · Guardar un ejercicio propio (nuevo o cambiado). */
+export async function guardarEjercicioPropio(def) {
+  const e = G.ejercicioPropio({ id: def.id ?? `mio-${Date.now().toString(36)}`, ...def });
+  G.registrarEjercicio(e);
+  await ponerAjuste('misEjercicios', [...ajuste('misEjercicios').filter((x) => x.id !== e.id), e]);
+  return e;
+}
 
 export const hoy = () => G.hoyLocal();
 export const sesionesHechas = () => estado.sesiones.filter((s) => s.estado === 'hecha');
@@ -212,6 +237,7 @@ export function mandarAlFinal(sesion, k) { sesion.orden = [...ordenDe(sesion).fi
 
 export async function guardarSerie(sesion, i, { peso, reps, rir }) {
   const s = { id: D.id(), sesionId: sesion.id, slot: i, ejercicioId: sesion.plan[i].ej, fecha: sesion.fecha, ts: Date.now(), peso, reps, rir };
+  const como = comoHago(s.ejercicioId); if (como) s.como = como;   // G178 · el agarre, las manos o los pies de esa serie
   estado.series.push(s);
   await D.guardar('series', s);
   return s;

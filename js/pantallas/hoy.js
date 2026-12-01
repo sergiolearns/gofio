@@ -2,11 +2,12 @@
 // vuelta tras días sin ir (R14) y modo «día malo» (R21). Arriba, la muela gigante: un círculo de verdad que gira.
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, planDeHoy, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
-  siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion } from '../logica.js';
+  siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion, comoHago, modoEsfuerzo } from '../logica.js';
 import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe, colocarGrano } from '../ui.js';
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
 import { hojaTolva } from './serie.js';
+import { pintaCuerpo, htmlComo, activaComo, hojaEsfuerzo, nombreModo } from './ejercicio.js';
 import { reordenable } from '../reordenar.js';
 import * as C from '../comida/cocina.js';
 import { toque } from '../sonidos.js';
@@ -144,7 +145,11 @@ export function hoyPantalla(params = {}, nav) {
       const hechas = Math.min(hechasHueco[i0], p.series);
       const rep = e.repMin === e.repMax ? `de ${e.repMin}` : `de ${e.repMin} a ${e.repMax}`;
       const rr = p.rir;
-      const deja = !rr ? '' : rr.min === rr.max ? ` Deja ${rr.min}.` : rr.max - rr.min === 1 ? ` Deja ${rr.min} o ${rr.max}.` : ` Deja de ${rr.min} a ${rr.max}.`;
+      // G178 · «Cómo aprietas»: si la primera o la última va al fallo, se dice aquí (nunca en descarga, vuelta ni día malo).
+      const suave = descargaActiva() || vuelta.tipo === 'media' || vuelta.tipo === 'larga' || diaMaloActivo || !!e.diaMalo;
+      const modo = suave ? 'margen' : modoEsfuerzo(e.ej);
+      const dejaRir = !rr ? '' : rr.min === rr.max ? ` Deja ${rr.min}.` : rr.max - rr.min === 1 ? ` Deja ${rr.min} o ${rr.max}.` : ` Deja de ${rr.min} a ${rr.max}.`;
+      const deja = modo === 'tope' ? (G.alFalloPorModo('tope', hechas, p.series) ? ' La primera, al fallo.' : dejaRir) : modo === 'ultima' ? (p.series - hechas <= 1 ? ' Al fallo.' : ' La última, al fallo.') : dejaRir;
       const sube = p.accion === 'subir' && !p.descarga && p.vuelta !== 'larga' ? ' Hoy sube.' : '';
       const frase = `${enCurso && hechas ? `Serie ${Math.min(hechas + 1, p.series)} de ${p.series}, ${rep}.` : `${nSer(p.series)} ${rep}.`}${deja}${p.peso == null ? ' El peso, en la primera.' : sube}`;
       const unidad = ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? 'kg cada mancuerna' : 'kg';
@@ -199,21 +204,22 @@ export function hoyPantalla(params = {}, nav) {
     } });
     return true;
   };
-  const cambiar = (i) => cambiarHoy(ejercicios[i], ejercicios.map((e) => e.ej), async (nuevo) => {
+  const cambiarA = async (i, nuevo) => {
     const id = idBase(ejercicios[i]); const cambios = { ...rt.cambios };
     if (nuevo === id) delete cambios[id]; else cambios[id] = nuevo;
     await ponerRetoques(fecha, clave, { ...rt, cambios }); vibrar(); nav.refrescar();
-  });
+  };
+  const cambiar = (i) => cambiarHoy(ejercicios[i], ejercicios.map((e) => e.ej), (nuevo) => cambiarA(i, nuevo));
   nodo.querySelectorAll('.lista-hoy li').forEach((li) => {
     const i = Number(li.dataset.i);
-    const abrir = () => { if (li.dataset.arrastre) return; fichaEjercicio(ejercicios[i], presc[i], editable ? { quitar: () => quitar(i), cambiar: () => cambiar(i) } : null); };
+    const abrir = () => { if (li.dataset.arrastre) return; fichaEjercicio(ejercicios[i], presc[i], editable ? { quitar: () => quitar(i), cambiar: () => cambiar(i), cambiarA: (id) => cambiarA(i, id) } : null, nav); };
     if (editable) deslizable(li, { quitar: () => quitar(i), cambiar: () => cambiar(i) });
     li.addEventListener('click', abrir);
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
   });
   const tarjeta1 = nodo.querySelector('[data-primero]');
   if (tarjeta1) {
-    const abrir1 = () => fichaEjercicio(ejercicios[i0], presc[i0], editable ? { quitar: () => quitar(i0), cambiar: () => cambiar(i0) } : null);
+    const abrir1 = () => fichaEjercicio(ejercicios[i0], presc[i0], editable ? { quitar: () => quitar(i0), cambiar: () => cambiar(i0), cambiarA: (id) => cambiarA(i0, id) } : null, nav);
     tarjeta1.addEventListener('click', abrir1);
     tarjeta1.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir1(); } });
   }
@@ -518,23 +524,32 @@ function cambiarHoy(slot, yaHoy, elegir) {
   h.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', () => { cerrar(); elegir(b.dataset.ej); }));
 }
 
-/** Ficha de un ejercicio de la lista (se abre al tocarlo). Con «Cambiar» y «Quitar de hoy» si aún no has empezado. */
-function fichaEjercicio(slot, p, acciones = null) {
+/**
+ * Ficha de un ejercicio de la lista (se abre al tocarlo). G178: el cuerpo con lo que trabaja, cómo lo haces (material, agarre,
+ * manos, pies) y cómo aprietas. Con «Cambiar» y «Quitar de hoy» si aún no has empezado.
+ */
+function fichaEjercicio(slot, p, acciones = null, nav = null) {
   const ej = G.ejercicio(slot.ej);
-  const princ = Object.entries(ej.musculos).filter(([, f]) => f === 1).map(([m]) => musculoCorto(m));
-  const ayuda = Object.entries(ej.musculos).filter(([, f]) => f < 1).map(([m]) => musculoCorto(m));
-  const rep = slot.repMin === slot.repMax ? slot.repMin : `${slot.repMin}-${slot.repMax}`;
-  const rir = p.rir.min === p.rir.max ? p.rir.min : `${p.rir.min}-${p.rir.max}`;
+  const rep = slot.repMin === slot.repMax ? slot.repMin : `${slot.repMin} a ${slot.repMax}`;
   const nota = estado.notas[slot.ej]?.texto;
-  const { nodo, cerrar } = hoja(`<h2>${esc(nombreCorto(ej))}</h2><p class="sub ej-linea">${ejEnLinea(ej, `${materialDe(ej)}, ${p.series} × ${rep}, deja ${rir}`)}</p>
+  const linea = () => { const c = comoHago(slot.ej); return `${p.series} series de ${rep}. ${materialDe(ej)}${c ? `, ${c}` : ''}.`; };
+  const { nodo, cerrar } = hoja(`<h2>${esc(nombreCorto(ej))}</h2><p class="sub ej-linea" data-linea>${ejEnLinea(ej, linea())}</p>
+    <div class="rd-cuerpo" data-cuerpo></div>
     <ul class="opciones">
       <li><button type="button" tabindex="-1"><span class="que"><b class="num">${p.peso == null ? 'Lo pones tú' : `${kg(p.peso)} kg`}</b><span>Hoy</span></span></button></li>
       ${p.otraVez ? `<li><button type="button" tabindex="-1"><span class="que"><b class="num">${kg(p.otraVez.peso)} × ${p.otraVez.series.map((x) => x.reps).join(', ')}</b><span>La última vez</span></span></button></li>` : ''}
-      <li><button type="button" tabindex="-1"><span class="que"><b>${esc(princ.join(', ').replace(/^./, (c) => c.toUpperCase()))}</b><span>${ayuda.length ? `Ayudan: ${esc(ayuda.join(', '))}` : 'Trabaja'}</span></span></button></li>
+      <li><button type="button" data-esfuerzo><span class="que"><b data-modo-txt>${esc(nombreModo(slot.ej))}</b><span>Cómo aprietas</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>
       ${nota ? `<li><button type="button" tabindex="-1"><span class="que"><b>${esc(nota)}</b><span>Tu nota</span></span></button></li>` : ''}
     </ul>
+    ${htmlComo(ej)}
     ${acciones ? `<div class="ficha-acciones"><button class="boton piedra" type="button" data-cambiar>${icono('cambiar')}Cambiar</button><button class="boton piedra quitar" type="button" data-quitar>Quitar de hoy</button></div>` : ''}`);
+  pintaCuerpo(nodo.querySelector('[data-cuerpo]'), ej);
   escalonar(nodo.querySelectorAll('.opciones li'), { desde: 120, retraso: 40 });
+  activaComo(nodo, ej, {
+    alCambiar: () => { nodo.querySelector('[data-linea]').innerHTML = ejEnLinea(ej, linea()); },
+    alMaterial: acciones ? (id) => { cerrar(); acciones.cambiarA(id); const n = G.ejercicio(id); avisar(`${nombreCorto(n)}, ${materialDe(n).toLowerCase()}. Solo por hoy.`); } : null,
+  });
+  nodo.querySelector('[data-esfuerzo]').onclick = () => hojaEsfuerzo({ ejId: slot.ej, alCambiar: () => { nodo.querySelector('[data-modo-txt]').textContent = nombreModo(slot.ej); nav?.refrescar?.(); } });
   if (acciones) {
     nodo.querySelector('[data-cambiar]').onclick = () => { cerrar(); setTimeout(acciones.cambiar, 200); };
     nodo.querySelector('[data-quitar]').onclick = () => { cerrar(); acciones.quitar(); };

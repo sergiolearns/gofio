@@ -6,8 +6,9 @@ import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, p
 import * as S from '../sonidos.js';
 import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
 import { fuentes } from './comida.js';
+import { hojaEsfuerzo, nombreModo } from './ejercicio.js';
 
-export const VERSION = '0.3.8';
+export const VERSION = '0.3.9';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -116,6 +117,7 @@ ${instalacionVieja() ? `
       <li><div class="a-fila">${txt('Descanso largo', 'Ejercicios grandes.')}${paso('multi', mmss(desc.multi), 'descanso largo')}</div></li>
       <li><div class="a-fila">${txt('Descanso corto', 'Ejercicios pequeños.')}${paso('aislamiento', mmss(desc.aislamiento), 'descanso corto')}</div></li>
       <li><button class="a-fila" type="button" data-escalones>${txt('El material del gimnasio', esc(resumenEsc))}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-esfuerzo>${txt('Cómo aprietas', esc(nombreModo()), 'data-esfuerzo-sub')}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-cargas>${txt('Pesos de partida', cargasN ? `${cargasN} con peso. El resto, en la primera serie.` : 'En la primera serie de cada ejercicio.')}${CHEV}</button></li>
       <li><label class="a-fila">${txt('Tostar antes de moler', 'Movilidad del día, de 5 a 8 minutos. Se salta con un toque.')}${interruptor('data-tostar', ajuste('tostar') !== false)}</label></li>
     </ul>
@@ -197,6 +199,7 @@ ${instalacionVieja() ? `
   }));
   $('[data-escalones]').onclick = () => editarMaterial(() => nav.refrescar());
   $('[data-cargas]').onclick = () => editarCargas(() => nav.refrescar());
+  $('[data-esfuerzo]').onclick = () => hojaEsfuerzo({ alCambiar: () => { $('[data-esfuerzo-sub]').textContent = nombreModo(); } });
   $('[data-perfil]').onclick = () => editarPerfil(() => nav.refrescar());
   $('[data-objetivo]').onclick = () => editarObjetivo(() => nav.refrescar());
   $('[data-miscosas]').onclick = () => nav.ir('miscosas', {});
@@ -289,7 +292,7 @@ function editarPerfil(alTerminar) {
     <div><label class="fila"><span class="que">Peso</span><span class="campo-u"><input class="campo" data-perfil="peso" inputmode="decimal" placeholder="—" value="${perfil.peso ?? ''}" aria-label="Peso, en kilos"><small>kg</small></span></label>
     <label class="fila"><span class="que">Altura</span><span class="campo-u"><input class="campo" data-perfil="altura" inputmode="numeric" placeholder="—" value="${perfil.altura ?? ''}" aria-label="Altura, en centímetros"><small>cm</small></span></label>
     <label class="fila"><span class="que">Edad</span><span class="campo-u"><input class="campo" data-perfil="edad" inputmode="numeric" placeholder="—" value="${perfil.edad ?? ''}" aria-label="Edad, en años"><small>años</small></span></label>
-    <div class="fila"><span class="que">Sexo<small>Solo para la fórmula.</small></span><span class="par-chips" role="radiogroup" aria-label="Sexo">${[['hombre', 'Hombre'], ['mujer', 'Mujer']].map(([v, t]) => `<button type="button" role="radio" data-sexo="${v}" data-son="pop" aria-checked="${v === sexo}">${t}</button>`).join('')}</span></div></div>
+    <div class="fila"><span class="que">Sexo<small>Para la fórmula y el dibujo del cuerpo.</small></span><span class="par-chips" role="radiogroup" aria-label="Sexo">${[['hombre', 'Hombre'], ['mujer', 'Mujer']].map(([v, t]) => `<button type="button" role="radio" data-sexo="${v}" data-son="pop" aria-checked="${v === sexo}">${t}</button>`).join('')}</span></div></div>
     <div class="botones"><button class="boton" type="button">Guardar</button></div>`);
   nodo.querySelectorAll('[data-sexo]').forEach((b) => b.addEventListener('click', () => { sexo = b.dataset.sexo; nodo.querySelectorAll('[data-sexo]').forEach((x) => x.setAttribute('aria-checked', String(x === b))); vibrar(); }));
   nodo.querySelector('.boton').onclick = async () => {

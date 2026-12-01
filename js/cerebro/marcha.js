@@ -58,7 +58,9 @@ export const GRUPOS = [
 export function ejerciciosDeGrupo(grupo, excluir = [], lista = EJERCICIOS) {
   const g = GRUPOS.find(([id]) => id === grupo);
   if (!g) return [];
-  return lista.filter((e) => !excluir.includes(e.id) && Object.entries(e.musculos).some(([m, f]) => f === 1 && g[2].includes(m)));
+  // Un ejercicio tuyo que solo marca partes que Gofio aún no cuenta (trapecio, lumbares…) va al grupo del que se parece.
+  const tabla = (e) => (Object.values(e.musculos).some((f) => f === 1) ? e.musculos : lista.find((x) => x.id === e.parecidoA)?.musculos ?? {});
+  return lista.filter((e) => !excluir.includes(e.id) && Object.entries(tabla(e)).some(([m, f]) => f === 1 && g[2].includes(m)));
 }
 
 /**

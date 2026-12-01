@@ -3,6 +3,7 @@
 // R9: 1 = músculo principal (serie directa); 0,5 = músculo que ayuda (serie indirecta).
 // carga (máquinas, G123): 'discos' si se carga con discos a los dos lados; si no, placas. Se cambia en la libreta
 // («Se carga con»), así una misma máquina vale para los dos tipos y no se duplican ejercicios.
+import { musculosDePartes } from './musculos.js';
 
 const E = (id, nombre, patron, tipo, equipo, musculos, extra = {}) =>
   ({ id, nombre, patron, tipo, equipo, musculos, ...extra });
@@ -39,7 +40,7 @@ export const EJERCICIOS = [
   // Pierna
   E('sentadilla-hack', 'Sentadilla hack', 'sentadilla', 'multi', 'maquina', { cuadriceps: 1, gluteo: 0.5 }, { carga: 'discos' }),
   E('sentadilla-smith', 'Sentadilla en Smith', 'sentadilla', 'multi', 'smith', { cuadriceps: 1, gluteo: 0.5 }),
-  E('prensa', 'Prensa, pies bajos', 'sentadilla', 'multi', 'maquina', { cuadriceps: 1, gluteo: 0.5 }, { carga: 'discos' }),
+  E('prensa', 'Prensa', 'sentadilla', 'multi', 'maquina', { cuadriceps: 1, gluteo: 0.5 }, { carga: 'discos' }),
   E('sentadilla-bulgara', 'Sentadilla búlgara', 'sentadilla', 'multi', 'mancuernas', { cuadriceps: 1, gluteo: 0.5 }),
   E('sentadilla-barra', 'Sentadilla con barra', 'sentadilla', 'multi', 'barra', { cuadriceps: 1, gluteo: 0.5 }),
   E('zancadas-mancuernas', 'Zancadas con mancuernas', 'sentadilla', 'multi', 'mancuernas', { cuadriceps: 1, gluteo: 0.5 }),
@@ -120,3 +121,73 @@ const CORTO = {
 };
 export const nombreCorto = (ej) => CORTO[ej.id] ?? ej.nombre;
 export const materialDe = (ej) => MATERIAL[ej.equipo] ?? '';
+
+// ── G178 · El mismo movimiento, cómo lo haces ─────────────────────────────────────────────────────────────
+// Un ejercicio = un movimiento con nombre limpio + cómo lo haces. Lo que cambia el peso (el material, hacerlo a una mano, la
+// máquina) es otro ejercicio del catálogo con su propio historial: son «hermanos». Lo demás (agarre, manos, pies, banco) es
+// una etiqueta que se guarda con la serie: no hay pruebas de que cambie qué músculo crece, así que las cuentas no cambian
+// (investigacion/ejercicios-y-esfuerzo-2026-12-01.md).
+
+// La máquina de un movimiento suele tener otro nombre: va con su familia para que salga entre los materiales.
+const FAMILIA = { 'press-convergente': 'Press inclinado', 'press-plano-mancuernas': 'Press de banca', 'press-pecho-maquina': 'Press de banca', 'jalon-pecho': 'Jalón', 'peck-deck-inverso': 'Pájaros' };
+export const familia = (ej) => FAMILIA[ej.id] ?? nombreCorto(ej);
+/** Los hermanos de un ejercicio: mismo movimiento y misma familia, con otro material. Él incluido, en el orden del catálogo. */
+export function hermanos(id, lista = EJERCICIOS, catalogo = CATALOGO) {
+  const e = ejercicio(id, catalogo);
+  if (e.propio) return [e];
+  return lista.filter((x) => !x.propio && x.patron === e.patron && familia(x) === familia(e));
+}
+// El mismo ejercicio a una mano (o a una pierna): otro historial, porque el peso no es el mismo.
+const UNA = { 'remo-polea-sentado': 'remo-polea-unilateral', 'jalon-pecho': 'jalon-unilateral', 'extension-cuadriceps': 'extension-cuadriceps-unilateral' };
+const DOS = Object.fromEntries(Object.entries(UNA).map(([a, b]) => [b, a]));
+/** Si el ejercicio tiene pareja a una mano: { id, activo (este ya es el de una mano), titulo }. Si no, null. */
+export function aUnaMano(id) {
+  const otro = UNA[id] ?? DOS[id];
+  return otro ? { id: otro, activo: !!DOS[id], titulo: id.startsWith('extension-cuadriceps') ? 'A una pierna' : 'A una mano' } : null;
+}
+const AGARRE = ['Prono', 'Supino', 'Neutro'], MANOS = ['Juntas', 'A los hombros', 'Abiertas'];
+/** Las etiquetas que se pueden elegir en un ejercicio: [[clave, título, opciones, la de siempre], ...]. */
+export function opcionesDe(ej) {
+  const o = [];
+  if (ej.patron === 'tiron-vertical' || ej.patron === 'tiron-horizontal') { o.push(['agarre', 'Agarre', AGARRE, ej.id.includes('supinas') ? 'Supino' : ej.patron === 'tiron-vertical' && ej.id !== 'jalon-estrecho-neutro' && !ej.unilateral ? 'Prono' : 'Neutro']); if (!ej.unilateral && ej.equipo !== 'mancuernas') o.push(['manos', 'Manos', MANOS, ej.id === 'jalon-estrecho-neutro' ? 'Juntas' : 'A los hombros']); }
+  if (ej.patron?.startsWith('empuje')) {
+    if (ej.equipo === 'barra' || ej.equipo === 'smith') o.push(['manos', 'Manos', MANOS, 'A los hombros']);
+    if (ej.equipo === 'mancuernas') o.push(['agarre', 'Agarre', ['Prono', 'Neutro'], 'Prono']);
+    if (ej.patron === 'empuje-inclinado' && ej.equipo !== 'maquina') o.push(['banco', 'Banco', ['A 30°', 'A 45°'], 'A 30°']);
+  }
+  if (ej.patron === 'sentadilla' && (ej.equipo === 'maquina' || ej.equipo === 'smith' || ej.equipo === 'barra')) { o.push(['pies', 'Pies', ['Altos', 'Medios', 'Bajos'], ej.id === 'prensa' ? 'Bajos' : 'Medios']); o.push(['apertura', 'Separación', ['Juntos', 'A la cadera', 'Abiertos'], 'A la cadera']); }
+  if (ej.patron === 'curl' && ej.equipo !== 'maquina') o.push(['agarre', 'Agarre', ['Supino', 'Neutro', 'Prono'], ej.id === 'curl-martillo' ? 'Neutro' : 'Supino']);
+  return o;
+}
+const FRASE = { agarre: (v) => `agarre ${v.toLowerCase()}`, manos: (v) => `manos ${v.toLowerCase()}`, banco: (v) => `banco ${v.toLowerCase()}`, pies: (v) => `pies ${v.toLowerCase()}`, apertura: (v) => (v === 'A la cadera' ? '' : `pies ${v.toLowerCase()}`) };
+/** Cómo lo haces, con lo elegido (o lo de siempre): { agarre: 'Neutro', … }. */
+export function comoDe(ej, elegido = {}) { return Object.fromEntries(opcionesDe(ej).map(([k, , ops, def]) => [k, ops.includes(elegido?.[k]) ? elegido[k] : def])); }
+/** En una frase corta para debajo del nombre: «agarre neutro, manos juntas». Vacío si el ejercicio no tiene etiquetas. */
+export function comoTexto(ej, elegido = {}) { return Object.entries(comoDe(ej, elegido)).map(([k, v]) => FRASE[k](v)).filter(Boolean).join(', '); }
+
+// ── G178 · Tu ejercicio ───────────────────────────────────────────────────────────────────────────────────
+/**
+ * Un ejercicio creado por ti: nombre, material, a cuál se parece (de ahí salen el movimiento y si es multiarticular o de
+ * aislamiento) y sus músculos (R9: 1 lo que más trabaja, 0,5 lo que ayuda). Devuelve el ejercicio o lanza si falta algo.
+ */
+export function ejercicioPropio({ id, nombre, equipo, parecidoA, principal = [], ayuda = [], partes = null }, catalogo = CATALOGO) {
+  const base = ejercicio(parecidoA, catalogo);
+  const n = String(nombre ?? '').trim().slice(0, 40);
+  if (!n) throw new Error('Falta el nombre');
+  if (!MATERIAL[equipo]) throw new Error('Falta el material');
+  // Con el cuerpo se marcan partes (lo que se dibuja); las cuentas de R9 salen de ahí. Sin partes, vienen los músculos tal cual.
+  if (partes ? !partes.principal?.length : !principal.length) throw new Error('Falta lo que más trabaja');
+  const musculos = partes ? musculosDePartes(partes)
+    : { ...Object.fromEntries(ayuda.filter((m) => !principal.includes(m)).map((m) => [m, 0.5])), ...Object.fromEntries(principal.map((m) => [m, 1])) };
+  return { id, nombre: n, patron: base.patron, tipo: base.tipo, equipo, musculos, propio: true, parecidoA: base.id,
+    ...(partes ? { partes: { principal: [...partes.principal], ayuda: (partes.ayuda ?? []).filter((x) => !partes.principal.includes(x)) } } : {}),
+    ...(equipo === 'lastre' ? { lastre: true } : {}) };
+}
+/** Mete (o cambia) un ejercicio propio en el catálogo, para que salga en «Cambiar», «Otra maña» y «Añadir ejercicio». */
+export function registrarEjercicio(e) {
+  const k = EJERCICIOS.findIndex((x) => x.id === e.id);
+  if (k >= 0) EJERCICIOS[k] = e; else EJERCICIOS.push(e);
+  CATALOGO[e.id] = e;
+  return e;
+}
+export const MATERIALES = Object.entries(MATERIAL);
