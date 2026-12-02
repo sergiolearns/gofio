@@ -4,7 +4,7 @@
 // y la muela del descanso llega rodando (storyboard y prototipo v5). Sonidos: G83.
 import * as G from '../cerebro/index.js';
 import { estado, prescripcion, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
-  escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe } from '../logica.js';
+  escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe, pesoCuerpo } from '../logica.js';
 import { el, esc, kg, mmss, icono, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
   pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe, PUNTOS, hojaOpciones } from '../ui.js';
 import * as S from '../sonidos.js';
@@ -12,7 +12,7 @@ import { descansoEnCurso, molienda } from '../avisos.js';
 import { aLaBrega } from '../amoler.js';
 import { hojaMolienda, hojaSerie, granoTocado } from './molienda.js';
 import { abrirLibreta } from './libreta.js';
-import { hojaComo, hojaCrear } from './ejercicio.js';
+import { hojaComo, hojaCrear, hojaCuerpo } from './ejercicio.js';
 
 /** G178 · ¿Esta serie va al fallo por «Cómo aprietas»? Nunca en descarga, vuelta de un parón ni día malo. */
 const falloDe = (s, k, n) => G.alFalloPorModo(modoEsfuerzo(s.plan[k].ej), n, s.plan[k].series, { suave: s.modo !== 'normal' || s.vuelta === 'media' || s.vuelta === 'larga' || !!s.plan[k].diaMalo });
@@ -578,6 +578,8 @@ export function seriePantalla(params, nav) {
     nav.reemplazar('serie', { sesionId: s.id, i, anima: true }, { sinAnimacion: true });
   };
   nodo.querySelectorAll('[data-cambiar]').forEach((b) => { b.onclick = () => otraMana(s, i, alCambiar); });
+  // G184 · Con lastre la cuenta necesita tu peso: si no lo hay (ni apuntado ni en el perfil), se pide; como mucho, una vez al día.
+  if (ej.lastre && !arrimando && !hechas.length && !pesoCuerpo() && ajuste('cuerpoPreguntado') !== s.fecha) setTimeout(() => { if (nodo.isConnected && !document.querySelector('.hoja')) hojaCuerpo({ fecha: s.fecha, alGuardar: alCambiar }); }, 700);
   nodo.querySelector('[data-como]')?.addEventListener('click', () => hojaComo(slot.ej, {
     hueco: slot,
     alCambiar: () => { const t = nodo.querySelector('[data-como-txt]'); if (t) t.textContent = comoLinea(); nodo.querySelector('[data-como]').setAttribute('aria-label', `Cómo lo haces: ${comoLinea()}. Cambiar`); },

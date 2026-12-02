@@ -92,9 +92,13 @@ function recortarR10(items, catalogo) {
 
 // R25 · Mínimos semanales que busca la propuesta (R9): la franja (10) con 3 días o más; con menos días, lo que cabe.
 const PRINCIPALES = ['pecho', 'dorsal', 'hombro-lateral', 'biceps', 'triceps', 'cuadriceps', 'isquios'];
-// Los cinco pequeños (trapecio, lumbares…) no se persiguen aquí: las plantillas no llevan su trabajo directo y subir remos o
-// sentadillas para dárselo descuadraría lo demás. Su mínimo lo enseña «Mi semana» y se cubre con «Añadir ejercicio».
-const objetivoSemanal = (m, d) => (MENORES.includes(m) ? 0 : PRINCIPALES.includes(m) ? (d >= 3 ? 10 : d === 2 ? 7 : 4) : (d >= 3 ? 6 : d === 2 ? 4 : 2));
+// G184 · Los cinco pequeños (trapecio, lumbares, antebrazo, aductores, tibial) también se buscan: su mínimo de 4 (R9) con 3 días
+// o más y 2 con dos días. Como ninguna plantilla lleva su trabajo directo, el equilibrado les añade un ejercicio de
+// aislamiento (encogimientos, extensión lumbar, curl de muñeca, aductores, tibial) en el día que mejor les va y con tiempo
+// libre. Nunca se suben remos ni sentadillas para dárselo: solo cuenta el ejercicio donde el músculo es lo que más trabaja.
+// Van los últimos: primero se cubre lo de los doce de siempre.
+const AFINES = { trapecio: ['dorsal'], lumbares: ['isquios', 'dorsal'], antebrazo: ['biceps'], aductores: ['cuadriceps'], tibial: ['gemelos', 'cuadriceps'] };
+const objetivoSemanal = (m, d) => (MENORES.includes(m) ? (d >= 3 ? 4 : d === 2 ? 2 : 0) : PRINCIPALES.includes(m) ? (d >= 3 ? 10 : d === 2 ? 7 : 4) : (d >= 3 ? 6 : d === 2 ? 4 : 2));
 const TECHO = 20; // R9: por encima de 20 cada serie rinde poco
 
 /**
@@ -120,7 +124,7 @@ function equilibrar(dias, d, tope, catalogo) {
       if (mejor) { dias[mejor.di][mejor.j][1] -= 1; continue; }
     }
     // 2) Subir al más atrasado.
-    const falta = IDS_MUSCULOS.map((m) => [m, objetivoSemanal(m, d) - v[m]]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]);
+    const falta = IDS_MUSCULOS.map((m) => [m, objetivoSemanal(m, d) - v[m]]).filter(([, x]) => x > 0).sort((a, b) => MENORES.includes(a[0]) - MENORES.includes(b[0]) || b[1] - a[1]);
     let hecho = false;
     for (const [m] of falta) {
       let mejor = null;
@@ -139,7 +143,7 @@ function equilibrar(dias, d, tope, catalogo) {
         if (cambio || (ejercicio(ej, catalogo).musculos[m] ?? 0) !== 1 || n >= 5) return;
         const donante = items.findIndex(([ej2, n2], k) => k !== j && n2 > 2
           && (ejercicio(ej2, catalogo).musculos[m] ?? 0) === 0
-          && Object.entries(ejercicio(ej2, catalogo).musculos).filter(([, f]) => f === 1).every(([mm]) => v[mm] - 1 >= objetivoSemanal(mm, d) + 1));
+          && Object.entries(ejercicio(ej2, catalogo).musculos).filter(([, f]) => f === 1).every(([mm]) => v[mm] - 1 >= objetivoSemanal(mm, d) + (MENORES.includes(m) ? 3 : 1)));   // a un pequeño solo le cede quien va muy sobrado
         if (donante >= 0) {
           const prueba = items.map((x) => [...x]); prueba[j][1] += 1; prueba[donante][1] -= 1;
           if (!IDS_MUSCULOS.some((mm) => volumen(prueba.map(([e, k]) => ({ ej: e, series: k })), catalogo)[mm] > TOPE_SESION)) cambio = { di, j, donante };
@@ -151,8 +155,34 @@ function equilibrar(dias, d, tope, catalogo) {
       if (!extra) continue;
       const libres = dias.map((items, di) => [di, tope - items.reduce((s, [, n]) => s + n, 0)])
         .filter(([di, libre]) => libre >= 2 && !dias[di].some(([ej]) => ejercicio(ej, catalogo).patron === extra.patron))
-        .sort((a, b) => b[1] - a[1]);
+        // Un pequeño va al día de los músculos con los que trabaja (los aductores con la pierna, el trapecio con la espalda).
+        .map(([di, libre]) => [di, libre, (AFINES[m] ?? []).some((a) => dias[di].some(([ej]) => ejercicio(ej, catalogo).musculos[a] === 1)) ? 1 : 0])
+        .sort((a, b) => b[2] - a[2] || b[1] - a[1]);
       if (libres.length) { dias[libres[0][0]].push([extra.id, 2]); hecho = true; break; }
+      // G184 · Para un pequeño, si ningún día tiene hueco, se le hace sitio: dos series de lo que más sobrado va esa semana
+      // (que se queda, como poco, una por encima de su mínimo), en el día que mejor le va.
+      if (!MENORES.includes(m)) continue;
+      const candidatos = dias.map((items, di) => [di, (AFINES[m] ?? []).some((af) => items.some(([ej]) => ejercicio(ej, catalogo).musculos[af] === 1)) ? 1 : 0])
+        .filter(([di]) => !dias[di].some(([ej]) => ejercicio(ej, catalogo).patron === extra.patron)).sort((x, y) => y[1] - x[1]);
+      for (const [di] of candidatos) {
+        const prueba = dias[di].map((x) => [...x]), vv = { ...v };
+        let quitadas = 0;
+        while (quitadas < 2) {
+          let don = null;
+          prueba.forEach(([ej2, n2], k) => {
+            if (n2 <= 2) return;
+            const pr = Object.entries(ejercicio(ej2, catalogo).musculos).filter(([, f]) => f === 1).map(([mm]) => mm);
+            if (!pr.length || pr.some((mm) => MENORES.includes(mm))) return;
+            const sobra = Math.min(...pr.map((mm) => vv[mm] - 1 - objetivoSemanal(mm, d)));
+            if (sobra >= 1 && (!don || sobra > don.sobra)) don = { k, sobra };
+          });
+          if (!don) break;
+          for (const [mm, f] of Object.entries(ejercicio(prueba[don.k][0], catalogo).musculos)) vv[mm] -= f;
+          prueba[don.k][1] -= 1; quitadas += 1;
+        }
+        if (quitadas === 2) { dias[di] = prueba; dias[di].push([extra.id, 2]); hecho = true; break; }
+      }
+      if (hecho) break;
     }
     if (!hecho) return;
   }

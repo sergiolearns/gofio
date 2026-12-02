@@ -1,6 +1,6 @@
 // G178 · Los ejercicios y el esfuerzo (tablero 35): el cuerpo, «Cómo lo haces», «Tu ejercicio» y «Cómo aprietas».
 import * as G from '../cerebro/index.js';
-import { ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo } from '../logica.js';
+import { ponerAjuste, ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo } from '../logica.js';
 import { hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
 import * as S from '../sonidos.js';
 
@@ -155,4 +155,21 @@ export function hojaMisEjercicios({ alCambiar = null } = {}) {
   const otra = () => { alCambiar?.(); setTimeout(() => hojaMisEjercicios({ alCambiar }), 260); };
   nodo.querySelectorAll('[data-ej]').forEach((b) => { b.onclick = () => { const e = mios.find((x) => x.id === b.dataset.ej); cerrar(); setTimeout(() => hojaCrear({ editar: e, alCrear: otra }), 220); }; });
   nodo.querySelector('[data-nuevo]').onclick = () => { cerrar(); setTimeout(() => hojaCrear({ alCrear: otra }), 220); };
+}
+
+/**
+ * G184 · «¿Cuánto pesas?»: con lastre la cuenta va sobre tu peso más el lastre (R29). Si no hay peso apuntado ni en el perfil,
+ * se pide aquí, como mucho una vez al día. Se guarda en el perfil; tu peso de cada mañana, si lo apuntas, manda sobre este.
+ */
+export function hojaCuerpo({ fecha, alGuardar = null } = {}) {
+  ponerAjuste('cuerpoPreguntado', fecha);
+  const { nodo, cerrar } = hoja(`<h2>¿Cuánto pesas?</h2><p class="sub">Con lastre, lo que mueves es tu peso más el lastre. Con tu peso, el que te propone Gofio acierta más.</p>
+    <div><label class="fila"><span class="que">Peso</span><span class="campo-u"><input class="campo" data-kg inputmode="decimal" placeholder="—" aria-label="Peso, en kilos" autocomplete="off"><small>kg</small></span></label></div>
+    <div class="botones"><button class="boton" type="button" data-guardar>Guardar</button><button class="boton plano grande" type="button" data-no>Ahora no</button></div>`);
+  nodo.querySelector('[data-no]').onclick = () => cerrar();
+  nodo.querySelector('[data-guardar]').onclick = async () => {
+    const v = parseFloat(nodo.querySelector('[data-kg]').value.replace(',', '.'));
+    if (!(v >= 30 && v <= 250)) { avisar('Pon tu peso en kilos.'); nodo.querySelector('[data-kg]').focus(); return; }
+    await ponerAjuste('perfil', { ...ajuste('perfil'), peso: v }); vibrar(); cerrar(); alGuardar?.();
+  };
 }

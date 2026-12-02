@@ -236,3 +236,29 @@ test('R29 v1.9 (G183) · «¿cuántas más?»: con el número de verdad el peso 
   // La fuerza estimada (R11) no ve el número: usa el 4 con el que se guarda la serie.
   assert.equal(G.e1rm(40, 10, 4), 40 * (1 + 14 / 30));
 });
+
+test('R25 (G184) · la propuesta de rutina también busca el mínimo de los cinco pequeños, sin pasarse de tiempo ni dejar cortos a los doce', () => {
+  const series = (p) => p.dias.map((d) => d.ejercicios.reduce((s, e) => s + e.series, 0));
+  const directos = (p) => p.dias.flatMap((d) => d.ejercicios).filter((e) => G.MENORES.some((m) => G.ejercicio(e.ej).musculos[m] === 1));
+  // Con tiempo (4 días de 75 min, 5 de 60, 6 de 90, 3 de 90): los cinco llegan a 4 con ejercicios suyos.
+  for (const [dias, minutos] of [[4, 75], [5, 60], [6, 90], [3, 90]]) {
+    const p = G.proponerRutina({ dias, minutos, objetivo: 'recomposicion' }), v = G.volumenPlantilla(p);
+    for (const m of G.MENORES) assert.ok(v[m] >= 4, `${dias} días de ${minutos}: ${m} ${v[m]}`);
+    assert.ok(directos(p).length >= 2, `${dias} días de ${minutos}: lleva trabajo directo`);
+    for (const e of directos(p)) assert.ok(e.series >= 2 && e.series <= 5 && G.ejercicio(e.ej).tipo === 'aislamiento', e.ej);
+    // Nadie pasa de R10 en un día, ningún día repite movimiento de los pequeños, y los doce no bajan de la franja por cederles series.
+    for (const d of p.dias) {
+      const vd = G.volumen(d.ejercicios);
+      for (const m of G.IDS_MUSCULOS) assert.ok(vd[m] <= G.TOPE_SESION, `${d.nombre}: ${m} ${vd[m]}`);
+      const pats = d.ejercicios.filter((e) => G.MENORES.some((m) => G.ejercicio(e.ej).musculos[m] === 1)).map((e) => G.ejercicio(e.ej).patron);
+      assert.equal(new Set(pats).size, pats.length, d.nombre);
+    }
+    for (const m of ['pecho', 'dorsal', 'hombro-lateral', 'biceps', 'triceps', 'cuadriceps', 'isquios']) assert.ok(v[m] >= 10, `${dias} días de ${minutos}: ${m} ${v[m]}`);
+  }
+  // El tiempo manda: ninguna sesión se alarga por ellos (mismas series por día que caben en los minutos).
+  assert.ok(series(G.proponerRutina({ dias: 4, minutos: 75 })).every((n) => n <= 25));
+  assert.ok(series(G.proponerRutina({ dias: 5, minutos: 60 })).every((n) => n <= 20));
+  // Con poco tiempo (3 días de 45 min) primero van los doce: no se añade nada para los pequeños.
+  assert.equal(directos(G.proponerRutina({ dias: 3, minutos: 45 })).length, 0);
+  assert.equal(directos(G.proponerRutina({ dias: 2, minutos: 60 })).length, 0);
+});
