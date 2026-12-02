@@ -128,41 +128,51 @@ export function fatigaEsperada(hecha, anteriores = []) {
  *    (hasta un 25 %); para subir, solo si sobró mucho (margen ≥ 3): también lo que diga tu fuerza (v1.8), hasta un 25 %.
  * @returns {{peso:number, reps:number, senal:'igual'|'sube'|'baja'|'mas', margen:number, fuerza:number}}
  */
-export function siguienteSerie({ hecha, repsObjetivo, repMin, repMax, tipo = 'multi', escalon, mejorReciente = 0, anteriores = [] }) {
+export function siguienteSerie({ hecha, repsObjetivo, repMin, repMax, tipo = 'multi', escalon, mejorReciente = 0, anteriores = [], cuerpo = 0 }) {
+  // v1.9 (G183) · Con lastre (dominadas, fondos) lo que mueves es tu peso más el lastre. Con `cuerpo` (tus kilos) toda la cuenta
+  // va sobre ese total y al final se le resta: así 10 kg de lastre con 75 de cuerpo son 85, no 10, y la cuenta reacciona como
+  // en cualquier otro ejercicio. `mejorReciente` y `anteriores` vienen ya con el cuerpo sumado. Sin `cuerpo`, como siempre.
+  const c = cuerpo > 0 ? cuerpo : 0;
+  const tot = (lastre) => lastre + c;
+  const red = (total, modo) => Math.max(0, redondearAEscalon(total - c, escalon, modo)) + c;
+  const sig = (total, d) => Math.max(0, siguienteEscalon(total - c, escalon, d)) + c;
+  const P = tot(hecha.peso);
   const ro = rirObjetivo(tipo);
-  const rir = Math.min(4, Math.max(0, hecha.rir ?? ro.max));
+  // v1.9 (G183) · «¿Cuántas más?»: la reserva puede venir con su número (hasta 10); antes «4 o más» se quedaba en 4.
+  // La serie se guarda con «4 o más» (4), como siempre, para no hinchar la fuerza estimada; lo que dijiste que sobraba va en `sobraban`.
+  const rir = Math.min(10, Math.max(0, hecha.sobraban ?? hecha.rir ?? ro.max));
   const objetivo = Math.max(repMin, Math.min(repMax, repsObjetivo ?? repMin));
   const margen = hecha.reps + rir - (objetivo + ro.max);
-  const fuerza = e1rm(hecha.peso, hecha.reps, rir) * (1 - fatigaEsperada({ ...hecha, rir }, anteriores));
+  const fuerza = e1rm(P, hecha.reps, rir) * (1 - fatigaEsperada({ ...hecha, peso: P, rir }, anteriores.map((x) => ({ ...x, peso: tot(x.peso) }))));
   const ideal = fuerza / (1 + (objetivo + (ro.min + ro.max) / 2) / 30);
-  let peso = hecha.peso, reps = objetivo, senal = 'igual';
+  let peso = P, reps = objetivo, senal = 'igual';
   if (margen >= UMBRAL_MARGEN) {
     // v1.8 (G174) · Hacia arriba, la misma cuenta que hacia abajo: el peso que tu fuerza de ahora dice para las reps
     // objetivo, no un escalón fijo. Antes subía un escalón aunque sobrara mucho. Como mucho, un 25 % de golpe.
-    const unoMas = siguienteEscalon(hecha.peso, escalon, +1);
-    const techo = redondearAEscalon(hecha.peso * (1 + TOPE_SUBIDA), escalon, 'abajo');
-    const porFuerza = Math.min(redondearAEscalon(ideal, escalon, 'abajo'), Math.max(techo, unoMas));
+    const unoMas = sig(P, +1);
+    const techo = red(P * (1 + TOPE_SUBIDA), 'abajo');
+    const porFuerza = Math.min(red(ideal, 'abajo'), Math.max(techo, unoMas));
     if (porFuerza >= unoMas - 1e-9) { peso = porFuerza; senal = 'sube'; }
     else if (hecha.reps >= repMax) { peso = unoMas; senal = 'sube'; }
     else { reps = Math.min(repMax, hecha.reps + 1); senal = 'mas'; }
-  } else if (hecha.peso - ideal >= (rir === 0 ? escalonMinimo(escalon) / 2 : Math.max(escalonMinimo(escalon), HOLGURA * hecha.peso)) - 1e-9) {
+  } else if (P - ideal >= (rir === 0 ? escalonMinimo(escalon) / 2 : Math.max(escalonMinimo(escalon), HOLGURA * P)) - 1e-9) {
     // v1.9 (G178) · Tras una serie al fallo no hay holgura: si la cuenta dice menos peso (aunque sea medio escalón), se baja.
     // Antes, con el objetivo cumplido al fallo, proponía repetir peso y repeticiones dejando 1-2, y eso no sale.
     // Bajar lo que diga tu fuerza de ahora, redondeado al escalón más cercano, con tope.
-    const suelo = redondearAEscalon(hecha.peso * (1 - TOPE_BAJADA), escalon, 'arriba');
-    let p = redondearAEscalon(ideal, escalon, 'abajo');
-    const arriba = siguienteEscalon(p, escalon, +1);
-    if (arriba < hecha.peso && ideal - p > arriba - ideal) p = arriba;
+    const suelo = red(P * (1 - TOPE_BAJADA), 'arriba');
+    let p = red(ideal, 'abajo');
+    const arriba = sig(p, +1);
+    if (arriba < P && ideal - p > arriba - ideal) p = arriba;
     p = Math.max(p, suelo);
-    if (p < hecha.peso - 1e-9) { peso = p; senal = 'baja'; }
+    if (p < P - 1e-9) { peso = p; senal = 'baja'; }
   }
   // Ley 7 · Seguridad (R8): nada por encima de un 10 % sobre tu mejor fuerza estimada reciente.
-  if (mejorReciente > 0 && peso > hecha.peso) {
+  if (mejorReciente > 0 && peso > P) {
     // Si el salto se pasa del tope, se baja escalón a escalón hasta el que cabe (antes era un solo escalón: o cabía o no).
-    while (peso > hecha.peso + 1e-9 && e1rm(peso, reps, ro.min) > TOPE_SEGURIDAD * mejorReciente) peso = siguienteEscalon(peso, escalon, -1);
-    if (!(peso > hecha.peso + 1e-9)) { peso = hecha.peso; senal = 'igual'; }
+    while (peso > P + 1e-9 && e1rm(peso, reps, ro.min) > TOPE_SEGURIDAD * mejorReciente) peso = sig(peso, -1);
+    if (!(peso > P + 1e-9)) { peso = P; senal = 'igual'; }
   }
-  return { peso: r2(peso), reps, senal, margen, fuerza: r2(fuerza) };
+  return { peso: r2(peso - c), reps, senal, margen, fuerza: r2(fuerza) };
 }
 
 /**

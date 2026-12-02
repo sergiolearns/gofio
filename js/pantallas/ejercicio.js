@@ -13,8 +13,6 @@ function leyenda(ej) {
   if (ej.partes) return { pr: ej.partes.principal.map((p) => G.NOMBRE_PARTE[p]), ay: ej.partes.ayuda.map((p) => G.NOMBRE_PARTE[p]) };
   const pr = Object.entries(ej.musculos).filter(([, f]) => f >= 1).map(([m]) => MUSCULO[m]), ay = Object.entries(ej.musculos).filter(([, f]) => f < 1).map(([m]) => MUSCULO[m]);
   // El press inclinado: el pecho alto es lo que más trabaja; el resto del pecho ayuda (un ensayo, en gente sin entrenar).
-  // Lo que también trabaja y aún no tiene objetivo (trapecio, lumbares, antebrazo, aductores).
-  for (const [p, f] of Object.entries(G.extraDe(ej))) (f >= 1 ? pr : ay).push(G.NOMBRE_PARTE[p]);
   if (ej.patron === 'empuje-inclinado' && pr.includes('Pecho')) return { pr: pr.map((n) => (n === 'Pecho' ? 'Pecho alto' : n)), ay: ['Pecho', ...ay] };
   return { pr, ay };
 }
@@ -41,7 +39,7 @@ const chips = (attr, xs, on) => `<div class="fila-chips como-chips">${xs.map(([v
 export function htmlComo(ej, { titulo = true, hueco = null } = {}) {
   const hs = G.hermanos(ej.id), ops = G.opcionesDe(ej), mio = G.comoDe(ej, comoElegido(ej.id, hueco)), una = G.aUnaMano(ej.id);
   const notas = [ESTUDIO(ej),
-    ops.length ? `${enFrase(ops.map(([, t]) => ART[t]))} ${ops.length > 1 ? 'son' : 'es'} a tu gusto: no hay pruebas de que ${ops.length > 1 ? 'cambien' : 'cambie'} qué músculo crece, así que Gofio cuenta lo mismo.` : '',
+    ops.length ? `${enFrase(ops.map(([, t]) => ART[t]))} ${ops.length > 1 ? 'son' : 'es'} a tu gusto: no hay pruebas de que ${ops.length > 1 ? 'cambien' : 'cambie'} qué músculo crece, así que Gofio cuenta lo mismo. El peso que te propone sí mira la última vez que lo hiciste así.` : '',
     hs.length > 1 || una ? `${hs.length > 1 && una ? 'Con otro material o a una mano' : una ? una.titulo : 'Con otro material'}, el peso no es el mismo: lleva su propio historial.` : ''].filter(Boolean);
   if (!ops.length && hs.length < 2 && !una && !notas.length) return '';
   return `<div class="rd-como">${titulo ? '<h3 class="hoja-grupo">Cómo lo haces</h3>' : ''}
@@ -64,12 +62,13 @@ export function activaComo(nodo, ej, { alMaterial = null, alCambiar = null } = {
   }));
 }
 /** La hoja «Cómo lo haces», desde la serie. */
-export function hojaComo(ejId, { alCambiar = null, alMaterial = null, hueco = null } = {}) {
+export function hojaComo(ejId, { alCambiar = null, alMaterial = null, hueco = null, alCerrar = null } = {}) {
   const ej = G.ejercicio(ejId);
   const { nodo, cerrar } = hoja(`<h2>Cómo lo haces</h2><p class="sub">${esc(nombreCorto(ej))}. Se guarda con la serie.</p>
     ${htmlComo(ej, { titulo: false, hueco }) || '<p class="sub nota-hoja">Este ejercicio no tiene agarres ni posiciones que elegir.</p>'}
-    <div class="botones"><button class="boton" type="button" data-listo>Listo</button></div>`);
-  activaComo(nodo, ej, { alCambiar, alMaterial: alMaterial ? (id) => { cerrar(); alMaterial(id); } : null });
+    <div class="botones"><button class="boton" type="button" data-listo>Listo</button></div>`, { alCerrar: () => alCerrar?.(cambio) });
+  let cambio = false;
+  activaComo(nodo, ej, { alCambiar: () => { cambio = true; alCambiar?.(); }, alMaterial: alMaterial ? (id) => { cambio = false; cerrar(); alMaterial(id); } : null });
   nodo.querySelector('[data-listo]').onclick = () => cerrar();
 }
 
@@ -97,7 +96,7 @@ export async function hojaCrear({ alCrear = null, parecidoA = null, editar = nul
         <span class="crear-vista"><button type="button" data-vista="frente" aria-pressed="${vista === 'frente'}" data-son="pop">Frente</button><button type="button" data-vista="espalda" aria-pressed="${vista === 'espalda'}" data-son="pop">Espalda</button></span></div>
       <div class="crear-dos"><div class="crear-fig" data-fig></div><ul class="crear-lista" data-lista></ul></div>
     </div>
-    <p class="sub nota-hoja">Sale entre las alternativas de ese movimiento. Trapecio, lumbares, antebrazo, aductores y tibial cuentan en tu semana, pero sin objetivo.</p>
+    <p class="sub nota-hoja">Sale entre las alternativas de ese movimiento y cuenta en tu semana con lo que marques.</p>
     <div class="botones"><button class="boton" type="button" data-guardar>Guardar</button>${editar ? '<button class="boton plano" type="button" data-borrar>Borrar este ejercicio</button>' : ''}</div>`);
   const fig = nodo.querySelector('[data-fig]'), ul = nodo.querySelector('[data-lista]');
   const pinta = () => {

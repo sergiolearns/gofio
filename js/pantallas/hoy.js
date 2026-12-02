@@ -536,17 +536,24 @@ function fichaEjercicio(slot, p, acciones = null, nav = null) {
   const { nodo, cerrar } = hoja(`<h2>${esc(nombreCorto(ej))}</h2><p class="sub ej-linea" data-linea>${ejEnLinea(ej, linea())}</p>
     <div class="rd-cuerpo" data-cuerpo></div>
     <ul class="opciones">
-      <li><button type="button" tabindex="-1"><span class="que"><b class="num">${p.peso == null ? 'Lo pones tú' : `${kg(p.peso)} kg`}</b><span>Hoy</span></span></button></li>
-      ${p.otraVez ? `<li><button type="button" tabindex="-1"><span class="que"><b class="num">${kg(p.otraVez.peso)} × ${p.otraVez.series.map((x) => x.reps).join(', ')}</b><span>La última vez</span></span></button></li>` : ''}
+      <li><button type="button" tabindex="-1"><span class="que"><b class="num" data-hoy-peso></b><span>Hoy</span></span></button></li>
+      <li data-ultima-fila hidden><button type="button" tabindex="-1"><span class="que"><b class="num" data-ultima></b><span data-ultima-txt></span></span></button></li>
       <li><button type="button" data-esfuerzo><span class="que"><b data-modo-txt>${esc(nombreModo(slot.ej))}</b><span>Cómo aprietas</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>
       ${nota ? `<li><button type="button" tabindex="-1"><span class="que"><b>${esc(nota)}</b><span>Tu nota</span></span></button></li>` : ''}
     </ul>
     ${htmlComo(ej, { hueco: slot })}
     ${acciones ? `<div class="ficha-acciones"><button class="boton piedra" type="button" data-cambiar>${icono('cambiar')}Cambiar</button><button class="boton piedra quitar" type="button" data-quitar>Quitar de hoy</button></div>` : ''}`);
   pintaCuerpo(nodo.querySelector('[data-cuerpo]'), ej);
-  escalonar(nodo.querySelectorAll('.opciones li'), { desde: 120, retraso: 40 });
+  // G183 · El peso de hoy y «la última vez» son los de cómo lo haces: si cambias el agarre aquí, cambian.
+  const pintaPesos = (q) => {
+    nodo.querySelector('[data-hoy-peso]').textContent = q.peso == null ? 'Lo pones tú' : `${kg(q.peso)} kg`;
+    const uv = q.otraVez; nodo.querySelector('[data-ultima-fila]').hidden = !uv;
+    if (uv) { nodo.querySelector('[data-ultima]').textContent = `${kg(uv.peso)} × ${uv.series.map((x) => x.reps).join(', ')}`; nodo.querySelector('[data-ultima-txt]').textContent = `La última vez${uv.otroComo ? `, con ${uv.otroComo}` : ''}`; }
+  };
+  pintaPesos(p);
+  escalonar(nodo.querySelectorAll('.opciones li:not([hidden])'), { desde: 120, retraso: 40 });
   activaComo(nodo, ej, {
-    alCambiar: () => { nodo.querySelector('[data-linea]').innerHTML = ejEnLinea(ej, linea()); },
+    alCambiar: () => { nodo.querySelector('[data-linea]').innerHTML = ejEnLinea(ej, linea()); pintaPesos(prescripcion(slot)); nav?.refrescar?.(); },
     alMaterial: acciones ? (id) => { cerrar(); acciones.cambiarA(id); const n = G.ejercicio(id); avisar(`${nombreCorto(n)}, ${materialDe(n).toLowerCase()}. Solo por hoy.`); } : null,
   });
   nodo.querySelector('[data-esfuerzo]').onclick = () => hojaEsfuerzo({ ejId: slot.ej, alCambiar: () => { nodo.querySelector('[data-modo-txt]').textContent = nombreModo(slot.ej); nav?.refrescar?.(); } });

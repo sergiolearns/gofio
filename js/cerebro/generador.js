@@ -1,5 +1,5 @@
 // R25 · Proponer una rutina según los días, los minutos y el objetivo (libro v1.2).
-import { IDS_MUSCULOS } from './musculos.js';
+import { IDS_MUSCULOS, MENORES } from './musculos.js';
 import { CATALOGO, ejercicio } from './ejercicios.js';
 import { volumen, TOPE_SESION } from './volumen.js';
 
@@ -92,7 +92,9 @@ function recortarR10(items, catalogo) {
 
 // R25 · Mínimos semanales que busca la propuesta (R9): la franja (10) con 3 días o más; con menos días, lo que cabe.
 const PRINCIPALES = ['pecho', 'dorsal', 'hombro-lateral', 'biceps', 'triceps', 'cuadriceps', 'isquios'];
-const objetivoSemanal = (m, d) => (PRINCIPALES.includes(m) ? (d >= 3 ? 10 : d === 2 ? 7 : 4) : (d >= 3 ? 6 : d === 2 ? 4 : 2));
+// Los cinco pequeños (trapecio, lumbares…) no se persiguen aquí: las plantillas no llevan su trabajo directo y subir remos o
+// sentadillas para dárselo descuadraría lo demás. Su mínimo lo enseña «Mi semana» y se cubre con «Añadir ejercicio».
+const objetivoSemanal = (m, d) => (MENORES.includes(m) ? 0 : PRINCIPALES.includes(m) ? (d >= 3 ? 10 : d === 2 ? 7 : 4) : (d >= 3 ? 6 : d === 2 ? 4 : 2));
 const TECHO = 20; // R9: por encima de 20 cada serie rinde poco
 
 /**

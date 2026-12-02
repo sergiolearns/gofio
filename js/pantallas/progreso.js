@@ -6,6 +6,7 @@ import { estado, ajuste, hoy, fuerzaEjercicios, propuestaDescarga, descargaActiv
   cambiarEnPlantilla, cambiarRango, rangoEnPlantilla, huecoDe, prescripcion, ponerAjuste } from '../logica.js';
 import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo, PIE_VOLVER } from '../ui.js';
 import { porqueDe } from './serie.js';
+import { pintaCuerpo } from './ejercicio.js';
 
 const GRANO = 'M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z';
 const ESTADO = { sube: ['sube', 'Sube'], asienta: ['igual', 'Se asienta'], atascado: ['igual', 'Atascado'], nuevo: ['igual', 'Aún sin línea'] };
@@ -185,10 +186,12 @@ export function ejercicioPantalla({ ej }, nav) {
     </div>
     <div class="tarjeta-proxima"><span><small>La próxima</small>${esc(porqueDe(p, slot))}</span><b class="cifra">${proxima}</b></div>
     ${ultimas ? `<h2 class="sub-ejercicio">Las últimas moliendas</h2><ul class="ultimas">${ultimas}</ul>` : ''}
+    <h2 class="sub-ejercicio">Lo que trabaja</h2><div class="rd-cuerpo" data-cuerpo></div>
     <p class="nota-fuerza">Fuerza estimada: lo que podrías levantar una vez, calculado con tus series. Sirve para ver si subes; no es para probarlo.</p>
     ${PIE_VOLVER}
   </section>`);
   nodo.querySelector('[data-volver]').onclick = () => nav.volver();
+  pintaCuerpo(nodo.querySelector('[data-cuerpo]'), G.ejercicio(ej));   // G183 · el cuerpo, también en la página del ejercicio
   return {
     nodo, pestana: null, clara: true, cinta: false,
     alEntrar() {

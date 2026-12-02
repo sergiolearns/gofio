@@ -43,6 +43,7 @@ const ZONAS = {
   isquios: ['isquios', 'caderas', 'columna'],
   gemelos: ['tobillos'],
   abdomen: ['columna'],
+  trapecio: ['escapulas', 'hombros'], lumbares: ['columna', 'caderas'], antebrazo: ['brazos'], aductores: ['caderas'], tibial: ['tobillos'],
 };
 export const TOSTAR_MOVIMIENTOS = 6;
 

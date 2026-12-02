@@ -49,10 +49,10 @@ export function slotNuevo(ejId, catalogo = CATALOGO) {
 /** Los grupos de «A la tolva»: por músculo principal. */
 export const GRUPOS = [
   ['pecho', 'Pecho', ['pecho']],
-  ['espalda', 'Espalda', ['dorsal']],
+  ['espalda', 'Espalda', ['dorsal', 'trapecio', 'lumbares']],
   ['hombro', 'Hombro', ['hombro-anterior', 'hombro-lateral', 'hombro-posterior']],
-  ['brazos', 'Brazos', ['biceps', 'triceps']],
-  ['pierna', 'Pierna', ['cuadriceps', 'isquios', 'gluteo', 'gemelos']],
+  ['brazos', 'Brazos', ['biceps', 'triceps', 'antebrazo']],
+  ['pierna', 'Pierna', ['cuadriceps', 'isquios', 'gluteo', 'gemelos', 'aductores', 'tibial']],
   ['abdomen', 'Abdomen', ['abdomen']],
 ];
 export function ejerciciosDeGrupo(grupo, excluir = [], lista = EJERCICIOS) {

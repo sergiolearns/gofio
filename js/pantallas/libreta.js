@@ -4,6 +4,7 @@ import * as G from '../cerebro/index.js';
 import { estado, ajuste, ponerAjuste, ultimaVez, historialArrimar, cargaDe } from '../logica.js';
 import { hoja, esc, kg, escalonar, vibrar, ejEnLinea } from '../ui.js';
 import * as S from '../sonidos.js';
+import { pintaCuerpo } from './ejercicio.js';
 
 /** Datos del molino y de Canarias, cada uno con su fuente (investigacion/gofio-cultura.md e identidad/brega/00-concepto.md). */
 export const DEL_MOLINO = [
@@ -43,7 +44,7 @@ export function abrirLibreta({ ejId, porque = [], pestana = 'porque' }) {
     porque: [...porque.map((f) => `<p>${f}</p>`),
       estilo?.n > 0 ? `<p><b>Tu jeito:</b> arrimas con ${estilo.n === 1 ? 'una piedra' : `${estilo.n} piedras`}, al ${estilo.fracs.map((f) => Math.round(f * 100)).join(', ').replace(/, (\d+)$/, ' y $1')} %.</p>`
         : estilo?.n === 0 ? '<p><b>Tu jeito:</b> aquí no sueles arrimar, así que Gofio no te lo propone (el botón sigue ahí).</p>' : ''].join(''),
-    get mana() { return cargaHTML() + manaResto; },
+    get mana() { return '<div class="rd-cuerpo" data-cuerpo></div>' + cargaHTML() + manaResto; },   // G183 · el cuerpo, también aquí
   };
   const manaResto = `${nota ? `<p class="lb-grande">${esc(nota)}</p><p>Tu nota.</p>` : ''}<p>Los consejos de técnica de cada ejercicio, con su fuente, llegan con la v1.1, «Tu rutina».</p>`;
   Object.assign(paginas, {
@@ -53,6 +54,8 @@ export function abrirLibreta({ ejId, porque = [], pestana = 'porque' }) {
     <div class="lb-pestanas" role="tablist">${PESTANAS.map(([id, t]) => `<button type="button" role="tab" data-p="${id}" aria-selected="${id === pestana}">${t}</button>`).join('')}</div>
     <div class="lb-pagina" role="tabpanel" data-pagina>${paginas[pestana]}</div></div>`, { clara: true });
   const pag = h.querySelector('[data-pagina]');
+  const cuerpoSiToca = () => { const c = pag.querySelector('[data-cuerpo]'); if (c) pintaCuerpo(c, ej); };
+  cuerpoSiToca();
   pag.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-carga]'); if (!b) return;
     await ponerAjuste('cargas', { ...ajuste('cargas'), [ejId]: b.dataset.carga }); vibrar();
@@ -63,7 +66,7 @@ export function abrirLibreta({ ejId, porque = [], pestana = 'porque' }) {
   });
   h.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => {
     h.querySelectorAll('[data-p]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    pag.innerHTML = paginas[b.dataset.p]; S.toque('pop');
+    pag.innerHTML = paginas[b.dataset.p]; S.toque('pop'); cuerpoSiToca();
     escalonar(pag.children, { desde: 0, retraso: 40 });
   }));
   escalonar(pag.children, { desde: 140, retraso: 40 });

@@ -12,7 +12,8 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const NUMERO = ['Ninguna molienda', 'Una molienda', 'Dos moliendas', 'Tres moliendas', 'Cuatro moliendas', 'Cinco moliendas', 'Seis moliendas', 'Siete moliendas'];
 const CON_ARTICULO = { pecho: 'el pecho', dorsal: 'la espalda', 'hombro-anterior': 'el hombro de delante', 'hombro-lateral': 'el hombro lateral',
   'hombro-posterior': 'el hombro de atrás', biceps: 'el bíceps', triceps: 'el tríceps', cuadriceps: 'el cuádriceps', isquios: 'los isquios',
-  gluteo: 'el glúteo', gemelos: 'los gemelos', abdomen: 'el abdomen' };
+  gluteo: 'el glúteo', gemelos: 'los gemelos', abdomen: 'el abdomen',
+  trapecio: 'el trapecio', lumbares: 'los lumbares', antebrazo: 'el antebrazo', aductores: 'los aductores', tibial: 'el tibial' };
 const GRANO = 'M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z';
 const HUECOS = 20; // un grano por serie fraccional, hasta 20 (la franja buena de R9 son los huecos 11-20)
 
@@ -78,21 +79,20 @@ export function semanaPantalla(_, nav) {
 
   // Lo molido por músculo, en granos: llenos = series fraccionales; medio grano si el músculo solo ayuda (R9).
   const orden = G.MUSCULOS.slice().sort((a, b) => vol[b[0]] - vol[a[0]]);
-  const filas = orden.map(([m, nombre]) => {
+  const fila = ([m, nombre]) => {
     const v = vol[m];
     const huecos = Array.from({ length: HUECOS }, (_, k) => {
       const est = v >= k + 1 ? 'lleno' : v >= k + 0.5 ? 'medio' : 'vacio';
       const g = est === 'medio'
         ? `<svg class="grano" viewBox="-80 -92 160 184" aria-hidden="true"><defs><clipPath id="mg-${m}"><rect x="-90" y="-100" width="90" height="200"/></clipPath></defs><path class="vacio" transform="rotate(-14)" d="${GRANO}"/><path class="medio" clip-path="url(#mg-${m})" transform="rotate(-14)" d="${GRANO}"/></svg>`
         : `<svg class="grano" viewBox="-80 -92 160 184" aria-hidden="true"><path class="${est}" transform="rotate(-14)" d="${GRANO}"/></svg>`;
-      return `<span class="${k >= G.FRANJA.min ? 'franja' : ''}">${g}</span>`;
+      return `<span class="${k >= G.franjaDe(m).min ? 'franja' : ''}">${g}</span>`;
     }).join('');
     return `<li><span class="m">${esc(nombre)}</span><span class="fila-granos">${huecos}</span><b class="n cifra">${num(v)}</b></li>`;
-  }).join('');
-  const tablaAccesible = orden.map(([m, n]) => `${n}: ${num(vol[m])}`).join('; ');
-  // R9 v1.9 (G182) · Lo que también trabajaste y no tiene objetivo: trapecio, lumbares, antebrazo, aductores, tibial.
-  const extra = Object.entries(G.volumenExtra(seriesSemana.map((s) => ({ ejercicioId: s.ejercicioId })))).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const otros = extra.length ? `<p class="molido-pie molido-otros"><b>También:</b> ${extra.map(([p, v]) => `${G.NOMBRE_PARTE[p].toLowerCase()} ${num(v)}`).join(', ')}. Se cuentan, pero sin objetivo: no hay estudios que digan cuántas series les hacen falta.</p>` : '';
+  };
+  // R9 v1.9 (G183) · Los cinco pequeños van aparte: su objetivo es un mínimo de 4, no la franja de 10 a 20.
+  const filas = orden.filter(([m]) => !G.MENORES.includes(m)).map(fila).join(''), filasMenores = orden.filter(([m]) => G.MENORES.includes(m)).map(fila).join('');
+  const tablaAccesible = orden.filter(([m]) => !G.MENORES.includes(m)).map(([m, n]) => `${n}: ${num(vol[m])}`).join('; ');
 
   // Constancia (R23): ocho muelas, una por semana; sin rachas.
   const muelas = c.semanas.map((w, k) => {
@@ -118,7 +118,10 @@ export function semanaPantalla(_, nav) {
     ${comidaSemana(lunes)}
     <div class="molido-cab"><h2>Lo molido por músculo</h2><span>lo bueno, de ${G.FRANJA.min} a ${G.FRANJA.max}</span></div>
     <ul class="molido" role="img" aria-label="Series por músculo esta semana: ${tablaAccesible}">${filas}</ul>
-    <p class="molido-pie">Un grano, una serie. Si el músculo solo ayuda, medio grano.</p>${otros}
+    <p class="molido-pie">Un grano, una serie. Si el músculo solo ayuda, medio grano.</p>
+    <div class="molido-cab molido-cab-menores"><h2>Los pequeños</h2><span>lo bueno, desde ${G.FRANJA_MENOR.min}</span></div>
+    <ul class="molido" role="img" aria-label="Series de los músculos pequeños esta semana: ${orden.filter(([m]) => G.MENORES.includes(m)).map(([m, n]) => `${n}: ${num(vol[m])}`).join('; ')}">${filasMenores}</ul>
+    <p class="molido-pie">Les basta con menos. El 4 es criterio de Gofio: no hay estudios que digan cuántas series necesitan.</p>
     <h2 class="constancia-titulo">Constancia</h2>
     <div class="muelas" role="img" aria-label="Días entrenados en las últimas 8 semanas: ${c.semanas.map((w) => w.dias).join(', ')}">${muelas}</div>
     <p class="constancia-pie">${c.conEntreno} de ${c.total} semanas moliendo. Una floja no borra nada.</p>

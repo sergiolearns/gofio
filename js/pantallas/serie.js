@@ -4,7 +4,7 @@
 // y la muela del descanso llega rodando (storyboard y prototipo v5). Sonidos: G83.
 import * as G from '../cerebro/index.js';
 import { estado, prescripcion, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
-  escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago } from '../logica.js';
+  escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe } from '../logica.js';
 import { el, esc, kg, mmss, icono, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
   pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe, PUNTOS, hojaOpciones } from '../ui.js';
 import * as S from '../sonidos.js';
@@ -107,7 +107,7 @@ export function seriePantalla(params, nav) {
   // pesoTrabajo: el que dijiste al pedir arrimar sin peso conocido (G108).
   // G134 · Sin la siguiente preparada (iOS recargó la app en el descanso), R29 se calcula aquí con lo de hoy.
   const hoyEj = hechas.filter((x) => x.ejercicioId === slot.ej);
-  const r29 = !prep && ultimaHoy ? G.siguienteSerie({ hecha: ultimaHoy, repsObjetivo: p.reps[Math.min(n, p.reps.length - 1)] ?? slot.repMin, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej), anteriores: hoyEj.slice(0, -1) }) : null;
+  const r29 = !prep && ultimaHoy ? G.siguienteSerie({ hecha: ultimaHoy, repsObjetivo: p.reps[Math.min(n, p.reps.length - 1)] ?? slot.repMin, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej, undefined, comoHago(slot.ej, slot)), cuerpo: cuerpoDe(slot.ej), anteriores: hoyEj.slice(0, -1) }) : null;
   let peso = prep?.peso ?? r29?.peso ?? ultimaHoy?.peso ?? p.peso ?? pesoTrabajo;
   let reps = prep?.reps ?? r29?.reps ?? p.reps[Math.min(n, p.reps.length - 1)] ?? slot.repMin;
   let rir = null;   // G105: la reserva no viene marcada; la eliges al acabar la serie
@@ -495,9 +495,9 @@ export function seriePantalla(params, nav) {
     // A mitad del ejercicio el porqué es el de hoy (R29): lo que acabas de hacer, no lo que decía el plan al empezar
     // (antes seguía diciendo «Primera vez» con la primera serie ya apuntada).
     ejId: slot.ej, porque: prep?.arrimada && !arrimando
-      ? [`<b>Fue arrimar.</b> Hiciste ${kg(prep.arrimada.peso)} × ${prep.arrimada.reps} y te quedaban 4 o más: no cuenta como serie. ${prep.peso > prep.arrimada.peso
-        ? `${kg(prep.peso)} kg es lo que tu fuerza de ahora dice para ${prep.reps} repes. Con «4 o más» Gofio no sabe cuánto te sobraba, así que es un mínimo: si se queda corto, súbelo con +.`
-        : 'Gofio no sube el peso por su cuenta: con «4 o más» no sabe cuánto te sobraba y no pasa de un 10 % sobre tu mejor fuerza reciente. Súbelo tú con +.'}`]
+      ? [`<b>Fue arrimar.</b> Hiciste ${kg(prep.arrimada.peso)} × ${prep.arrimada.reps} y te sobraban ${prep.arrimada.sobraban >= 10 ? '10 o más' : prep.arrimada.sobraban ?? '4 o más'}: no cuenta como serie. ${prep.peso > prep.arrimada.peso
+        ? `${kg(prep.peso)} kg es lo que tu fuerza de ahora dice para ${prep.reps} repes, sin subir más de una cuarta parte de golpe. Si se queda corto, súbelo con +.`
+        : 'Gofio no sube el peso por su cuenta: no pasa de un 10 % sobre tu mejor fuerza reciente. Súbelo tú con +.'}`]
       : n > 0 && ultimaHoy && (prep ?? r29) && !slot.diaMalo && !arrimando
       ? [porqueSenal(prep ?? r29, ultimaHoy)[0]]
       : porqueSerie({ p, slot, arrimando, vasFuerte, piedrasHechas, trabajo, ar }),
@@ -505,15 +505,21 @@ export function seriePantalla(params, nav) {
 
   async function guardar() {
     if (guardando) return;
+    let sobraban = null;   // «¿Cuántas más?», si la serie fue sobrada
     if (peso == null) { await escribirPeso(); if (peso == null) { nodo.querySelectorAll('[data-rir]').forEach((x) => x.setAttribute('aria-pressed', 'false')); return; } }
     // R29 v1.8 (G174) · Sobrada: «4 o más» y con mucho margen. Tú decides si cuenta o si fue arrimar (no en descarga,
     // vuelta o día malo, donde el margen es a propósito).
     if (!p.descarga && !['larga', 'media'].includes(p.vuelta) && !slot.diaMalo
       && G.serieSobrada({ reps, rir }, { repsObjetivo: repsMeta, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo })) {
       const que = await new Promise((ok) => {
-        const { nodo: h, cerrar } = hoja(`<h2>Ibas sobrado</h2><p class="sub">${kg(peso)} kg × ${reps} y te quedaban 4 o más. Si fue arrimar, no cuenta como serie y la repites.</p>
+        // v1.9 (G183) · «4 o más» no decía cuánto sobraba: aquí se pregunta, y la siguiente sale de ese número.
+        const { nodo: h, cerrar } = hoja(`<h2>Ibas sobrado</h2><p class="sub">${kg(peso)} kg × ${reps} y te quedaban muchas. ¿Cuántas más?</p>
+          <div class="fila-chips como-chips cuantas-mas">${[4, 5, 6, 8, 10].map((v) => `<button class="chip" type="button" data-mas="${v}" aria-pressed="${v === 4}" data-son="pop">${v === 10 ? '10 o más' : v}</button>`).join('')}</div>
+          <p class="sub nota-hoja">Si fue arrimar, no cuenta como serie y la repites con más peso.</p>
           <div class="botones"><button class="boton" type="button" data-v="cuenta" data-son="barrido">Cuenta como serie</button><button class="boton plano grande" type="button" data-v="arrimar">Fue arrimar</button></div>`,
         { alCerrar: (v) => ok(v ?? null) });
+        sobraban = 4;
+        h.querySelectorAll('[data-mas]').forEach((b) => { b.onclick = () => { sobraban = Number(b.dataset.mas); h.querySelectorAll('[data-mas]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); }; });
         h.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => cerrar(b.dataset.v); });
       });
       if (!que) { nodo.querySelectorAll('[data-rir]').forEach((x) => x.setAttribute('aria-pressed', 'false')); return; }
@@ -521,8 +527,8 @@ export function seriePantalla(params, nav) {
         guardando = true; vibrar(); S.suena('piedra', 0, 1);
         molienda(null); delete s.moliendo;
         s.calentamientos = [...(s.calentamientos ?? []), { i, peso, reps, ts: Date.now(), sobrada: true }];
-        const r = G.siguienteSerie({ hecha: { peso, reps, rir }, repsObjetivo: repsMeta, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej), anteriores: seriesDelHueco(s, i) });
-        s.prep = { i, n, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n), senal: r.senal, gofio: { peso: r.peso, reps: r.reps }, arrimada: { peso, reps } };
+        const r = G.siguienteSerie({ hecha: { peso, reps, rir, sobraban }, repsObjetivo: repsMeta, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej, undefined, comoHago(slot.ej, slot)), cuerpo: cuerpoDe(slot.ej), anteriores: seriesDelHueco(s, i) });
+        s.prep = { i, n, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n), senal: r.senal, gofio: { peso: r.peso, reps: r.reps }, arrimada: { peso, reps, sobraban } };
         await guardarSesion(s);
         nav.reemplazar('serie', { sesionId: s.id, i, arr: false, anima: true }, { sinAnimacion: true });
         return;
@@ -537,11 +543,11 @@ export function seriePantalla(params, nav) {
     // Storyboard «guardar serie»: los números se hacen grano, el grano vuela a su hueco y cae con un destello.
     const vuelo = hacerseGrano(nodo.querySelector('[data-numeros]'), nodo.querySelectorAll('.serie-cabeza .grano')[n]);
     molienda(null); delete s.moliendo;
-    await guardarSerie(s, i, { peso, reps, rir });
+    await guardarSerie(s, i, { peso, reps, rir, sobraban });
     // R29 · La siguiente del mismo ejercicio, ya preparada con la que acabas de hacer (se cambia en el descanso).
     if (n + 1 < slot.series) {
       const objetivo = p.reps[Math.min(n + 1, p.reps.length - 1)] ?? slot.repMin;
-      const r = G.siguienteSerie({ hecha: { peso, reps, rir }, repsObjetivo: objetivo, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej), anteriores: seriesDelHueco(s, i).slice(0, -1) });
+      const r = G.siguienteSerie({ hecha: { peso, reps, rir, sobraban }, repsObjetivo: objetivo, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej, undefined, comoHago(slot.ej, slot)), cuerpo: cuerpoDe(slot.ej), anteriores: seriesDelHueco(s, i).slice(0, -1) });
       s.prep = { i, n: n + 1, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n + 1), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } };
     } else delete s.prep;
     await vuelo;
@@ -575,6 +581,8 @@ export function seriePantalla(params, nav) {
   nodo.querySelector('[data-como]')?.addEventListener('click', () => hojaComo(slot.ej, {
     hueco: slot,
     alCambiar: () => { const t = nodo.querySelector('[data-como-txt]'); if (t) t.textContent = comoLinea(); nodo.querySelector('[data-como]').setAttribute('aria-label', `Cómo lo haces: ${comoLinea()}. Cambiar`); },
+    // G183 · Con otro agarre el peso de partida es otro (la última vez que lo hiciste así): al cerrar, la serie se vuelve a preparar.
+    alCerrar: (cambio) => { if (cambio && !hechas.length && nodo.dataset.momento !== 'moliendo') setTimeout(alCambiar, 150); },
     alMaterial: async (id) => { await cambiaEj(s, i, id); S.toque('barrido'); setTimeout(alCambiar, 200); },
   }));
   // G124 · «La molienda de hoy»: el orden, «Luego», «Quitar por hoy», ir a otro ejercicio y añadir (la tolva).
@@ -823,7 +831,7 @@ export function descansoPantalla(params, nav) {
   if (mismo) {
     prep = s.prep && s.prep.i === d.siguiente && s.prep.n === hechasSig ? s.prep : null;
     if (!prep && ultima) {
-      const r = G.siguienteSerie({ hecha: ultima, repsObjetivo: objetivoSig, repMin: sig.repMin, repMax: sig.repMax, tipo: ejSig.tipo, escalon: escSig, mejorReciente: mejorReciente(sig.ej), anteriores: hechasDesde.slice(0, -1) });
+      const r = G.siguienteSerie({ hecha: ultima, repsObjetivo: objetivoSig, repMin: sig.repMin, repMax: sig.repMax, tipo: ejSig.tipo, escalon: escSig, mejorReciente: mejorReciente(sig.ej, undefined, comoHago(sig.ej, sig)), cuerpo: cuerpoDe(sig.ej), anteriores: hechasDesde.slice(0, -1) });
       prep = s.prep = { i: d.siguiente, n: hechasSig, peso: r.peso, reps: r.reps, fallo: falloDe(s, d.siguiente, hechasSig), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } };
       guardarSesion(s);
     }
@@ -1199,7 +1207,7 @@ export function descansoPantalla(params, nav) {
     const b = e.currentTarget; if (b.dataset.va) return; b.dataset.va = '1';
     desde.series += 1; desde.extra = (desde.extra ?? 0) + 1;
     const pD = prescripcion(desde);
-    const r = G.siguienteSerie({ hecha: ultima, repsObjetivo: pD.reps[Math.min(hechasDesde.length, pD.reps.length - 1)] ?? desde.repMin, repMin: desde.repMin, repMax: desde.repMax, tipo: ejDesde.tipo, escalon: escalonDe(desde.ej), mejorReciente: mejorReciente(desde.ej), anteriores: hechasDesde.slice(0, -1) });
+    const r = G.siguienteSerie({ hecha: ultima, repsObjetivo: pD.reps[Math.min(hechasDesde.length, pD.reps.length - 1)] ?? desde.repMin, repMin: desde.repMin, repMax: desde.repMax, tipo: ejDesde.tipo, escalon: escalonDe(desde.ej), mejorReciente: mejorReciente(desde.ej, undefined, comoHago(desde.ej, desde)), cuerpo: cuerpoDe(desde.ej), anteriores: hechasDesde.slice(0, -1) });
     s.prep = { i: d.desde, n: hechasDesde.length, peso: r.peso, reps: r.reps, fallo: falloDe(s, d.desde, hechasDesde.length), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } };
     d.siguiente = d.desde;
     await guardarSesion(s);

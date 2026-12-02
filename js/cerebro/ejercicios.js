@@ -88,14 +88,26 @@ export const EJERCICIOS = [
   E('crunch-polea', 'Crunch en polea', 'flexion-tronco', 'aislamiento', 'polea', { abdomen: 1 }),
   E('crunch-maquina', 'Crunch en máquina', 'flexion-tronco', 'aislamiento', 'maquina', { abdomen: 1 }),
   E('elevaciones-piernas', 'Elevaciones de piernas colgado', 'flexion-tronco', 'aislamiento', 'lastre', { abdomen: 1 }),
+  // G183 · Trabajo directo de los cinco músculos pequeños, para que su objetivo se pueda cumplir.
+  E('encogimientos-mancuernas', 'Encogimientos con mancuernas', 'encogimiento', 'aislamiento', 'mancuernas', { trapecio: 1 }),
+  E('encogimientos-barra', 'Encogimientos con barra', 'encogimiento', 'aislamiento', 'barra', { trapecio: 1 }),
+  E('encogimientos-maquina', 'Encogimientos en máquina', 'encogimiento', 'aislamiento', 'maquina', { trapecio: 1 }),
+  E('curl-muneca-mancuernas', 'Curl de muñeca con mancuernas', 'flexion-muneca', 'aislamiento', 'mancuernas', { antebrazo: 1 }),
+  E('curl-muneca-barra', 'Curl de muñeca con barra', 'flexion-muneca', 'aislamiento', 'barra', { antebrazo: 1 }),
+  E('aductores-maquina', 'Aductores en máquina', 'aduccion', 'aislamiento', 'maquina', { aductores: 1 }),
+  E('aductores-polea', 'Aductores en polea', 'aduccion', 'aislamiento', 'polea', { aductores: 1 }, { unilateral: true }),
+  E('extension-lumbar-maquina', 'Extensión lumbar en máquina', 'extension-lumbar', 'aislamiento', 'maquina', { lumbares: 1 }),
+  E('extension-lumbar-banco', 'Extensión lumbar en banco', 'extension-lumbar', 'aislamiento', 'lastre', { lumbares: 1, gluteo: 0.5 }, { lastre: true }),
+  E('tibial-maquina', 'Tibial en máquina', 'flexion-tobillo', 'aislamiento', 'maquina', { tibial: 1 }),
+  E('tibial-polea', 'Tibial en polea', 'flexion-tobillo', 'aislamiento', 'polea', { tibial: 1 }),
 ];
 
-// G182 · Lo que también trabaja un ejercicio y aún no tiene objetivo semanal (R9, v1.9): se dibuja y se cuenta aparte.
-// Aductores en la sentadilla: Kubo y cols. 2019 (crecen con la sentadilla profunda). Trapecio en los remos y lumbares en la
-// bisagra: por lo que hace cada músculo en el movimiento, sin ensayo de crecimiento (diseño de Gofio).
-const EXTRA_PATRON = { sentadilla: { aductores: 0.5 }, 'tiron-horizontal': { trapecio: 0.5 }, bisagra: { lumbares: 0.5 } };
-const EXTRA_ID = { hiperextensiones: { lumbares: 1 }, 'face-pull': { trapecio: 0.5 }, 'curl-martillo': { antebrazo: 0.5 } };
-for (const e of EJERCICIOS) { const x = EXTRA_ID[e.id] ?? EXTRA_PATRON[e.patron]; if (x) e.extra = x; }
+// G183 (R9, libro 1.9) · Lo que también trabaja un ejercicio en los cinco músculos pequeños. Aductores en la sentadilla:
+// Kubo y cols. 2019 (crecen con la sentadilla profunda). Trapecio en los remos, lumbares en la bisagra y antebrazo en el curl
+// martillo: por lo que hace cada músculo en el movimiento, sin ensayo de crecimiento (criterio de Gofio).
+const MENOR_PATRON = { sentadilla: { aductores: 0.5 }, 'tiron-horizontal': { trapecio: 0.5 }, bisagra: { lumbares: 0.5 } };
+const MENOR_ID = { 'face-pull': { trapecio: 0.5 }, 'curl-martillo': { antebrazo: 0.5 } };
+for (const e of EJERCICIOS) { const x = MENOR_ID[e.id] ?? MENOR_PATRON[e.patron]; if (x) e.musculos = { ...e.musculos, ...x }; }
 export const CATALOGO = Object.fromEntries(EJERCICIOS.map((e) => [e.id, e]));
 
 /** Ejercicio por id; lanza un error claro si no existe (evita contar series en silencio a nadie). */
@@ -109,6 +121,8 @@ export function ejercicio(id, catalogo = CATALOGO) {
 // y debajo en pequeño. Así «Press inclinado» con mancuernas, en Smith o en máquina no se confunden por el final del nombre.
 const MATERIAL = { mancuernas: 'Mancuernas', maquina: 'Máquina', barra: 'Barra', polea: 'Polea', smith: 'Smith', lastre: 'Lastre' };
 const CORTO = {
+  'encogimientos-mancuernas': 'Encogimientos', 'encogimientos-barra': 'Encogimientos', 'encogimientos-maquina': 'Encogimientos', 'curl-muneca-mancuernas': 'Curl de muñeca',
+  'curl-muneca-barra': 'Curl de muñeca', 'extension-lumbar-maquina': 'Extensión lumbar', 'extension-lumbar-banco': 'Extensión lumbar', 'aductores-maquina': 'Aductores', 'aductores-polea': 'Aductores', 'tibial-maquina': 'Tibial', 'tibial-polea': 'Tibial',
   'remo-maquina-pecho': 'Remo con apoyo', 'remo-t-apoyo': 'Remo en T', 'remo-barra': 'Remo', 'remo-polea-sentado': 'Remo Gironda', 'remo-mancuerna': 'Remo',
   'press-inclinado-mancuernas': 'Press inclinado', 'press-convergente': 'Press convergente', 'press-smith-inclinado': 'Press inclinado',
   'press-plano-mancuernas': 'Press plano', 'press-militar-maquina': 'Press militar', 'press-militar-mancuernas': 'Press militar',
@@ -145,7 +159,13 @@ export function ponerAlDia(datos) {
   const hueco = (h) => { const v = UNIDOS[h?.ej]; if (v) { h.ej = v.a; h.como = { ...v.como, ...(h.como ?? {}) }; } if (h && UNIDOS[h.original]) h.original = UNIDOS[h.original].a; if (h && h.original === h.ej) delete h.original; return h; };
   const claves = (o) => { if (!o) return o; for (const [k, v] of Object.entries(UNIDOS)) if (k in o) { if (!(v.a in o)) o[v.a] = o[k]; delete o[k]; } return o; };
   const lista = (xs) => (Array.isArray(xs) ? [...new Set(xs.map(idDeAhora))] : xs);
-  for (const s of datos.series ?? []) { const v = UNIDOS[s.ejercicioId]; if (v) { s.ejercicioId = v.a; s.como = s.como ?? frase(v); } }
+  // Las series antiguas del ejercicio al que se unen llevan, sin estar escrito, lo de siempre (el jalón al pecho era prono y
+  // ancho): se les pone, para que el peso de un agarre no se mezcle con el de otro.
+  const destinos = new Set(Object.values(UNIDOS).map((v) => v.a));
+  for (const s of datos.series ?? []) {
+    const v = UNIDOS[s.ejercicioId];
+    if (v) { s.ejercicioId = v.a; s.como = s.como ?? frase(v); } else if (destinos.has(s.ejercicioId) && s.como == null) { const t = comoTexto(CATALOGO[s.ejercicioId]); if (t) s.como = t; }
+  }
   for (const s of datos.sesiones ?? []) (s.plan ?? []).forEach(hueco);
   if (datos.notas) for (const [k, v] of Object.entries(UNIDOS)) if (datos.notas[k]) { if (!datos.notas[v.a]) datos.notas[v.a] = { ...datos.notas[k], ejercicioId: v.a }; delete datos.notas[k]; }
   const a = datos.ajustes ?? {};
@@ -220,6 +240,11 @@ export function ejercicioPropio({ id, nombre, equipo, parecidoA, principal = [],
     ...(partes ? { partes: { principal: [...partes.principal], ayuda: (partes.ayuda ?? []).filter((x) => !partes.principal.includes(x)) } } : {}),
     ...(equipo === 'lastre' ? { lastre: true } : {}) };
 }
+/**
+ * G183 · ¿Esta serie se hizo así («agarre neutro, manos juntas»)? El peso que se propone mira la última vez que se hizo de la
+ * misma forma. Una serie antigua sin etiqueta vale para cualquiera (no se sabe cómo se hizo), y sin etiqueta que buscar, todas.
+ */
+export const hechoAsi = (como) => (serie) => como == null || como === '' || serie.como == null || serie.como === como;
 /** Mete (o cambia) un ejercicio propio en el catálogo, para que salga en «Cambiar», «Otra maña» y «Añadir ejercicio». */
 export function registrarEjercicio(e) {
   const k = EJERCICIOS.findIndex((x) => x.id === e.id);

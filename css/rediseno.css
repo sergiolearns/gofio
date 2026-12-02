@@ -1009,7 +1009,11 @@
 .cuerpo-svg [data-m] { fill: #5A534C; transition: fill .2s ease; }
 .cuerpo-svg .pr { fill: var(--millo); }
 .cuerpo-svg .ay { fill: #8A6830; }
-.rd-cuerpo { margin-top: 12px; padding: 16px 14px 14px; border-radius: var(--r16, 16px); background: var(--basalto); }
+.rd-cuerpo { margin-top: 12px; padding: 16px 14px 14px; border-radius: var(--r16, 16px); background: var(--basalto); color: var(--harina-texto, #F4EBDD); }
+.rd-cuerpo .ley small { color: #A89D8F; }
+.libreta .rd-cuerpo { margin: 0 0 14px; }
+.rd-ejercicio .rd-cuerpo { margin-top: 8px; }
+.cuantas-mas { margin-top: 10px; }
 .rd-cuerpo:not(.crear-cuerpo) { min-height: 345px; }
 .rd-cuerpo .figs { display: flex; justify-content: center; gap: 18px; }
 .rd-cuerpo .ley { display: flex; gap: 16px; margin-top: 12px; font-size: var(--t15); line-height: 1.25; }
@@ -1086,6 +1090,7 @@
 .esfuerzo-lista .que span { text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) { .cuerpo-svg [data-m], .crear-lista button i, .serie-material.como-pildora { transition: none; } }
 
-/* G182 · Mi semana: lo que también trabajaste y no tiene objetivo. */
-.molido-pie.molido-otros { margin-top: 6px; text-wrap: pretty; }
-.molido-otros b { font-weight: 700; }
+/* G183 · Mi semana: los cinco músculos pequeños, aparte. */
+.molido-cab.molido-cab-menores { margin-top: 22px; }
+/* Las filas que solo informan (Hoy, La última vez, Tu nota) no son botones de verdad: sin aro de foco. */
+.hoja .opciones button[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }

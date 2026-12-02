@@ -232,7 +232,7 @@ test('R22 (G172) · el press inclinado se puede hacer con mancuernas, barra, Smi
 });
 
 test('R22 (G172) · todo ejercicio tiene al menos dos alternativas del mismo movimiento, y ninguna se llama igual con el mismo material', () => {
-  for (const e of G.EJERCICIOS) assert.ok(G.sustitutos(e.id).filter((x) => x.mismoPatron).length >= (e.patron === 'extension-rodilla' ? 1 : 2), e.id);
+  for (const e of G.EJERCICIOS) assert.ok(G.sustitutos(e.id).filter((x) => x.mismoPatron).length >= (['extension-rodilla', 'aduccion', 'flexion-muneca', 'flexion-tobillo', 'extension-lumbar'].includes(e.patron) ? 1 : 2), e.id);   // los cinco pequeños (G183): con una basta
   const vistos = new Set();
   for (const e of G.EJERCICIOS) { const k = `${G.nombreCorto(e)} · ${e.equipo}`; assert.ok(!vistos.has(k), k); vistos.add(k); }
 });

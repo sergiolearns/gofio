@@ -82,16 +82,30 @@ export const escalonDe = (ejId) => G.escalonDeEjercicio(G.ejercicio(ejId), ajust
 export const cargaDe = (ejId) => { const e = G.ejercicio(ejId); return e.equipo === 'maquina' ? (ajuste('cargas')[ejId] ?? e.carga ?? 'placas') : null; };
 export const descansoDe = (ejId) => ajuste('descanso')[G.ejercicio(ejId).tipo === 'multi' ? 'multi' : 'aislamiento'];
 
-/** La última vez que se hizo un ejercicio (en una sesión terminada): sus series en orden. */
-export function ultimaVez(ejId, antesDe = Infinity, { sinDiaMalo = false } = {}) {
+/**
+ * La última vez que se hizo un ejercicio (en una sesión terminada): sus series en orden.
+ * G183 · Con `como` («agarre neutro, manos juntas») se mira la última vez que se hizo ASÍ: el peso no es el mismo con otro
+ * agarre. Si nunca se hizo así, vale la última de cualquier forma y se avisa (`otroComo`: cómo fue esa vez). Una serie
+ * antigua sin etiqueta vale para cualquiera: no se sabe cómo se hizo.
+ */
+export function ultimaVez(ejId, antesDe = Infinity, { sinDiaMalo = false, como = null } = {}) {
+  if (como) {
+    const asi = G.hechoAsi(como);
+    if (estado.series.some((x) => x.ejercicioId === ejId && idsHechas().has(x.sesionId) && x.ts < antesDe && asi(x))) return ultimaVezDe(ejId, antesDe, sinDiaMalo, asi);
+    const uv = ultimaVezDe(ejId, antesDe, sinDiaMalo, () => true);
+    return uv ? { ...uv, otroComo: uv.series.at(-1).como ?? '' } : null;
+  }
+  return ultimaVezDe(ejId, antesDe, sinDiaMalo, () => true);
+}
+function ultimaVezDe(ejId, antesDe, sinDiaMalo, vale) {
   let ids = idsHechas();
   // R21: un día malo lleva más margen a propósito; para progresar (R12) se mira la última sesión normal, si la hay.
   // Lo mismo con la semana de descarga (R13): su −10 % y su margen no hacen subir ni bajar el peso de después.
   if (sinDiaMalo) {
     const normales = new Set(sesionesHechas().filter((x) => x.modo !== 'dia-malo' && x.modo !== 'descarga').map((x) => x.id));
-    if (estado.series.some((x) => x.ejercicioId === ejId && normales.has(x.sesionId) && x.ts < antesDe)) ids = normales;
+    if (estado.series.some((x) => x.ejercicioId === ejId && normales.has(x.sesionId) && x.ts < antesDe && vale(x))) ids = normales;
   }
-  const s = estado.series.filter((x) => x.ejercicioId === ejId && ids.has(x.sesionId) && x.ts < antesDe);
+  const s = estado.series.filter((x) => x.ejercicioId === ejId && ids.has(x.sesionId) && x.ts < antesDe && vale(x));
   if (!s.length) return null;
   const sesionId = s[s.length - 1].sesionId;
   const series = s.filter((x) => x.sesionId === sesionId).sort((a, b) => a.ts - b.ts);
@@ -111,7 +125,7 @@ export const vueltaHoy = () => G.vuelta(sesionesHechas().map((s) => s.fecha), ho
 export function prescripcion(slot, vuelta = vueltaHoy()) {
   const ej = G.ejercicio(slot.ej);
   const escalon = escalonDe(slot.ej);
-  const uv = ultimaVez(slot.ej, Infinity, { sinDiaMalo: true });
+  const uv = ultimaVez(slot.ej, Infinity, { sinDiaMalo: true, como: comoHago(slot.ej, slot) });   // G183 · la última vez que lo hiciste así
   let p;
   if (uv) {
     const r = G.proximaVez({ peso: uv.peso, series: uv.series, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, previstas: uv.previstas });
@@ -152,13 +166,15 @@ export function quedoSinHacer(fecha = hoy()) {
 
 // Nombres cortos para hablar de tú a tú.
 const CORTO = { pecho: 'pecho', dorsal: 'espalda', 'hombro-anterior': 'hombro', 'hombro-lateral': 'hombro', 'hombro-posterior': 'hombro de atrás',
-  biceps: 'bíceps', triceps: 'tríceps', cuadriceps: 'cuádriceps', isquios: 'isquios', gluteo: 'glúteo', gemelos: 'gemelos', abdomen: 'abdomen' };
+  biceps: 'bíceps', triceps: 'tríceps', cuadriceps: 'cuádriceps', isquios: 'isquios', gluteo: 'glúteo', gemelos: 'gemelos', abdomen: 'abdomen',
+  trapecio: 'trapecio', lumbares: 'lumbares', antebrazo: 'antebrazo', aductores: 'aductores', tibial: 'tibial' };
 export const musculoCorto = (m) => CORTO[m] ?? m;
 
 // Lo que va corto, dicho como en casa (El alma: «Te toca: la pierna va corta esta semana.»).
 const VA_CORTO = { pecho: 'el pecho va corto', dorsal: 'la espalda va corta', 'hombro-anterior': 'el hombro va corto', 'hombro-lateral': 'el hombro va corto',
   'hombro-posterior': 'el hombro de atrás va corto', biceps: 'el bíceps va corto', triceps: 'el tríceps va corto', cuadriceps: 'la pierna va corta',
-  isquios: 'la pierna va corta', gluteo: 'el glúteo va corto', gemelos: 'los gemelos van cortos', abdomen: 'el abdomen va corto' };
+  isquios: 'la pierna va corta', gluteo: 'el glúteo va corto', gemelos: 'los gemelos van cortos', abdomen: 'el abdomen va corto',
+  trapecio: 'el trapecio va corto', lumbares: 'los lumbares van cortos', antebrazo: 'el antebrazo va corto', aductores: 'los aductores van cortos', tibial: 'el tibial va corto' };
 
 /** G133 · Qué se está recuperando, dicho corto: lo que ha sacado ejercicios de hoy (G136: «la pierna» solo si es la pierna). */
 export function frasePierna(plan) {
@@ -246,8 +262,9 @@ export const quitarPorHoy = hastaAqui;
 /** G124 · «Luego»: el ejercicio va al final del orden. */
 export function mandarAlFinal(sesion, k) { sesion.orden = [...ordenDe(sesion).filter((x) => x !== k), k]; }
 
-export async function guardarSerie(sesion, i, { peso, reps, rir }) {
+export async function guardarSerie(sesion, i, { peso, reps, rir, sobraban = null }) {
   const s = { id: D.id(), sesionId: sesion.id, slot: i, ejercicioId: sesion.plan[i].ej, fecha: sesion.fecha, ts: Date.now(), peso, reps, rir };
+  if (sobraban > 4) s.sobraban = sobraban;   // G183 · «¿Cuántas más?»: lo usa la siguiente serie (R29); la fuerza estimada sigue con el 4
   const como = comoHago(s.ejercicioId, sesion.plan?.[i]); if (como) s.como = como;   // G178 · el agarre, las manos o los pies de esa serie
   estado.series.push(s);
   await D.guardar('series', s);
@@ -482,7 +499,10 @@ export function historialArrimar(ejId, sesionId = null) {
   return out;
 }
 /** Ley 7 · Tu mejor fuerza estimada con ese ejercicio en las últimas 6 semanas (0 si no hay). */
-export function mejorReciente(ejId, hoyF = hoy()) {
-  const desde = G.sumarDias(hoyF, -42);
-  return estado.series.filter((x) => x.ejercicioId === ejId && x.fecha >= desde).reduce((m, x) => Math.max(m, G.e1rm(x.peso, x.reps, x.rir)), 0);
+/** G183 · Tus kilos, para los ejercicios con lastre (R29 v1.9): el último peso apuntado; si no hay, el del perfil; si no, 0. */
+export const pesoCuerpo = () => estado.pesos.slice().sort((a, b) => (a.fecha < b.fecha ? -1 : 1)).at(-1)?.kg ?? (Number(ajuste('perfil')?.peso) || 0);
+export const cuerpoDe = (ejId) => (G.ejercicio(ejId).lastre ? pesoCuerpo() : 0);
+export function mejorReciente(ejId, hoyF = hoy(), como = null) {
+  const desde = G.sumarDias(hoyF, -42), c = cuerpoDe(ejId);
+  return estado.series.filter((x) => x.ejercicioId === ejId && x.fecha >= desde && G.hechoAsi(como)(x)).reduce((m, x) => Math.max(m, G.e1rm(x.peso + c, x.reps, x.rir)), 0);
 }

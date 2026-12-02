@@ -48,7 +48,8 @@ test('G178 · las partes del dibujo: cada músculo de las reglas tiene las suyas
   const todas = G.PARTES.map(([p]) => p);
   assert.equal(new Set(todas).size, 23);
   for (const ps of Object.values(G.PARTES_DE)) for (const p of ps) assert.ok(todas.includes(p), p);
-  assert.deepEqual(G.musculosDePartes({ principal: ['dorsal', 'trapecio'], ayuda: ['biceps', 'espalda-alta', 'lumbares'] }), { biceps: 0.5, dorsal: 1 });
+  assert.deepEqual(G.musculosDePartes({ principal: ['dorsal', 'trapecio'], ayuda: ['biceps', 'espalda-alta', 'lumbares'] }), { biceps: 0.5, lumbares: 0.5, dorsal: 1, trapecio: 1 });
+  assert.equal(Object.keys(G.MUSCULO_DE).length, 23);   // toda parte del dibujo cuenta para algún músculo
   // El press inclinado: el pecho alto es lo que más trabaja; el resto del pecho ayuda.
   const inc = G.partesDe(G.ejercicio('press-inclinado-mancuernas'));
   assert.ok(inc.principal.includes('pecho-alto') && !inc.principal.includes('pecho') && inc.ayuda.includes('pecho'));
@@ -72,11 +73,11 @@ test('G178 · tu ejercicio: nombre, material, a cuál se parece y las partes; R9
   assert.throws(() => G.ejercicioPropio({ id: 'a', nombre: 'A', equipo: 'maquina', parecidoA: 'prensa', partes: { principal: [], ayuda: ['vastos'] } }), /más trabaja/);
 });
 
-test('G178 · tu ejercicio solo de partes que Gofio aún no cuenta (trapecio): no suma series y sale en el grupo del que se parece', () => {
-  const e = G.ejercicioPropio({ id: 'mio-3', nombre: 'Encogimientos', equipo: 'mancuernas', parecidoA: 'remo-mancuerna', partes: { principal: ['trapecio'], ayuda: [] } });
-  assert.deepEqual(e.musculos, {});
-  const cat = { ...G.CATALOGO, 'mio-3': e };
-  assert.ok(Object.values(G.volumen([{ ej: 'mio-3', series: 3 }], cat)).every((v) => v === 0));
+test('G183 · tu ejercicio de un músculo pequeño (trapecio): suma sus series y sale en su grupo', () => {
+  const e = G.ejercicioPropio({ id: 'mio-3', nombre: 'Encogimientos en multipower', equipo: 'smith', parecidoA: 'remo-mancuerna', partes: { principal: ['trapecio'], ayuda: ['antebrazo'] } });
+  assert.deepEqual(e.musculos, { antebrazo: 0.5, trapecio: 1 });
+  const cat = { ...G.CATALOGO, 'mio-3': e }, v = G.volumen([{ ej: 'mio-3', series: 3 }], cat);
+  assert.equal(v.trapecio, 3); assert.equal(v.antebrazo, 1.5); assert.equal(v.dorsal, 0);
   assert.ok(G.ejerciciosDeGrupo('espalda', [], [...G.EJERCICIOS, e]).some((x) => x.id === 'mio-3'));
   assert.ok(!G.ejerciciosDeGrupo('pecho', [], [...G.EJERCICIOS, e]).some((x) => x.id === 'mio-3'));
 });
@@ -107,7 +108,7 @@ test('R29 v1.9 · tras una serie al fallo no hay holgura: la siguiente, con marg
 });
 
 test('G182 · los que llevaban el agarre en el nombre se unen con su ejercicio: el catálogo ya no los lista, pero se siguen leyendo', () => {
-  assert.equal(G.EJERCICIOS.length, 71);
+  assert.equal(G.EJERCICIOS.length, 82);
   for (const [viejo, v] of Object.entries(G.UNIDOS)) {
     assert.ok(!G.EJERCICIOS.some((e) => e.id === viejo), viejo);
     assert.equal(G.ejercicio(viejo).id, v.a);                       // un id viejo suelto no rompe nada
@@ -126,7 +127,7 @@ test('G182 · los que llevaban el agarre en el nombre se unen con su ejercicio: 
 
 test('G182 · poner al día lo guardado: series, sesiones, notas, rutina y ajustes pasan al ejercicio de ahora sin perder nada', () => {
   const d = G.ponerAlDia({
-    series: [{ id: 1, ejercicioId: 'jalon-estrecho-neutro', peso: 60, reps: 10, rir: 2 }, { id: 2, ejercicioId: 'jalon-pecho', peso: 55, reps: 10, rir: 2, como: 'agarre prono, manos abiertas' }, { id: 3, ejercicioId: 'remo-barra', peso: 70, reps: 8, rir: 1 }],
+    series: [{ id: 1, ejercicioId: 'jalon-estrecho-neutro', peso: 60, reps: 10, rir: 2 }, { id: 2, ejercicioId: 'jalon-pecho', peso: 55, reps: 10, rir: 2, como: 'agarre prono, manos abiertas' }, { id: 3, ejercicioId: 'remo-barra', peso: 70, reps: 8, rir: 1 }, { id: 4, ejercicioId: 'jalon-pecho', peso: 50, reps: 12, rir: 2 }, { id: 5, ejercicioId: 'dominadas-lastradas', peso: 10, reps: 8, rir: 1 }],
     sesiones: [{ id: 'a', plan: [{ ej: 'jalon-estrecho-neutro', series: 3 }, { ej: 'curl-polea', series: 3, original: 'extension-triceps-barra' }, { ej: 'jalon-pecho', series: 3, original: 'jalon-estrecho-neutro' }] }],
     notas: { 'jalon-estrecho-neutro': { ejercicioId: 'jalon-estrecho-neutro', texto: 'Asiento en el 4' }, 'dominadas-supinas-lastradas': { ejercicioId: 'dominadas-supinas-lastradas', texto: 'vieja' }, 'dominadas-lastradas': { ejercicioId: 'dominadas-lastradas', texto: 'la buena' } },
     ajustes: {
@@ -135,7 +136,9 @@ test('G182 · poner al día lo guardado: series, sesiones, notas, rutina y ajust
       retoquesHoy: { fecha: '2026-12-01', por: { d1: { cambios: { 'remo-barra': 'jalon-estrecho-neutro', 'jalon-estrecho-neutro': 'jalon-pecho' }, quitados: ['jalon-estrecho-neutro'], extras: ['extension-triceps-barra', 'extension-triceps-cuerda'], orden: ['jalon-estrecho-neutro', 'remo-barra'] } } },
     },
   });
-  assert.deepEqual(d.series.map((s) => [s.ejercicioId, s.peso, s.como]), [['jalon-pecho', 60, 'agarre neutro, manos juntas'], ['jalon-pecho', 55, 'agarre prono, manos abiertas'], ['remo-barra', 70, undefined]]);
+  assert.deepEqual(d.series.map((s) => [s.ejercicioId, s.peso, s.como]), [['jalon-pecho', 60, 'agarre neutro, manos juntas'], ['jalon-pecho', 55, 'agarre prono, manos abiertas'], ['remo-barra', 70, undefined],
+    // G183 · las antiguas del ejercicio al que se unen llevan lo de siempre, para que un agarre no se mezcle con otro
+    ['jalon-pecho', 50, 'agarre prono, manos a los hombros'], ['dominadas-lastradas', 10, 'agarre prono, manos a los hombros']]);
   assert.deepEqual(d.sesiones[0].plan, [{ ej: 'jalon-pecho', series: 3, como: { agarre: 'Neutro', manos: 'Juntas' } }, { ej: 'curl-polea', series: 3, original: 'extension-triceps-cuerda' }, { ej: 'jalon-pecho', series: 3 }]);
   assert.equal(d.notas['jalon-pecho'].texto, 'Asiento en el 4'); assert.equal(d.notas['jalon-pecho'].ejercicioId, 'jalon-pecho');
   assert.equal(d.notas['dominadas-lastradas'].texto, 'la buena');     // si ya había nota en el de ahora, manda esa
@@ -151,21 +154,29 @@ test('G182 · poner al día lo guardado: series, sesiones, notas, rutina y ajust
   assert.deepEqual(G.ponerAlDia({}), {});
 });
 
-test('R9 v1.9 · las partes sin objetivo (trapecio, lumbares, antebrazo, aductores, tibial) se cuentan aparte y no tocan las cuentas de siempre', () => {
-  assert.deepEqual([...G.PARTES_SIN_OBJETIVO].sort(), ['aductores', 'antebrazo', 'lumbares', 'tibial', 'trapecio']);
-  const plan = [{ ej: 'sentadilla-hack', series: 4 }, { ej: 'remo-barra', series: 3 }, { ej: 'peso-muerto-rumano', series: 3 }, { ej: 'hiperextensiones', series: 2 }, { ej: 'curl-martillo', series: 3 }, { ej: 'press-banca', series: 4 }];
-  assert.deepEqual(G.volumenExtra(plan), { antebrazo: 1.5, aductores: 2, trapecio: 1.5, lumbares: 3.5, tibial: 0 });
-  // Series sueltas, como en «Mi semana».
-  assert.equal(G.volumenExtra([{ ejercicioId: 'face-pull' }, { ejercicioId: 'face-pull' }]).trapecio, 1);
-  // Un ejercicio tuyo: de sus partes marcadas.
-  const e = G.ejercicioPropio({ id: 'mio-9', nombre: 'Encogimientos', equipo: 'mancuernas', parecidoA: 'remo-mancuerna', partes: { principal: ['trapecio'], ayuda: ['antebrazo', 'dorsal'] } });
-  assert.deepEqual(G.extraDe(e), { antebrazo: 0.5, trapecio: 1 });
-  assert.equal(G.volumenExtra([{ ej: 'mio-9', series: 3 }], { ...G.CATALOGO, 'mio-9': e }).trapecio, 3);
-  // Las cuentas de R9 no cambian: la sentadilla sigue sin sumar a ningún músculo nuevo y el dibujo sí enciende los aductores.
-  assert.deepEqual(Object.keys(G.volumen(plan)).sort(), [...G.IDS_MUSCULOS].sort());
+test('R9 v1.9 (G183) · trapecio, lumbares, antebrazo, aductores y tibial cuentan como músculos, con un mínimo de 4 por objetivo', () => {
+  assert.equal(G.IDS_MUSCULOS.length, 17);
+  assert.deepEqual(G.MENORES, ['trapecio', 'lumbares', 'antebrazo', 'aductores', 'tibial']);
+  assert.deepEqual(G.franjaDe('trapecio'), { min: 4, max: 20 }); assert.deepEqual(G.franjaDe('pecho'), { min: 10, max: 20 }); assert.deepEqual(G.franjaDe(null), G.FRANJA);
+  assert.deepEqual([3.5, 4, 9, 21].map((v) => G.estadoVolumen(v, 'aductores')), ['bajo-minimo', 'en-franja', 'en-franja', 'alto']);
+  assert.deepEqual([3.5, 4, 10].map((v) => G.estadoVolumen(v, 'pecho')), ['bajo-minimo', 'bajo', 'en-franja']);
+  assert.deepEqual([3.5, 4, 10].map((v) => G.estadoVolumen(v)), ['bajo-minimo', 'bajo', 'en-franja']);          // sin músculo, como siempre
+  // Lo que les dan los ejercicios de siempre (medio grano) y los suyos (uno entero).
+  const v = G.volumen([{ ej: 'sentadilla-hack', series: 4 }, { ej: 'remo-barra', series: 3 }, { ej: 'peso-muerto-rumano', series: 3 }, { ej: 'hiperextensiones', series: 2 }, { ej: 'curl-martillo', series: 3 }, { ej: 'face-pull', series: 2 },
+    { ej: 'encogimientos-mancuernas', series: 3 }, { ej: 'curl-muneca-barra', series: 2 }, { ej: 'aductores-maquina', series: 3 }, { ej: 'tibial-maquina', series: 2 }, { ej: 'extension-lumbar-maquina', series: 2 }]);
+  assert.deepEqual([v.aductores, v.trapecio, v.lumbares, v.antebrazo, v.tibial], [5, 5.5, 4.5, 3.5, 2]);
+  assert.equal(v.cuadriceps, 4); assert.equal(v.dorsal, 3); assert.equal(v.isquios, 5);                              // lo de siempre no cambia
+  // Cada pequeño tiene al menos un ejercicio que lo trabaja de lleno, y sale en su grupo de la tolva.
+  for (const m of G.MENORES) assert.ok(G.EJERCICIOS.some((e) => e.musculos[m] === 1), m);
+  for (const [id, grupo] of [['encogimientos-barra', 'espalda'], ['extension-lumbar-maquina', 'espalda'], ['curl-muneca-barra', 'brazos'], ['aductores-maquina', 'pierna'], ['tibial-polea', 'pierna']]) assert.ok(G.ejerciciosDeGrupo(grupo).some((e) => e.id === id), id);
+  // El dibujo los enciende y el tostado sabe qué articulación piden.
   assert.ok(G.partesDe(G.ejercicio('sentadilla-hack')).ayuda.includes('aductores'));
-  assert.ok(G.partesDe(G.ejercicio('hiperextensiones')).principal.includes('lumbares'));
+  assert.deepEqual(G.partesDe(G.ejercicio('encogimientos-barra')), { principal: ['trapecio'], ayuda: [] });
+  // La propuesta de rutina (R25) no los persigue: no infla remos ni sentadillas para dárselo.
+  const antes = G.volumenPlantilla(G.PLANTILLA_SERGIO);
+  assert.deepEqual([antes.trapecio, antes.lumbares, antebrazoDe(antes), antes.aductores, antes.tibial], [3.5, 1.5, 0, 5, 0]);
 });
+const antebrazoDe = (v) => v.antebrazo;
 
 test('G182 · un ejercicio tuyo borrado sale de las listas y su historial se sigue leyendo', () => {
   const e = G.ejercicioPropio({ id: 'mio-borrar', nombre: 'De prueba', equipo: 'polea', parecidoA: 'curl-polea', partes: { principal: ['biceps'], ayuda: [] } });
@@ -177,5 +188,51 @@ test('G182 · un ejercicio tuyo borrado sale de las listas y su historial se sig
   assert.ok(!G.ejerciciosDeGrupo('brazos').some((x) => x.id === 'mio-borrar'));
   assert.ok(!G.sustitutos('curl-polea').some((x) => x.id === 'mio-borrar'));
   assert.equal(G.ejercicio('mio-borrar').nombre, 'De prueba');     // lo apuntado con él no se rompe
-  assert.equal(G.EJERCICIOS.length, 71);
+  assert.equal(G.EJERCICIOS.length, 82);
+});
+
+test('G183 · el peso mira la última vez que lo hiciste así: cada agarre, su historial; lo antiguo sin etiqueta vale para todos', () => {
+  const series = [{ id: 1, peso: 50, como: 'agarre prono, manos a los hombros' }, { id: 2, peso: 60, como: 'agarre neutro, manos juntas' }, { id: 3, peso: 40 }];
+  const con = (como) => series.filter(G.hechoAsi(como)).map((s) => s.id);
+  assert.deepEqual(con('agarre neutro, manos juntas'), [2, 3]);
+  assert.deepEqual(con('agarre prono, manos a los hombros'), [1, 3]);
+  assert.deepEqual(con('agarre supino, manos juntas'), [3]);          // nunca hecho así: solo queda lo que no se sabe
+  assert.deepEqual(con(null), [1, 2, 3]); assert.deepEqual(con(''), [1, 2, 3]);   // sin etiqueta que buscar, todo
+});
+
+test('R29 v1.9 (G183) · con lastre la cuenta va sobre tu peso más el lastre', () => {
+  const sig = (hecha, cuerpo, extra = {}) => G.siguienteSerie({ hecha, repsObjetivo: 8, repMin: 6, repMax: 8, tipo: 'multi', escalon: 2.5, mejorReciente: 0, anteriores: [], cuerpo, ...extra });
+  // 10 kg de lastre × 8 al fallo, con 75 kg de cuerpo: son 85 × 8. Fuerza 85 × (1 + 8 ÷ 30) = 107,7; menos el 2 % = 105,5;
+  // para 8 dejando 1-2 → 105,5 ÷ (1 + 9,5 ÷ 30) = 80,1 → 5 de lastre. Sin contar el cuerpo decía «igual».
+  assert.deepEqual([sig({ peso: 10, reps: 8, rir: 0 }, 75).peso, sig({ peso: 10, reps: 8, rir: 0 }, 75).senal], [5, 'baja']);
+  assert.equal(sig({ peso: 10, reps: 8, rir: 0 }, 0).senal, 'igual');
+  // Te quedaste en 6 al fallo: fuera el lastre. Nunca por debajo de 0 (tu peso solo).
+  assert.equal(sig({ peso: 10, reps: 6, rir: 0 }, 75).peso, 0);
+  assert.equal(sig({ peso: 2.5, reps: 3, rir: 0 }, 75).peso, 0);
+  assert.equal(sig({ peso: 0, reps: 5, rir: 0 }, 75).peso, 0);
+  // Con el objetivo cumplido y su reserva, igual.
+  assert.equal(sig({ peso: 10, reps: 8, rir: 2 }, 75).senal, 'igual');
+  // Sobraban 10: fuerza 85 × (1 + 18 ÷ 30) = 136; menos el 2 % = 133,3; para 8 → 101,2 → 25 de lastre. El tope del 25 % va
+  // sobre el total (85 → 106, 30 de lastre); sin contar el cuerpo se quedaba en 12,5.
+  const sube = sig({ peso: 10, reps: 8, rir: 4, sobraban: 10 }, 75);
+  assert.deepEqual([sube.senal, sube.peso], ['sube', 25]);
+  assert.equal(sig({ peso: 10, reps: 8, rir: 4, sobraban: 10 }, 0).peso, 12.5);
+  // La seguridad (un 10 % sobre tu mejor fuerza reciente) también va con el cuerpo sumado.
+  assert.ok(sig({ peso: 10, reps: 8, rir: 4, sobraban: 10 }, 75, { mejorReciente: G.e1rm(85, 8, 2) }).peso <= sube.peso);
+  // Un ejercicio sin lastre no cambia: sin `cuerpo`, la cuenta de siempre.
+  const normal = { hecha: { peso: 100, reps: 7, rir: 0 }, repsObjetivo: 10, repMin: 8, repMax: 10, tipo: 'multi', escalon: 5, mejorReciente: 0, anteriores: [] };
+  assert.deepEqual(G.siguienteSerie(normal), G.siguienteSerie({ ...normal, cuerpo: 0 })); assert.equal(G.siguienteSerie(normal).peso, 85);
+  // El ejemplo del libro (hack con 100, rango 8-10, objetivo 8, al fallo, discos de 5): con 10 → 100; con 9 u 8 → 95; con 7 o 6 → 90; con 5 o 4 → 85.
+  assert.deepEqual([10, 9, 8, 7, 6, 5, 4].map((r) => G.siguienteSerie({ ...normal, repsObjetivo: 8, hecha: { peso: 100, reps: r, rir: 0 } }).peso), [100, 95, 95, 90, 90, 85, 85]);
+});
+
+test('R29 v1.9 (G183) · «¿cuántas más?»: con el número de verdad el peso sube lo que toca, y la serie se sigue guardando con 4', () => {
+  const sig = (sobraban) => G.siguienteSerie({ hecha: { peso: 40, reps: 10, rir: 4, ...(sobraban ? { sobraban } : {}) }, repsObjetivo: 10, repMin: 8, repMax: 10, tipo: 'multi', escalon: 2.5, mejorReciente: 0, anteriores: [] });
+  const [con4, con6, con8, con10] = [sig(null), sig(6), sig(8), sig(10)].map((r) => r.peso);
+  assert.ok(con4 < con6 && con6 < con8 && con8 <= con10, `${con4} ${con6} ${con8} ${con10}`);
+  assert.equal(con4, sig(4).peso);                       // decir 4 es lo mismo que «4 o más» de antes
+  assert.ok(con10 <= 50);                                // nunca más de un 25 % de golpe
+  assert.equal(sig(25).peso, con10);                     // y la reserva no pasa de 10
+  // La fuerza estimada (R11) no ve el número: usa el 4 con el que se guarda la serie.
+  assert.equal(G.e1rm(40, 10, 4), 40 * (1 + 14 / 30));
 });

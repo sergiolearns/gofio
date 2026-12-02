@@ -1,5 +1,5 @@
 // R9 · Volumen semanal por músculo (cuenta fraccional) y R10 · Volumen por sesión.
-import { IDS_MUSCULOS, PARTES_SIN_OBJETIVO, extraDe } from './musculos.js';
+import { IDS_MUSCULOS, MENORES } from './musculos.js';
 import { CATALOGO, ejercicio } from './ejercicios.js';
 
 const vacio = () => Object.fromEntries(IDS_MUSCULOS.map((m) => [m, 0]));
@@ -8,6 +8,10 @@ const redondeo = (x) => Math.round(x * 2) / 2; // las cuentas fraccionales van d
 // R9 · Mínimo eficaz y franja objetivo por defecto (series fraccionales por músculo y semana).
 export const MINIMO_EFICAZ = 4;
 export const FRANJA = { min: 10, max: 20 };
+// R9 (v1.9) · Trapecio, lumbares, antebrazo, aductores y tibial: su objetivo es el mínimo eficaz. Pedirles la franja de 10 a 20
+// serían decenas de series de más a la semana, y no hay estudios que lo respalden para ellos (criterio de Gofio).
+export const FRANJA_MENOR = { min: MINIMO_EFICAZ, max: 20 };
+export const franjaDe = (m) => (MENORES.includes(m) ? FRANJA_MENOR : FRANJA);
 // R10 · Tope útil por músculo y sesión (series fraccionales).
 export const TOPE_SESION = 11;
 
@@ -36,10 +40,11 @@ export function volumenPlantilla(plantilla, catalogo = CATALOGO) {
 }
 
 /** R9 · Lectura de un volumen frente al mínimo y la franja (lo que pinta «Mi semana»). */
-export function estadoVolumen(v) {
+export function estadoVolumen(v, m = null) {
+  const f = franjaDe(m);
   if (v < MINIMO_EFICAZ) return 'bajo-minimo';
-  if (v < FRANJA.min) return 'bajo';
-  if (v <= FRANJA.max) return 'en-franja';
+  if (v < f.min) return 'bajo';
+  if (v <= f.max) return 'en-franja';
   return 'alto';
 }
 
@@ -47,18 +52,4 @@ export function estadoVolumen(v) {
 export function excesosSesion(items, catalogo = CATALOGO) {
   const v = volumen(items, catalogo);
   return Object.entries(v).filter(([, x]) => x > TOPE_SESION).map(([m, x]) => ({ musculo: m, series: x }));
-}
-
-/**
- * R9 (v1.9) · Las series que se llevan las partes sin objetivo (trapecio, lumbares, antebrazo, aductores, tibial), con la
- * misma cuenta fraccional: 1 si es lo que más trabaja, 0,5 si ayuda. Solo informa: ni el plan ni los topes las miran.
- */
-export function volumenExtra(items, catalogo = CATALOGO) {
-  const v = Object.fromEntries(PARTES_SIN_OBJETIVO.map((p) => [p, 0]));
-  for (const it of items) {
-    const n = it.series ?? 1;
-    for (const [p, f] of Object.entries(extraDe(ejercicio(it.ej ?? it.ejercicioId, catalogo)))) if (p in v) v[p] += f * n;
-  }
-  for (const p of PARTES_SIN_OBJETIVO) v[p] = redondeo(v[p]);
-  return v;
 }
