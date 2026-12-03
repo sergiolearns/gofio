@@ -18,7 +18,11 @@ function leyenda(ej) {
 }
 
 /** El cuerpo de un ejercicio, de frente y de espalda, con lo que más trabaja y lo que ayuda. Se pinta al llegar el dibujo. */
-export async function pintaCuerpo(caja, ej, { ancho = 104 } = {}) {
+export async function pintaCuerpo(caja, ej, { ancho = null } = {}) {
+  // G186 · Las dos figuras, tan grandes como quepan (hasta 150 px cada una), y el sitio guardado antes de que llegue el
+  // dibujo para que nada salte.
+  if (!ancho) { const cs = getComputedStyle(caja); const libre = caja.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); ancho = Math.max(96, Math.min(150, Math.floor((libre - 18) / 2))); }
+  caja.style.setProperty('--alto-fig', `${Math.round(ancho * 920 / 350)}px`);
   const { cuerpo } = await import('../cuerpo.js');
   const { principal, ayuda } = G.partesDe(ej), { pr, ay } = leyenda(ej);
   caja.innerHTML = `<div class="figs">${cuerpo(sexo(), 'frente', { principal, ayuda, ancho })}${cuerpo(sexo(), 'espalda', { principal, ayuda, ancho })}</div>
@@ -99,6 +103,8 @@ export async function hojaCrear({ alCrear = null, parecidoA = null, editar = nul
     <p class="sub nota-hoja">Sale entre las alternativas de ese movimiento y cuenta en tu semana con lo que marques.</p>
     <div class="botones"><button class="boton" type="button" data-guardar>Guardar</button>${editar ? '<button class="boton plano" type="button" data-borrar>Borrar este ejercicio</button>' : ''}</div>`);
   const fig = nodo.querySelector('[data-fig]'), ul = nodo.querySelector('[data-lista]');
+  // G186 · El mismo alto de frente y de espalda: la caja mide lo de la lista más larga de las dos vistas, y el cuerpo no salta.
+  nodo.querySelector('.crear-dos').style.minHeight = `${Math.max(...['frente', 'espalda'].map((v) => G.PARTES.filter(([, , x]) => x === v).length)) * 44}px`;
   const pinta = () => {
     const pr = Object.keys(estado).filter((p) => estado[p] >= 1), ay = Object.keys(estado).filter((p) => estado[p] < 1);
     fig.innerHTML = cuerpo(sexo(), vista, { principal: pr, ayuda: ay, ancho: innerWidth >= 400 ? 170 : 150 });

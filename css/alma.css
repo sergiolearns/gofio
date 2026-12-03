@@ -222,7 +222,7 @@
 .hoja .opciones.elegir button { border: 2px solid var(--basalto-3); border-radius: 14px; margin-bottom: 8px; padding: 6px 14px; }
 .hoja .opciones.elegir button[aria-pressed="true"] { border-color: var(--millo); background: #2E2614; }
 .hoja .nota-hoja { margin-top: 10px; font-size: 13px; line-height: 1.4; }
-.grupos-tolva { flex-wrap: nowrap; overflow-x: auto; margin: 4px -24px 6px; padding: 0 24px 4px; scrollbar-width: none; touch-action: pan-x; }
+.grupos-tolva { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin: 4px -20px 6px; padding: 0 20px 4px; scrollbar-width: none; touch-action: pan-x; }
 .grupos-tolva::-webkit-scrollbar { display: none; }
 .grupos-tolva .chip { flex: none; }
 .grupos-tolva .chip[aria-pressed="true"] { background: var(--millo); color: var(--basalto); }

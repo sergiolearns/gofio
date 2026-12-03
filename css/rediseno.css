@@ -1014,7 +1014,8 @@
 .libreta .rd-cuerpo { margin: 0 0 14px; }
 .rd-ejercicio .rd-cuerpo { margin-top: 8px; }
 .cuantas-mas { margin-top: 10px; }
-.rd-cuerpo:not(.crear-cuerpo) { min-height: 345px; }
+.rd-cuerpo:not(.crear-cuerpo) { min-height: calc(var(--alto-fig, 290px) + 100px); }
+.rd-cuerpo .figs { min-height: var(--alto-fig, 0); }
 .rd-cuerpo .figs { display: flex; justify-content: center; gap: 18px; }
 .rd-cuerpo .ley { display: flex; gap: 16px; margin-top: 12px; font-size: var(--t15); line-height: 1.25; }
 .rd-cuerpo .ley > span { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -1094,3 +1095,6 @@
 .molido-cab.molido-cab-menores { margin-top: 22px; }
 /* Las filas que solo informan (Hoy, La última vez, Tu nota) no son botones de verdad: sin aro de foco. */
 .hoja .opciones button[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
+
+/* G186 · La línea pequeña de Progreso: nunca recorta el grano del final. */
+.fila-fuerza .linea { overflow: visible; }

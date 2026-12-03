@@ -15,10 +15,11 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 const fechaCorta = (f) => `${Number(f.slice(8))} ${MESES[Number(f.slice(5, 7)) - 1]}`;
 
 /** La línea pequeña de cada fila: la fuerza de cada molienda, con el último grano. */
-function linea(valores, w = 70, h = 24, color = 'var(--millo)') {
+function linea(valores, w = 70, h = 30, color = 'var(--millo)') {
   if (valores.length < 2) return `<svg class="linea" width="${w}" height="${h}" aria-hidden="true"></svg>`;
   const lo = Math.min(...valores), hi = Math.max(...valores), rango = hi - lo || 1;
-  const pts = valores.map((v, i) => [4 + i * (w - 8) / (valores.length - 1), h - 4 - (v - lo) / rango * (h - 8)]);
+  // G186 · El grano del final mide unos 12 × 14: se deja su sitio dentro del dibujo para que no salga cortado.
+  const pts = valores.map((v, i) => [3 + i * (w - 12) / (valores.length - 1), h - 8 - (v - lo) / rango * (h - 16)]);
   const [x, y] = pts.at(-1);
   return `<svg class="linea" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/>
     <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(.075)"><path transform="rotate(-14)" fill="${color}" d="${GRANO}"/></g></svg>`;
@@ -69,7 +70,7 @@ export function progresoPantalla(_, nav) {
   const filas = fuerza.map((f) => {
     const [ic, txt] = ESTADO[f.estado];
     return `<li><button type="button" data-ej="${f.ej}" class="fila-fuerza ${f.estado}" aria-label="${esc(G.ejercicio(f.ej).nombre)}: ${Math.round(f.ahora)} kg de fuerza estimada, ${txt.toLowerCase()}">
-      <span class="nombre con-mat">${ejConMaterial(G.ejercicio(f.ej))}</span><span class="cubre">${linea(f.sesiones.map((s) => s.e1rm), 48, 24, '#8A7F72')}<i></i></span>
+      <span class="nombre con-mat">${ejConMaterial(G.ejercicio(f.ej))}</span><span class="cubre">${linea(f.sesiones.map((s) => s.e1rm), 50, 30, '#8A7F72')}<i></i></span>
       <span class="cuanto"><b class="cifra">${Math.round(f.ahora)}</b></span><span class="estado est-${f.estado}">${PALABRA[f.estado] ?? esc(txt.toLowerCase())}</span></button></li>`;
   }).join('');
   const chip = (num_, txt, ic, clase) => `<div class="chip-cuenta ${clase}"><b class="cifra" data-cuenta="${num_}">${num_}</b><small>${txt}</small></div>`;

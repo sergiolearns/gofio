@@ -228,6 +228,7 @@ export function seriePantalla(params, nav) {
     </div>
     <div class="pie-fuerza moliendo-solo">
       <div class="pie-chips">
+        <button class="chip" type="button" data-libreta>La libreta</button>
         <button class="chip" type="button" data-aun-no-mol>Aún no</button>
         ${arrimando ? '<button class="chip" type="button" data-saltar-piedras>Saltar las piedras</button>' : `<button class="chip" type="button" data-cambiar>${icono('cambiar')}Otra maña</button>`}
         <button class="chip" type="button" data-terminar>${icono('fin')}Terminar</button>
@@ -235,7 +236,7 @@ export function seriePantalla(params, nav) {
       <div class="fila-accion">${PUNTOS}<button class="boton boton-hecha" type="button" data-hecha data-son="none">Hecha</button></div>
     </div>
     <div class="pie-fuerza ahora-solo">
-      <div class="pie-chips">${arrimando ? `
+      <div class="pie-chips"><button class="chip" type="button" data-libreta>La libreta</button>${arrimando ? `
         <button class="chip" type="button" data-saltar-piedras>Saltar las piedras</button>
         <button class="chip" type="button" data-cambiar>${icono('cambiar')}Otra maña</button>
         <button class="chip" type="button" data-terminar>${icono('fin')}Terminar</button>` : `
@@ -491,7 +492,8 @@ export function seriePantalla(params, nav) {
     if (m && v[m] > G.TOPE_SESION) avisar(`${musculoCorto(m).replace(/^./, (c) => c.toUpperCase())}: ya van ${String(v[m]).replace('.', ',')} hoy.`);
   }
   // El porqué y el historial, en la libreta (G115-G116).
-  nodo.querySelectorAll('[data-aviso]').forEach((b) => b.addEventListener('click', () => abrirLibreta({
+  // G186 · La libreta, siempre a mano: el primer chip del pie en la serie, moliendo y en el descanso.
+  nodo.querySelectorAll('[data-aviso], [data-libreta]').forEach((b) => b.addEventListener('click', () => abrirLibreta({
     // A mitad del ejercicio el porqué es el de hoy (R29): lo que acabas de hacer, no lo que decía el plan al empezar
     // (antes seguía diciendo «Primera vez» con la primera serie ya apuntada).
     ejId: slot.ej, porque: prep?.arrimada && !arrimando
@@ -729,32 +731,43 @@ function aLaTolva(s, nav) {
 /** La hoja «A la tolva», para la molienda en marcha y para Hoy (G166): `plan` es lo que ya hay hoy; `alElegir` recibe el hueco nuevo. */
 export function hojaTolva({ plan, alElegir, grupo = 'pecho' }) {
   const enPlan = plan.map((x) => x.ej);
-  const lista = G.ejerciciosDeGrupo(grupo, enPlan);
-  const filas = lista.map((e) => {
-    const nuevo = G.slotNuevo(e.id);
-    const princ = Object.entries(e.musculos).filter(([, f]) => f === 1).map(([m]) => musculoCorto(m));
-    return `<li><button type="button" data-ej="${e.id}">${iconoMaterial(e)}<span class="que"><b>${esc(nombreCorto(e))}</b><span>${materialDe(e)}, ${nuevo.series} × ${rango(nuevo.repMin, nuevo.repMax)}${princ.length ? `, ${esc(princ.join(', '))}` : ''}${e.propio ? ', tuyo' : ''}</span></span>${icono('mas', 'class="flecha-der"')}</button></li>`;
-  }).join('') || '<li class="vacio-tolva">Todo lo de este grupo ya está hoy.</li>';
-  // El aviso de R10, para el músculo del grupo que más lleva hoy.
-  const g = G.GRUPOS.find(([id]) => id === grupo);
+  const g = (id) => G.GRUPOS.find(([x]) => x === id);
   const v = G.volumen(plan);
-  const m = g[2].reduce((a, b) => (v[b] > v[a] ? b : a), g[2][0]);
-  const nota = v[m] + 3 > G.TOPE_SESION
-    ? `<p class="sub nota-hoja">${esc(musculoCorto(m).replace(/^./, (c) => c.toUpperCase()))} ya lleva ${String(v[m]).replace('.', ',')} hoy. Pasado de ${G.TOPE_SESION}, lo que sobra muele poco ese día.</p>` : '';
+  // G186 · Cambiar de grupo ya no cierra y vuelve a abrir la hoja: cambia la lista dentro, en su sitio.
+  const filasDe = (gr) => {
+    const lista = G.ejerciciosDeGrupo(gr, enPlan);
+    const html = lista.map((e) => {
+      const nuevo = G.slotNuevo(e.id);
+      const princ = Object.entries(e.musculos).filter(([, f]) => f === 1).map(([m]) => musculoCorto(m));
+      return `<li><button type="button" data-ej="${e.id}">${iconoMaterial(e)}<span class="que"><b>${esc(nombreCorto(e))}</b><span>${materialDe(e)}, ${nuevo.series} × ${rango(nuevo.repMin, nuevo.repMax)}${princ.length ? `, ${esc(princ.join(', '))}` : ''}${e.propio ? ', tuyo' : ''}</span></span>${icono('mas', 'class="flecha-der"')}</button></li>`;
+    }).join('') || '<li class="vacio-tolva">Todo lo de este grupo ya está hoy.</li>';
+    // El aviso de R10, para el músculo del grupo que más lleva hoy.
+    const m = g(gr)[2].reduce((x, y) => (v[y] > v[x] ? y : x), g(gr)[2][0]);
+    const nota = v[m] + 3 > G.TOPE_SESION
+      ? `${esc(musculoCorto(m).replace(/^./, (c) => c.toUpperCase()))} ya lleva ${String(v[m]).replace('.', ',')} hoy. Pasado de ${G.TOPE_SESION}, lo que sobra muele poco ese día.` : '';
+    return { lista, html, nota };
+  };
+  let actual = filasDe(grupo);
   const { nodo: h, cerrar } = hoja(`<h2>A la tolva</h2><p class="sub">Va al final de hoy: 3 series, en su rango.</p>
-    <div class="fila-chips grupos-tolva">${G.GRUPOS.map(([id, nombre]) => `<button class="chip" type="button" data-g="${id}" aria-pressed="${id === grupo}">${nombre}</button>`).join('')}</div>
-    <ul class="opciones">${filas}</ul>${nota}
+    <div class="fila-chips grupos-tolva" role="tablist">${G.GRUPOS.map(([id, nombre]) => `<button class="chip" type="button" role="tab" data-g="${id}" aria-pressed="${id === grupo}" aria-selected="${id === grupo}" data-son="pop">${nombre}</button>`).join('')}</div>
+    <ul class="opciones" data-tolva>${actual.html}</ul><p class="sub nota-hoja" data-tolva-nota ${actual.nota ? '' : 'hidden'}>${actual.nota}</p>
     <button class="tolva-crear" type="button" data-crear><span>¿No está?</span><b>Crea el tuyo</b></button>`);
-  escalonar(h.querySelectorAll('.opciones li'), { desde: 100, retraso: 30 });
-  h.querySelector('[data-crear]').onclick = () => { cerrar(); setTimeout(() => hojaCrear({ parecidoA: lista[0]?.id ?? G.ejerciciosDeGrupo(grupo)[0]?.id, alCrear: async (e) => { vibrar(); await alElegir(G.slotNuevo(e.id)); } }), 220); };
+  const ul = h.querySelector('[data-tolva]'), nota = h.querySelector('[data-tolva-nota]');
+  escalonar(ul.querySelectorAll('li'), { desde: 100, retraso: 30 });
+  h.querySelector('[data-crear]').onclick = () => { cerrar(); setTimeout(() => hojaCrear({ parecidoA: actual.lista[0]?.id ?? G.ejerciciosDeGrupo(grupo)[0]?.id, alCrear: async (e) => { vibrar(); await alElegir(G.slotNuevo(e.id)); } }), 220); };
   h.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.g === grupo) return;
-    cerrar(); S.toque('pop'); setTimeout(() => hojaTolva({ plan, alElegir, grupo: b.dataset.g }), 200);
+    grupo = b.dataset.g; actual = filasDe(grupo);
+    h.querySelectorAll('[data-g]').forEach((x) => { x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-selected', String(x === b)); });
+    b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: reduceMovimiento() ? 'auto' : 'smooth' });
+    ul.innerHTML = actual.html; nota.textContent = actual.nota; nota.hidden = !actual.nota;
+    vibrar(); escalonar(ul.querySelectorAll('li'), { desde: 0, retraso: 22 });
   }));
-  h.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', async () => {
+  ul.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ej]'); if (!b) return;
     cerrar(); S.toque('barrido'); vibrar();
     await alElegir(G.slotNuevo(b.dataset.ej));
-  }));
+  });
 }
 
 /** Storyboard «guardar serie» (G84): 0-150 ms los números se encogen en un grano; 150-500 ms vuela en arco a su hueco;
@@ -913,14 +926,14 @@ export function descansoPantalla(params, nav) {
   // G124 · «Hasta aquí» (haces 3 de 4 y pasas al siguiente) y «Ejercicios» también en el descanso. Para borrar o
   // corregir una serie, sus granos de arriba (y «Borrar la última» sigue en la hoja de la siguiente).
   const chips = molido
-    ? `<button class="chip" type="button" data-nyapa data-son="none">${icono('grano')}La ñapa</button>
+    ? `<button class="chip" type="button" data-libreta>La libreta</button>
+        <button class="chip" type="button" data-nyapa data-son="none">${icono('grano')}La ñapa</button>
         <button class="chip" type="button" data-d-lista>${icono('lista')}Ejercicios</button>
         <button class="chip" type="button" data-d-cambiar>${icono('cambiar')}Otra maña</button>
-        <button class="chip" type="button" data-libreta>La libreta</button>
         <button class="chip" type="button" data-d-terminar>${icono('fin')}Terminar</button>`
-    : `${mismoHueco ? '<button class="chip" type="button" data-hasta-aqui>Hasta aquí</button>' : ''}
+    : `<button class="chip" type="button" data-libreta>La libreta</button>
+        ${mismoHueco ? '<button class="chip" type="button" data-hasta-aqui>Hasta aquí</button>' : ''}
         ${ultima && mismo ? '<button class="chip" type="button" data-d-borrar>Borrar la última</button>' : ''}
-        <button class="chip" type="button" data-libreta>La libreta</button>
         <button class="chip" type="button" data-d-lista>${icono('lista')}Ejercicios</button>
         <button class="chip" type="button" data-d-cambiar>${icono('cambiar')}Otra maña</button>
         <button class="chip" type="button" data-d-terminar>${icono('fin')}Terminar</button>`;

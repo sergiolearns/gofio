@@ -8,7 +8,7 @@ import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos }
 import { fuentes } from './comida.js';
 import { hojaEsfuerzo, nombreModo, hojaMisEjercicios } from './ejercicio.js';
 
-export const VERSION = '0.3.9';
+export const VERSION = '0.3.10';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
