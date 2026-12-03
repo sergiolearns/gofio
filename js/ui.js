@@ -1,5 +1,5 @@
 // Piezas de interfaz: iconos dibujados (geometría de pintadera), granos, sierra, hojas, avisos y ajuste de títulos.
-import { nombreCorto, materialDe } from './cerebro/ejercicios.js';
+import { nombreCorto, materialDe, varianteDe } from './cerebro/ejercicios.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const kg = (x) => (x == null || Number.isNaN(x) ? '—' : (Math.round(x * 100) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 }));
@@ -327,8 +327,9 @@ export { nombreCorto, materialDe };
 export const iconoMaterial = (ej) => `<span class="ej-mat" aria-hidden="true">${icono('m-' + ej.equipo)}</span>`;
 /** Icono del material + nombre corto + el material en pequeño (o lo que le pases en `debajo`). */
 /** En una línea, para el subtítulo de un solo ejercicio: icono + «Press inclinado · Mancuernas» (o lo que le pases en `texto`). */
-export const ejEnLinea = (ej, texto = `${nombreCorto(ej)}, ${materialDe(ej)}`) => `${iconoMaterial(ej)}<span>${esc(texto)}</span>`;
-export const ejConMaterial = (ej, debajo = materialDe(ej)) => `${iconoMaterial(ej)}<span class="ej-nom"><b>${esc(nombreCorto(ej))}</b>${debajo ? `<small>${esc(debajo)}</small>` : ''}</span>`;
+export const ejEnLinea = (ej, texto = `${nombreCorto(ej)}, ${varianteDe(ej)}`) => `${iconoMaterial(ej)}<span>${esc(texto)}</span>`;
+export const ejConMaterial = (ej, debajo = varianteDe(ej)) =>   // G187: con el lado y la postura
+  `${iconoMaterial(ej)}<span class="ej-nom"><b>${esc(nombreCorto(ej))}</b>${debajo ? `<small>${esc(debajo)}</small>` : ''}</span>`;
 
 /** G146 · Los tres puntos: todas las opciones de la pantalla, en una hoja (siempre en el mismo sitio). */
 export const PUNTOS = '<button class="rd-puntos" type="button" data-opciones data-son="0" aria-label="Opciones"><i></i><i></i><i></i></button>';
@@ -344,6 +345,7 @@ const OPCIONES = [
   ['lista', 'lista', 'Ejercicios', 'Ver la molienda de hoy y cambiar el orden'], ['d-lista', 'lista', 'Ejercicios', 'Ver la molienda de hoy y cambiar el orden'],
   ['nota', 'nota', 'Nota', 'Asiento, agarre, máquina'],
   ['libreta', 'libreta', 'La libreta', 'El porqué, la otra vez y el molino'],
+  ['molesta', 'malo', 'Me molesta', 'Cambiar, bajar el peso o dejarlo'],
   ['saltar-piedras', 'piedra', 'Saltar las piedras', 'Directo a la serie de trabajo'],
   ['aun-no-mol', 'atras', 'Aún no', 'Volver a preparar la serie'],
   ['hasta-aqui', 'check', 'Hasta aquí', 'Dejar este ejercicio y pasar al siguiente'],

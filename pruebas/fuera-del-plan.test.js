@@ -102,7 +102,7 @@ test('G139 · cada ejercicio tiene material, y «nombre corto + material» no se
   const vistos = new Map();
   for (const e of G.EJERCICIOS) {
     assert.ok(G.materialDe(e), `${e.id} no tiene material`);
-    const clave = `${G.nombreCorto(e)} · ${G.materialDe(e)}`;
+    const clave = `${G.nombreCorto(e)} · ${G.varianteDe(e)}`;   // G187: con el lado y la postura
     assert.ok(!vistos.has(clave), `${e.id} y ${vistos.get(clave)} se verían igual: ${clave}`);
     vistos.set(clave, e.id);
   }

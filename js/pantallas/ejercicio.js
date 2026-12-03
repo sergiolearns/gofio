@@ -1,7 +1,7 @@
 // G178 · Los ejercicios y el esfuerzo (tablero 35): el cuerpo, «Cómo lo haces», «Tu ejercicio» y «Cómo aprietas».
 import * as G from '../cerebro/index.js';
-import { ponerAjuste, ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo } from '../logica.js';
-import { hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
+import { ponerAjuste, ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo, estado, ultimaVez } from '../logica.js';
+import { hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe, icono, kg, reduceMovimiento } from '../ui.js';
 import * as S from '../sonidos.js';
 
 const sexo = () => (ajuste('perfil')?.sexo === 'mujer' ? 'mujer' : 'hombre');
@@ -11,7 +11,9 @@ const enFrase = (xs) => { const t = xs.map((n, k) => (k ? n.charAt(0).toLowerCas
 /** Lo que más trabaja y lo que ayuda, con nombre: de las partes si el ejercicio es tuyo, de los músculos de R9 si es del catálogo. */
 function leyenda(ej) {
   if (ej.partes) return { pr: ej.partes.principal.map((p) => G.NOMBRE_PARTE[p]), ay: ej.partes.ayuda.map((p) => G.NOMBRE_PARTE[p]) };
-  const pr = Object.entries(ej.musculos).filter(([, f]) => f >= 1).map(([m]) => MUSCULO[m]), ay = Object.entries(ej.musculos).filter(([, f]) => f < 1).map(([m]) => MUSCULO[m]);
+  // G187 · Lo que sujeta va en su propia línea, no entre lo que ayuda.
+  const sin = Object.entries(ej.musculos).filter(([m]) => !(m in (ej.sujetaCuenta ?? {})));
+  const pr = sin.filter(([, f]) => f >= 1).map(([m]) => MUSCULO[m]), ay = sin.filter(([, f]) => f < 1).map(([m]) => MUSCULO[m]);
   // El press inclinado: el pecho alto es lo que más trabaja; el resto del pecho ayuda (un ensayo, en gente sin entrenar).
   if (ej.patron === 'empuje-inclinado' && pr.includes('Pecho')) return { pr: pr.map((n) => (n === 'Pecho' ? 'Pecho alto' : n)), ay: ['Pecho', ...ay] };
   return { pr, ay };
@@ -24,9 +26,15 @@ export async function pintaCuerpo(caja, ej, { ancho = null } = {}) {
   if (!ancho) { const cs = getComputedStyle(caja); const libre = caja.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); ancho = Math.max(96, Math.min(150, Math.floor((libre - 18) / 2))); }
   caja.style.setProperty('--alto-fig', `${Math.round(ancho * 920 / 350)}px`);
   const { cuerpo } = await import('../cuerpo.js');
-  const { principal, ayuda } = G.partesDe(ej), { pr, ay } = leyenda(ej);
-  caja.innerHTML = `<div class="figs">${cuerpo(sexo(), 'frente', { principal, ayuda, ancho })}${cuerpo(sexo(), 'espalda', { principal, ayuda, ancho })}</div>
-    <div class="ley"><span><i></i><span>${esc(enFrase(pr))}<small>Lo que más trabaja</small></span></span>${ay.length ? `<span><i class="ay"></i><span>${esc(enFrase(ay))}<small>${ay.length > 1 ? 'Ayudan' : 'Ayuda'}</small></span></span>` : ''}</div>`;
+  const { principal, ayuda, sujeta = [] } = G.partesDe(ej), { pr, ay } = leyenda(ej);
+  // G187 · Lo que sujeta, en su tono (rayado): lo que cuenta como ayuda y lo que solo se dibuja.
+  const cuenta = new Set(Object.keys(ej.sujetaCuenta ?? {}).flatMap((m) => G.PARTES_DE[m] ?? []));
+  const suC = sujeta.filter((x) => cuenta.has(x)), suD = sujeta.filter((x) => !cuenta.has(x));
+  const n = (xs) => enFrase(xs.map((x) => G.NOMBRE_PARTE[x]));
+  const suTxt = suC.length && suD.length ? `${n(suC)} cuentan como ayuda; ${n(suD).toLowerCase()}, no` : suC.length ? (suC.length > 1 ? 'También cuentan como ayuda' : 'También cuenta como ayuda') : (suD.length > 1 ? 'Se dibujan, no cuentan' : 'Se dibuja, no cuenta');
+  caja.innerHTML = `<div class="figs">${cuerpo(sexo(), 'frente', { principal, ayuda, sujeta, ancho })}${cuerpo(sexo(), 'espalda', { principal, ayuda, sujeta, ancho })}</div>
+    <div class="ley"><span><i></i><span>${esc(enFrase(pr))}<small>Lo que más trabaja</small></span></span>${ay.length ? `<span><i class="ay"></i><span>${esc(enFrase(ay))}<small>${ay.length > 1 ? 'Ayudan' : 'Ayuda'}</small></span></span>` : ''}</div>
+    ${sujeta.length ? `<div class="ley ley-su"><span><i class="su"></i><span>${esc(n(sujeta))}<small>${sujeta.length > 1 ? 'Sujetan' : 'Sujeta'}. ${esc(suC.length && suD.length ? suTxt : suTxt)}</small></span></span></div>` : ''}`;
   caja.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
 }
 
@@ -37,29 +45,49 @@ const ART = { Agarre: 'El agarre', Manos: 'Las manos', Banco: 'El banco', Pies: 
 const chips = (attr, xs, on) => `<div class="fila-chips como-chips">${xs.map(([v, t]) => `<button class="chip" type="button" ${attr}="${esc(v)}" aria-pressed="${v === on}" data-son="pop">${esc(t)}</button>`).join('')}</div>`;
 
 /**
- * El bloque «Cómo lo haces»: el material (los hermanos del ejercicio), a una mano, y sus etiquetas (agarre, manos, pies, banco).
- * Las etiquetas se guardan con la serie y no cambian las cuentas; el material y a una mano son otro ejercicio, con su historial.
+ * G187 · La variante, arriba (tablero 36): el material, el lado y la postura que tiene ese movimiento. Cada combinación es otro
+ * ejercicio con su historial; solo salen las que existen (el press de banca no lleva «a una»).
  */
-export function htmlComo(ej, { titulo = true, hueco = null } = {}) {
-  const hs = G.hermanos(ej.id), ops = G.opcionesDe(ej), mio = G.comoDe(ej, comoElegido(ej.id, hueco)), una = G.aUnaMano(ej.id);
+export function htmlVariante(ej) {
+  if (ej.propio) return '';
+  const mats = G.materialesDe(ej.id), lados = G.ladosDe(ej.id, ej.equipo), posturas = G.posturasDe(ej.id, ej.equipo, G.ladoDe(ej));
+  if (mats.length < 2 && lados.length < 2 && posturas.length < 2) return '';
+  const ETQ = Object.fromEntries(G.MATERIALES);
+  // G188 · Lo que carga lo que cuidas sale más apagado (si lo eliges, se respeta).
+  const cuidar = ajuste('cuidar').partes;
+  const apaga = (id) => (cuidar.length && G.zonasQueCarga(id, cuidar).length ? ' apagado' : '');
+  return `<div class="rd-variante">
+    ${mats.length > 1 ? `<p class="como-et">Material</p><div class="fila-chips como-chips variante-chips">${mats.map((x) => `<button class="chip${apaga(G.varianteCon(ej.id, { equipo: x }).id)}" type="button" data-equipo="${x}" aria-pressed="${x === ej.equipo}" data-son="pop">${ETQ[x]}</button>`).join('')}</div>` : ''}
+    ${lados.length > 1 ? `<p class="como-et">Lado</p><div class="segmento" role="radiogroup" aria-label="Lado">${lados.map((x) => `<button type="button" role="radio" data-lado="${x}" aria-checked="${x === G.ladoDe(ej)}" data-son="pop">${G.LADOS[x]}</button>`).join('')}</div>` : ''}
+    ${posturas.length > 1 ? `<p class="como-et">Postura</p><div class="segmento" role="radiogroup" aria-label="Postura">${posturas.map((x) => `<button type="button" role="radio" data-postura="${x}" aria-checked="${x === ej.postura}" data-son="pop">${x === 'de pie' ? 'De pie' : 'Sentado'}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+/**
+ * El bloque «Cómo lo haces»: sus etiquetas (agarre, manos, pies, banco, mango) y, con `variante`, también la variante. Las
+ * etiquetas se guardan con la serie y no cambian las cuentas; la variante es otro ejercicio, con su historial.
+ */
+export function htmlComo(ej, { titulo = true, hueco = null, variante = true } = {}) {
+  const ops = G.opcionesDe(ej), mio = G.comoDe(ej, comoElegido(ej.id, hueco));
+  const hayVariante = G.hermanos(ej.id).length > 1;
   const notas = [ESTUDIO(ej),
     ops.length ? `${enFrase(ops.map(([, t]) => ART[t]))} ${ops.length > 1 ? 'son' : 'es'} a tu gusto: no hay pruebas de que ${ops.length > 1 ? 'cambien' : 'cambie'} qué músculo crece, así que Gofio cuenta lo mismo. El peso que te propone sí mira la última vez que lo hiciste así.` : '',
-    hs.length > 1 || una ? `${hs.length > 1 && una ? 'Con otro material o a una mano' : una ? una.titulo : 'Con otro material'}, el peso no es el mismo: lleva su propio historial.` : ''].filter(Boolean);
-  if (!ops.length && hs.length < 2 && !una && !notas.length) return '';
-  return `<div class="rd-como">${titulo ? '<h3 class="hoja-grupo">Cómo lo haces</h3>' : ''}
+    hayVariante ? 'Con otro material o lado, el peso no es el mismo: lleva su propio historial. El músculo crece igual; lo que sujeta, no.' : ''].filter(Boolean);
+  const v = variante ? htmlVariante(ej) : '';
+  if (!ops.length && !v && !notas.length) return '';
+  return `<div class="rd-como">${titulo ? '<h3 class="hoja-grupo">Cómo lo haces</h3>' : ''}${v}
     ${ops.map(([k, t, xs]) => `<p class="como-et">${t}</p>${chips(`data-op="${k}" data-v`, xs.map((x) => [x, x]), mio[k])}`).join('')}
-    ${hs.length > 1 ? `<p class="como-et">Material</p>${chips('data-material', hs.map((h) => [h.id, materialDe(h)]), ej.id)}` : ''}
-    ${una ? `<label class="como-una"><b>${una.titulo}</b><span class="interruptor"><input type="checkbox" role="switch" data-una="${una.id}" ${una.activo ? 'checked' : ''}><i></i></span></label>` : ''}
     ${notas.map((n) => `<p class="sub nota-hoja">${esc(n)}</p>`).join('')}</div>`;
 }
-/** `alMaterial(id)`: cambiar a un hermano (si no viene, se dice cómo). `alCambiar()`: cada vez que cambia una etiqueta. */
+/** `alMaterial(id)`: cambiar a otra variante (si no viene, se dice cómo). `alCambiar()`: cada vez que cambia una etiqueta. */
 export function activaComo(nodo, ej, { alMaterial = null, alCambiar = null } = {}) {
-  const otro = (id, vuelve) => {
-    if (!alMaterial) { vuelve?.(); avisar('Eso se cambia antes de empezar, o con «Otra maña».'); return; }
+  const otro = (id) => {
+    if (id === ej.id) return;
+    if (!alMaterial) { avisar('Eso se cambia antes de empezar, o con «Otra maña».'); return; }
     vibrar(); alMaterial(id);
   };
-  nodo.querySelectorAll('[data-material]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.material !== ej.id) otro(b.dataset.material); }));
-  nodo.querySelector('[data-una]')?.addEventListener('change', (e) => otro(e.target.dataset.una, () => { e.target.checked = !e.target.checked; }));
+  nodo.querySelectorAll('[data-equipo]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: b.dataset.equipo }).id)));
+  nodo.querySelectorAll('[data-lado]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: ej.equipo, lado: b.dataset.lado }).id)));
+  nodo.querySelectorAll('[data-postura]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: ej.equipo, lado: G.ladoDe(ej), postura: b.dataset.postura }).id)));
   nodo.querySelectorAll('[data-op]').forEach((b) => b.addEventListener('click', async () => {
     b.parentElement.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     vibrar(); await ponerComo(ej.id, b.dataset.op, b.dataset.v); alCambiar?.();
@@ -77,53 +105,69 @@ export function hojaComo(ejId, { alCambiar = null, alMaterial = null, hueco = nu
 }
 
 /**
- * «Tu ejercicio»: cuando falta uno. Nombre, material, a cuál se parece y el cuerpo (se toca el dibujo o la lista de al lado).
- * Con `editar` (uno tuyo) lo cambia, y deja borrarlo.
+ * «Tu ejercicio» (G187, tablero 37): cuando falta uno. Nombre, a cuál se parece, material y lado; y qué trabaja, con el pincel
+ * (Trabaja, Ayuda, Quitar) sobre el cuerpo de frente y de espalda a la vez, y la lista debajo para lo pequeño. Lo que sujeta lo
+ * pone Gofio según el material y el lado. Con `editar` (uno tuyo) lo cambia, y deja borrarlo.
  */
+const ZONAS = [['Pecho y hombro', ['pecho-alto', 'pecho', 'hombro-anterior', 'hombro-lateral', 'hombro-posterior']], ['Espalda', ['dorsal', 'espalda-alta', 'trapecio', 'lumbares']],
+  ['Brazos', ['biceps', 'triceps', 'antebrazo']], ['Tronco', ['abdomen', 'oblicuos']], ['Pierna', ['recto-femoral', 'vastos', 'isquios', 'gluteo-mayor', 'gluteo-medio', 'aductores', 'gemelos', 'soleo', 'tibial']]];
+const PINCELES = [['1', 'Trabaja'], ['0.5', 'Ayuda'], ['0', 'Quitar']];
 export async function hojaCrear({ alCrear = null, parecidoA = null, editar = null } = {}) {
   const { cuerpo } = await import('../cuerpo.js');
   const parecidos = [...new Map(G.EJERCICIOS.filter((e) => !e.propio).map((e) => [G.familia(e), e])).entries()].sort((a, b) => a[0].localeCompare(b[0], 'es'));
-  // Por defecto se parece al primero del grupo desde el que llegas (pecho, espalda…), y la vista es la de lo que más trabaja.
+  // Por defecto se parece al primero del grupo desde el que llegas (pecho, espalda…).
   const base = (editar?.parecidoA ?? parecidoA) && !G.ejercicio(editar?.parecidoA ?? parecidoA).propio ? G.ejercicio(editar?.parecidoA ?? parecidoA) : null;
-  let equipo = editar?.equipo ?? 'maquina', parecido = (base && parecidos.find(([n]) => n === G.familia(base))?.[1].id) ?? parecidos[0][1].id, tocado = !!editar;
-  let vista = G.PARTES.find(([p]) => p === G.partesDe(editar ?? G.ejercicio(parecido)).principal[0])?.[2] ?? 'frente';
+  let equipo = editar?.equipo ?? 'maquina', lado = editar ? G.ladoDe(editar) : 'dos', pincel = 1;
+  let parecido = (base && parecidos.find(([n]) => n === G.familia(base))?.[1].id) ?? parecidos[0][1].id, tocado = !!editar;
   const idEditado = editar?.id ?? null;
-  const estado = {};   // parte → 1 (lo que más trabaja) | 0.5 (ayuda)
-  const copia = () => { for (const k of Object.keys(estado)) delete estado[k]; const { principal, ayuda } = G.partesDe(editar ?? G.ejercicio(parecido)); ayuda.forEach((p) => { estado[p] = 0.5; }); principal.forEach((p) => { estado[p] = 1; }); };
+  const marcas = {};   // parte → 1 (lo que más trabaja) | 0.5 (ayuda)
+  const copia = () => { for (const k of Object.keys(marcas)) delete marcas[k]; const { principal, ayuda } = G.partesDe(editar ?? G.ejercicio(parecido)); ayuda.forEach((p) => { marcas[p] = 0.5; }); principal.forEach((p) => { marcas[p] = 1; }); };
   copia();
+  const ETQ = Object.fromEntries(G.MATERIALES);
   const { nodo, cerrar } = hoja(`<h2>${editar ? 'Cambiar ejercicio' : 'Tu ejercicio'}</h2>
     <input class="crear-nombre" type="text" maxlength="40" placeholder="Cómo se llama" aria-label="Nombre del ejercicio" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" value="${esc(editar?.nombre ?? '')}">
-    <p class="como-et">Material</p><div class="fila-chips como-chips crear-mat">${G.MATERIALES.map(([k, t]) => `<button class="chip" type="button" data-eq="${k}" aria-pressed="${k === equipo}" data-son="pop">${t}</button>`).join('')}</div>
     <label class="crear-parecido"><b>Se parece a</b><select aria-label="Se parece a">${parecidos.map(([n, e]) => `<option value="${e.id}" ${e.id === parecido ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-    <div class="rd-cuerpo crear-cuerpo" data-reordenable>
-      <div class="crear-arriba"><span class="sub">Un toque: lo que más trabaja. Dos: ayuda.</span>
-        <span class="crear-vista"><button type="button" data-vista="frente" aria-pressed="${vista === 'frente'}" data-son="pop">Frente</button><button type="button" data-vista="espalda" aria-pressed="${vista === 'espalda'}" data-son="pop">Espalda</button></span></div>
-      <div class="crear-dos"><div class="crear-fig" data-fig></div><ul class="crear-lista" data-lista></ul></div>
-    </div>
-    <p class="sub nota-hoja">Sale entre las alternativas de ese movimiento y cuenta en tu semana con lo que marques.</p>
+    <p class="como-et">Material</p><div class="fila-chips como-chips crear-mat">${G.MATERIALES.map(([k, t]) => `<button class="chip" type="button" data-eq="${k}" aria-pressed="${k === equipo}" data-son="pop">${t}</button>`).join('')}</div>
+    <p class="como-et">Lado</p><div class="segmento" role="radiogroup" aria-label="Lado">${Object.entries(G.LADOS).map(([k, t]) => `<button type="button" role="radio" data-lado="${k}" aria-checked="${k === lado}" data-son="pop">${t}</button>`).join('')}</div>
+    <h3 class="hoja-grupo crear-titulo">Qué trabaja</h3>
+    <div class="segmento pincel" role="radiogroup" aria-label="Pincel">${PINCELES.map(([v, t]) => `<button type="button" role="radio" data-pincel="${v}" aria-checked="${Number(v) === pincel}" data-son="pop"><i class="p${v.replace('.', '')}" aria-hidden="true"></i>${t}</button>`).join('')}</div>
+    <p class="sub crear-pista">Elige el pincel y toca el cuerpo.</p>
+    <div class="rd-cuerpo crear-cuerpo" data-reordenable><div class="figs" data-fig></div><div data-ley></div></div>
+    <h3 class="hoja-grupo">¿No atinas? Desde la lista</h3>
+    <div data-lista></div>
+    <p class="sub nota-hoja">Sale entre las alternativas de ese movimiento y cuenta en tu semana con lo que marques. Lo que sujeta lo pone Gofio según el material y el lado.</p>
     <div class="botones"><button class="boton" type="button" data-guardar>Guardar</button>${editar ? '<button class="boton plano" type="button" data-borrar>Borrar este ejercicio</button>' : ''}</div>`);
-  const fig = nodo.querySelector('[data-fig]'), ul = nodo.querySelector('[data-lista]');
-  // G186 · El mismo alto de frente y de espalda: la caja mide lo de la lista más larga de las dos vistas, y el cuerpo no salta.
-  nodo.querySelector('.crear-dos').style.minHeight = `${Math.max(...['frente', 'espalda'].map((v) => G.PARTES.filter(([, , x]) => x === v).length)) * 44}px`;
-  const pinta = () => {
-    const pr = Object.keys(estado).filter((p) => estado[p] >= 1), ay = Object.keys(estado).filter((p) => estado[p] < 1);
-    fig.innerHTML = cuerpo(sexo(), vista, { principal: pr, ayuda: ay, ancho: innerWidth >= 400 ? 170 : 150 });
-    ul.innerHTML = G.PARTES.filter(([, , v]) => v === vista).map(([p, n]) => `<li><button type="button" data-parte="${p}" data-son="0" class="${estado[p] >= 1 ? 'pr' : estado[p] ? 'ay' : ''}" aria-label="${esc(n)}: ${estado[p] >= 1 ? 'lo que más trabaja' : estado[p] ? 'ayuda' : 'no entra'}"><i></i>${esc(n)}</button></li>`).join('');
+  const fig = nodo.querySelector('[data-fig]'), lista = nodo.querySelector('[data-lista]'), ley = nodo.querySelector('[data-ley]');
+  const ancho = () => { const w = nodo.querySelector('.crear-cuerpo').clientWidth - 28; return Math.max(110, Math.min(170, Math.floor((w - 16) / 2))); };
+  // Lo que sujeta con este material y lado (lo que Gofio pone por su cuenta), para dibujarlo.
+  const sujetaAhora = () => G.estabilizadores({ equipo, patron: G.ejercicio(parecido).patron, unilateral: lado === 'una', postura: null, lastre: equipo === 'lastre' }).partes;
+  const pinta = (tocada = null) => {
+    const pr = Object.keys(marcas).filter((p) => marcas[p] >= 1), ay = Object.keys(marcas).filter((p) => marcas[p] < 1);
+    const su = sujetaAhora().filter((p) => !marcas[p]);
+    const w = ancho();
+    fig.innerHTML = cuerpo(sexo(), 'frente', { principal: pr, ayuda: ay, sujeta: su, ancho: w }) + cuerpo(sexo(), 'espalda', { principal: pr, ayuda: ay, sujeta: su, ancho: w });
+    const nombres = (xs) => enFrase(xs.map((x) => G.NOMBRE_PARTE[x]));
+    ley.innerHTML = `<div class="ley">${pr.length ? `<span><i></i><span>${esc(nombres(pr))}<small>Lo que más trabaja</small></span></span>` : '<span><i></i><span>Nada aún<small>Lo que más trabaja</small></span></span>'}${ay.length ? `<span><i class="ay"></i><span>${esc(nombres(ay))}<small>${ay.length > 1 ? 'Ayudan' : 'Ayuda'}</small></span></span>` : ''}</div>${su.length ? `<div class="ley ley-su"><span><i class="su"></i><span>${esc(nombres(su))}<small>${su.length > 1 ? 'Sujetan' : 'Sujeta'}, por el material y el lado</small></span></span></div>` : ''}`;
+    lista.innerHTML = ZONAS.map(([z, ps]) => `<p class="como-et">${z}</p><ul class="crear-filas">${ps.map((p) => `<li><span class="${marcas[p] ? 'on' : ''}">${esc(G.NOMBRE_PARTE[p])}</span><span class="crear-pastillas"><button type="button" data-parte="${p}" data-v="1" aria-pressed="${marcas[p] >= 1}" data-son="0" aria-label="${esc(G.NOMBRE_PARTE[p])}: lo que más trabaja">Trabaja</button><button type="button" data-parte="${p}" data-v="0.5" aria-pressed="${marcas[p] === 0.5}" data-son="0" aria-label="${esc(G.NOMBRE_PARTE[p])}: ayuda">Ayuda</button></span></li>`).join('')}</ul>`).join('');
+    if (tocada && !reduceMovimiento()) fig.querySelectorAll(`[data-m="${tocada}"]`).forEach((n) => { n.style.transformBox = 'fill-box'; n.style.transformOrigin = 'center'; n.animate([{ transform: 'scale(.92)' }, { transform: 'scale(1)' }], { duration: 160, easing: 'cubic-bezier(.34,1.56,.64,1)' }); });
   };
-  const toca = (p) => { if (!p) return; tocado = true; if (estado[p] >= 1) estado[p] = 0.5; else if (estado[p]) delete estado[p]; else estado[p] = 1; S.toque('pop'); vibrar(); pinta(); };
-  fig.addEventListener('click', (e) => toca(e.target.closest?.('[data-m]')?.dataset.m));
-  ul.addEventListener('click', (e) => toca(e.target.closest('[data-parte]')?.dataset.parte));
-  nodo.querySelectorAll('[data-vista]').forEach((b) => { b.onclick = () => { vista = b.dataset.vista; nodo.querySelectorAll('[data-vista]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); pinta(); }; });
-  nodo.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { equipo = b.dataset.eq; nodo.querySelectorAll('[data-eq]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); }; });
+  const pon = (p, v) => { if (!p) return; tocado = true; if (v > 0) marcas[p] = v; else delete marcas[p]; S.toque(v > 0 ? 'pop' : 'barrido'); vibrar(); pinta(p); };
+  // El pincel: un toque pinta lo elegido. Tocar con el mismo pincel una pieza ya pintada así, la apaga.
+  fig.addEventListener('click', (e) => { const p = e.target.closest?.('[data-m]')?.dataset.m; if (!p) return; pon(p, marcas[p] === pincel && pincel > 0 ? 0 : pincel); });
+  // La lista: tocar la pastilla encendida la apaga.
+  lista.addEventListener('click', (e) => { const b = e.target.closest('[data-parte]'); if (!b) return; const v = Number(b.dataset.v); pon(b.dataset.parte, marcas[b.dataset.parte] === v ? 0 : v); });
+  nodo.querySelectorAll('[data-pincel]').forEach((b) => { b.onclick = () => { pincel = Number(b.dataset.pincel); nodo.querySelectorAll('[data-pincel]').forEach((x) => x.setAttribute('aria-checked', String(x === b))); vibrar(); }; });
+  nodo.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { equipo = b.dataset.eq; nodo.querySelectorAll('[data-eq]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); pinta(); }; });
+  nodo.querySelectorAll('[data-lado]').forEach((b) => { b.onclick = () => { lado = b.dataset.lado; nodo.querySelectorAll('[data-lado]').forEach((x) => x.setAttribute('aria-checked', String(x === b))); vibrar(); pinta(); }; });
   // «Se parece a» trae sus músculos mientras no hayas tocado ninguno: lo que marcaste tú no se pisa.
-  nodo.querySelector('select').onchange = (e) => { parecido = e.target.value; if (!tocado) { editar = null; copia(); pinta(); } };
+  nodo.querySelector('select').onchange = (e) => { parecido = e.target.value; if (!tocado) { editar = null; copia(); } pinta(); };
   pinta();
   nodo.querySelector('[data-guardar]').onclick = async () => {
     const campo = nodo.querySelector('.crear-nombre'), nombre = campo.value.trim();
-    const principal = Object.keys(estado).filter((p) => estado[p] >= 1), ayuda = Object.keys(estado).filter((p) => estado[p] < 1);
+    const principal = Object.keys(marcas).filter((p) => marcas[p] >= 1), ayuda = Object.keys(marcas).filter((p) => marcas[p] < 1);
     if (!nombre) { avisar('Ponle un nombre.'); campo.focus(); return; }
     if (!principal.length) { avisar('Marca lo que más trabaja.'); return; }
-    const e = await guardarEjercicioPropio({ ...(idEditado ? { id: idEditado } : {}), nombre, equipo, parecidoA: parecido, partes: { principal, ayuda } });
+    const e = await guardarEjercicioPropio({ ...(idEditado ? { id: idEditado } : {}), nombre, equipo, lado, parecidoA: parecido, partes: { principal, ayuda } });
     vibrar(); S.suena('guardar'); cerrar(); alCrear?.(e);
   };
   const b = nodo.querySelector('[data-borrar]');
@@ -178,4 +222,147 @@ export function hojaCuerpo({ fecha, alGuardar = null } = {}) {
     if (!(v >= 30 && v <= 250)) { avisar('Pon tu peso en kilos.'); nodo.querySelector('[data-kg]').focus(); return; }
     await ponerAjuste('perfil', { ...ajuste('perfil'), peso: v }); vibrar(); cerrar(); alGuardar?.();
   };
+}
+
+// ── G187 · Una fila por movimiento (tablero 36): la tolva, «Cambiar» y «Otra maña» ─────────────────────────
+const ETIQUETA_MAT = Object.fromEntries(G.MATERIALES);
+const RANGOS = [[6, 8], [8, 10], [10, 12], [12, 15], [15, 20]];
+const rangoTxt = (a, b) => (a === b ? `${a}` : `${a}-${b}`);
+/** La variante de un movimiento que usaste la última vez (la serie más reciente); si no, la que se pida o la primera. */
+export function ultimaVariante(variantes, preferida = null) {
+  const ids = new Set(variantes.map((v) => v.id));
+  const s = estado.series.filter((x) => ids.has(x.ejercicioId)).sort((a, b) => b.ts - a.ts)[0];
+  return (s && variantes.find((v) => v.id === s.ejercicioId)) ?? (preferida && variantes.find((v) => v.id === preferida)) ?? variantes[0];
+}
+/**
+ * Pinta la lista de movimientos en `ul`. Cada fila se abre al tocarla: material, lado y postura (solo lo que tiene ese
+ * movimiento), y con `conSeries`, series y repes. `alElegir(id, { series, repMin, repMax })`. `textoBoton(ej)`.
+ */
+export function listaMovimientos(ul, movs, { alElegir, conSeries = false, textoBoton = () => 'Añadir', sub = null, preferida = null } = {}) {
+  ul.classList.add('movs');
+  ul.innerHTML = movs.map((m, k) => {
+    const v0 = m.variantes[0];
+    const mats = [...new Set(m.variantes.map((v) => v.equipo))];
+    const princ = Object.entries(v0.musculos).filter(([, f]) => f === 1).map(([x]) => G.NOMBRE_MUSCULO[x] ?? x);
+    const resumen = sub?.(m) ?? (m.variantes.length > 1 ? mats.map((x) => ETIQUETA_MAT[x]).join(', ') : `${G.varianteDe(v0)}${princ.length ? `. ${princ.join(', ')}` : ''}`);
+    return `<li class="mov-fila" data-k="${k}"><button type="button" class="mov-cab" aria-expanded="false" data-son="pop">${iconoMaterial(v0)}<span class="que"><b>${esc(m.nombre)}${v0.propio ? ' <small class="tuyo">tuyo</small>' : ''}</b><span>${esc(resumen)}</span></span>${icono('sigue', 'class="flecha-der mov-flecha"')}</button><div class="mov-abre" hidden></div></li>`;
+  }).join('') || '<li class="vacio-tolva">Nada más de este grupo.</li>';
+  const abre = (li) => {
+    const m = movs[Number(li.dataset.k)];
+    let v = ultimaVariante(m.variantes, preferida);
+    const base = G.slotNuevo(v.id);
+    let series = base.series, rango = [base.repMin, base.repMax];
+    const caja = li.querySelector('.mov-abre');
+    const pinta = () => {
+      const mats = [...new Set(m.variantes.map((x) => x.equipo))];
+      const lados = G.ordenLados(m.variantes.filter((x) => x.equipo === v.equipo).map(G.ladoDe));
+      const posturas = [...new Set(m.variantes.filter((x) => x.equipo === v.equipo && G.ladoDe(x) === G.ladoDe(v) && x.postura).map((x) => x.postura))];
+      const rangos = RANGOS.some(([a, b]) => a === rango[0] && b === rango[1]) ? RANGOS : [...RANGOS, rango].sort((a, b) => a[0] - b[0]);
+      const uv = ultimaVez(v.id);
+      caja.innerHTML = `${mats.length > 1 ? `<p class="como-et">Material</p><div class="fila-chips como-chips mov-chips">${mats.map((x) => `<button class="chip" type="button" data-eq="${x}" aria-pressed="${x === v.equipo}" data-son="pop">${ETIQUETA_MAT[x]}</button>`).join('')}</div>` : ''}
+        ${lados.length > 1 ? `<p class="como-et">Lado</p><div class="segmento" role="radiogroup" aria-label="Lado">${lados.map((x) => `<button type="button" role="radio" data-lado="${x}" aria-checked="${x === G.ladoDe(v)}" data-son="pop">${G.LADOS[x]}</button>`).join('')}</div>` : ''}
+        ${posturas.length > 1 ? `<p class="como-et">Postura</p><div class="segmento" role="radiogroup" aria-label="Postura">${posturas.map((x) => `<button type="button" role="radio" data-postura="${x}" aria-checked="${x === v.postura}" data-son="pop">${x === 'de pie' ? 'De pie' : 'Sentado'}</button>`).join('')}</div>` : ''}
+        ${conSeries ? `<div class="mov-sr"><div><p class="como-et">Series</p><div class="mov-paso"><button type="button" class="mini" data-series="-1" data-son="-1" aria-label="Una serie menos">${icono('menos')}</button><b class="cifra num" data-series-v>${series}</b><button type="button" class="mini" data-series="1" data-son="1" aria-label="Una serie más">${icono('mas')}</button></div></div>
+          <div class="mov-rep"><p class="como-et">Repes</p><div class="fila-chips como-chips mov-chips">${rangos.map(([a, b]) => `<button class="chip" type="button" data-rango="${a}-${b}" aria-pressed="${a === rango[0] && b === rango[1]}" data-son="pop">${rangoTxt(a, b)}</button>`).join('')}</div></div></div>` : ''}
+        <p class="sub mov-ultima">${uv ? `La última vez así: ${uv.peso ? `${kg(uv.peso)} kg × ` : ''}${uv.series.map((x) => x.reps).join(', ')}.` : 'Primera vez así.'}</p>
+        <button class="boton mov-boton" type="button" data-elegir data-son="barrido">${esc(textoBoton(v))}</button>`;
+      caja.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { v = G.varianteCon(v.id, { equipo: b.dataset.eq }); vibrar(); pinta(); }; });
+      caja.querySelectorAll('[data-lado]').forEach((b) => { b.onclick = () => { v = G.varianteCon(v.id, { equipo: v.equipo, lado: b.dataset.lado }); vibrar(); pinta(); }; });
+      caja.querySelectorAll('[data-postura]').forEach((b) => { b.onclick = () => { v = G.varianteCon(v.id, { equipo: v.equipo, lado: G.ladoDe(v), postura: b.dataset.postura }); vibrar(); pinta(); }; });
+      caja.querySelectorAll('[data-series]').forEach((b) => { b.onclick = () => { series = Math.max(1, Math.min(6, series + Number(b.dataset.series))); caja.querySelector('[data-series-v]').textContent = series; vibrar(); }; });
+      caja.querySelectorAll('[data-rango]').forEach((b) => { b.onclick = () => { rango = b.dataset.rango.split('-').map(Number); caja.querySelectorAll('[data-rango]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); }; });
+      caja.querySelector('[data-elegir]').onclick = () => { vibrar(); alElegir(v.id, { series, repMin: rango[0], repMax: rango[1] }); };
+    };
+    pinta();
+  };
+  ul.querySelectorAll('.mov-fila').forEach((li) => {
+    const cab = li.querySelector('.mov-cab'), caja = li.querySelector('.mov-abre');
+    cab.onclick = () => {
+      const m = movs[Number(li.dataset.k)];
+      // Un movimiento con una sola variante y sin series que elegir: se elige al tocar.
+      if (!conSeries && m.variantes.length === 1) { vibrar(); alElegir(m.variantes[0].id, {}); return; }
+      const abierta = cab.getAttribute('aria-expanded') === 'true';
+      ul.querySelectorAll('.mov-cab[aria-expanded="true"]').forEach((c) => { if (c !== cab) { c.setAttribute('aria-expanded', 'false'); c.parentElement.querySelector('.mov-abre').hidden = true; } });
+      cab.setAttribute('aria-expanded', String(!abierta));
+      caja.hidden = abierta;
+      if (!abierta) {
+        abre(li);
+        if (!reduceMovimiento()) caja.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+        setTimeout(() => li.scrollIntoView({ block: 'nearest', behavior: reduceMovimiento() ? 'auto' : 'smooth' }), 60);
+      }
+    };
+  });
+}
+
+// ── G188 · Algo que cuidar (tablero 38) ──────────────────────────────────────────────────────────────────
+/** La hoja «Algo que cuidar»: marcas en el cuerpo (o la lista) lo que te molesta o tienes que cuidar, y una nota opcional. */
+export async function hojaCuidar({ alGuardar = null } = {}) {
+  const { cuerpo } = await import('../cuerpo.js');
+  const actual = ajuste('cuidar'), marcas = new Set(actual.partes);
+  const { nodo, cerrar } = hoja(`<h2>Algo que cuidar</h2><p class="sub">Toca lo que te molesta o tienes que cuidar. Con eso, Gofio te propone ejercicios que no lo carguen.</p>
+    <div class="rd-cuerpo crear-cuerpo cuidar-cuerpo" data-reordenable><div class="figs" data-fig></div><div data-ley></div></div>
+    <h3 class="hoja-grupo">Desde la lista</h3><div data-lista></div>
+    <p class="como-et">Lo que te dijo tu fisio o tu médico (si quieres)</p>
+    <textarea class="campo ancho cuidar-nota" rows="2" maxlength="160" placeholder="Por ejemplo: nada de carga en la espalda de pie, por ahora">${esc(actual.nota ?? '')}</textarea>
+    <p class="sub nota-hoja">Gofio no diagnostica ni sabe más que tu fisio: solo respeta lo que marques aquí. Si eliges un ejercicio que lo carga, también se respeta.</p>
+    <div class="botones"><button class="boton" type="button" data-guardar>Guardar</button>${actual.partes.length ? '<button class="boton plano" type="button" data-quitar>No hay nada que cuidar</button>' : ''}</div>`);
+  const fig = nodo.querySelector('[data-fig]'), ley = nodo.querySelector('[data-ley]'), lista = nodo.querySelector('[data-lista]');
+  const ancho = () => { const w = nodo.querySelector('.crear-cuerpo').clientWidth - 28; return Math.max(110, Math.min(170, Math.floor((w - 16) / 2))); };
+  const pinta = (tocada = null) => {
+    const ps = [...marcas], w = ancho();
+    fig.innerHTML = cuerpo(sexo(), 'frente', { principal: ps, ancho: w }) + cuerpo(sexo(), 'espalda', { principal: ps, ancho: w });
+    ley.innerHTML = `<div class="ley"><span><i></i><span>${ps.length ? esc(enFrase(ps.map((x) => G.NOMBRE_PARTE[x]))) : 'Nada'}<small>A cuidar</small></span></span></div>`;
+    lista.innerHTML = ZONAS.map(([z, xs]) => `<p class="como-et">${z}</p><ul class="crear-filas">${xs.map((p) => `<li><span class="${marcas.has(p) ? 'on' : ''}">${esc(G.NOMBRE_PARTE[p])}</span><span class="crear-pastillas"><button type="button" data-parte="${p}" data-v="1" aria-pressed="${marcas.has(p)}" data-son="0" aria-label="${esc(G.NOMBRE_PARTE[p])}: cuidar">Cuidar</button></span></li>`).join('')}</ul>`).join('');
+    if (tocada && !reduceMovimiento()) fig.querySelectorAll(`[data-m="${tocada}"]`).forEach((n) => { n.style.transformBox = 'fill-box'; n.style.transformOrigin = 'center'; n.animate([{ transform: 'scale(.92)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.34,1.56,.64,1)' }); });
+  };
+  const toca = (p) => { if (!p) return; if (marcas.has(p)) marcas.delete(p); else marcas.add(p); S.toque(marcas.has(p) ? 'pop' : 'barrido'); vibrar(); pinta(p); };
+  fig.addEventListener('click', (e) => toca(e.target.closest?.('[data-m]')?.dataset.m));
+  lista.addEventListener('click', (e) => toca(e.target.closest('[data-parte]')?.dataset.parte));
+  pinta();
+  nodo.querySelector('[data-guardar]').onclick = async () => {
+    await ponerAjuste('cuidar', { partes: [...marcas], nota: nodo.querySelector('.cuidar-nota').value.trim() });
+    vibrar(); S.suena('guardar'); cerrar(); alGuardar?.();
+  };
+  nodo.querySelector('[data-quitar]')?.addEventListener('click', async () => { await ponerAjuste('cuidar', { partes: [], nota: '' }); vibrar(); cerrar(); alGuardar?.(); });
+}
+export const textoCuidar = () => { const c = ajuste('cuidar'); return c.partes.length ? G.frasePartes(c.partes).replace(/^./, (x) => x.toUpperCase()) + '.' : 'Si algo te molesta o tienes una lesión.'; };
+
+/**
+ * «Me molesta», en la serie (tablero 38): dónde, y qué hacer. `ejId`; `alCambiar(id)` para cambiar por uno que no lo cargue;
+ * `alBajar()` (si se puede bajar el peso ahora); `alDejar()` para dejarlo por hoy.
+ */
+export async function hojaMolesta({ ejId, alCambiar = null, alBajar = null, alDejar = null } = {}) {
+  const { cuerpo } = await import('../cuerpo.js');
+  const ej = G.ejercicio(ejId), { principal, ayuda, sujeta = [] } = G.partesDe(ej);
+  let donde = null, recordar = false;
+  const { nodo, cerrar } = hoja(`<h2>Me molesta</h2><p class="sub">¿Dónde? Tócalo.</p>
+    <div class="rd-cuerpo crear-cuerpo molesta-cuerpo" data-reordenable><div class="figs" data-fig></div></div>
+    <ul class="opciones" data-acciones></ul>
+    <label class="como-una molesta-recordar"><b>Cuidar esta zona desde ahora</b><span class="interruptor"><input type="checkbox" role="switch" data-recordar><i></i></span></label>
+    <p class="sub nota-hoja">Si es un dolor agudo, va a más o se te duerme algo, para y consúltalo.</p>`);
+  const fig = nodo.querySelector('[data-fig]'), acc = nodo.querySelector('[data-acciones]');
+  const pinta = () => {
+    const w = Math.max(90, Math.min(120, Math.floor((nodo.querySelector('.crear-cuerpo').clientWidth - 44) / 2)));
+    // Lo que trabaja este ejercicio, tenue de fondo; lo que te molesta, en millo.
+    const opt = { principal: donde ? [donde] : [], ayuda: [...principal, ...ayuda, ...sujeta].filter((p) => p !== donde), ancho: w };
+    fig.innerHTML = cuerpo(sexo(), 'frente', opt) + cuerpo(sexo(), 'espalda', opt);
+    const alt = donde ? G.alternativaCuidando(ejId, [donde]) : null;
+    const fila = (attr, t, d) => `<li><button type="button" ${attr}><span class="que"><b>${t}</b><span>${esc(d)}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`;
+    acc.innerHTML = [
+      donde && alt && alCambiar ? fila('data-alt', 'Cambiar por uno que no lo cargue', `${nombreCorto(G.ejercicio(alt))}, ${G.varianteDe(G.ejercicio(alt)).toLowerCase()}`) : '',
+      donde && !alt && alCambiar ? `<li class="vacio-tolva">Nada parecido deja ${esc(G.frasePartes([donde]))} tranquilo.</li>` : '',
+      alBajar ? fila('data-bajar', 'Seguir con menos peso', 'Gofio baja un escalón') : '',
+      alDejar ? fila('data-dejar', 'Dejarlo por hoy', 'Lo que falte, la semana lo reparte') : '',
+    ].join('');
+    acc.querySelector('[data-alt]')?.addEventListener('click', () => fin(() => alCambiar(alt)));
+    acc.querySelector('[data-bajar]')?.addEventListener('click', () => fin(alBajar));
+    acc.querySelector('[data-dejar]')?.addEventListener('click', () => fin(alDejar));
+  };
+  const fin = async (hacer) => {
+    if (recordar && donde) { const c = ajuste('cuidar'); await ponerAjuste('cuidar', { ...c, partes: [...new Set([...c.partes, donde])] }); }
+    cerrar(); vibrar(); setTimeout(hacer, 220);
+  };
+  fig.addEventListener('click', (e) => { const p = e.target.closest?.('[data-m]')?.dataset.m; if (!p) return; donde = p; S.toque('pop'); vibrar(); pinta(); });
+  nodo.querySelector('[data-recordar]').addEventListener('change', (e) => { recordar = e.target.checked; vibrar(); });
+  pinta();
 }

@@ -19,7 +19,7 @@ export const EJERCICIOS = [
   E('remo-t-apoyo', 'Remo en T con apoyo en el pecho', 'tiron-horizontal', 'multi', 'maquina', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }, { carga: 'discos' }),
   E('remo-barra', 'Remo con barra', 'tiron-horizontal', 'multi', 'barra', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }),
   E('remo-polea-sentado', 'Remo Gironda, sentado en polea baja', 'tiron-horizontal', 'multi', 'polea', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }),
-  E('remo-mancuerna', 'Remo con mancuerna', 'tiron-horizontal', 'multi', 'mancuernas', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }),
+  E('remo-mancuerna', 'Remo con mancuerna a una mano', 'tiron-horizontal', 'multi', 'mancuernas', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }, { unilateral: true }),
   E('remo-polea-unilateral', 'Remo en polea a una mano', 'tiron-horizontal', 'multi', 'polea', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }, { unilateral: true }),
   // Empujes
   E('press-inclinado-mancuernas', 'Press inclinado con mancuernas', 'empuje-inclinado', 'multi', 'mancuernas', { pecho: 1, triceps: 0.5, 'hombro-anterior': 0.5 }),
@@ -32,16 +32,16 @@ export const EJERCICIOS = [
   E('press-banca-smith', 'Press de banca en Smith', 'empuje-horizontal', 'multi', 'smith', { pecho: 1, triceps: 0.5, 'hombro-anterior': 0.5 }),
   E('press-pecho-maquina', 'Press de pecho en máquina', 'empuje-horizontal', 'multi', 'maquina', { pecho: 1, triceps: 0.5, 'hombro-anterior': 0.5 }),
   E('press-militar-maquina', 'Press militar en máquina', 'empuje-vertical', 'multi', 'maquina', { 'hombro-anterior': 1, 'hombro-lateral': 0.5, triceps: 0.5 }),
-  E('press-militar-mancuernas', 'Press militar con mancuernas', 'empuje-vertical', 'multi', 'mancuernas', { 'hombro-anterior': 1, 'hombro-lateral': 0.5, triceps: 0.5 }),
-  E('press-militar-barra', 'Press militar con barra', 'empuje-vertical', 'multi', 'barra', { 'hombro-anterior': 1, 'hombro-lateral': 0.5, triceps: 0.5 }),
+  E('press-militar-mancuernas', 'Press militar con mancuernas', 'empuje-vertical', 'multi', 'mancuernas', { 'hombro-anterior': 1, 'hombro-lateral': 0.5, triceps: 0.5 }, { postura: 'sentado' }),
+  E('press-militar-barra', 'Press militar con barra', 'empuje-vertical', 'multi', 'barra', { 'hombro-anterior': 1, 'hombro-lateral': 0.5, triceps: 0.5 }, { postura: 'de pie' }),
   E('press-militar-smith', 'Press militar en Smith', 'empuje-vertical', 'multi', 'smith', { 'hombro-anterior': 1, 'hombro-lateral': 0.5, triceps: 0.5 }),
   // Pierna
   E('sentadilla-hack', 'Sentadilla hack', 'sentadilla', 'multi', 'maquina', { cuadriceps: 1, gluteo: 0.5 }, { carga: 'discos' }),
   E('sentadilla-smith', 'Sentadilla en Smith', 'sentadilla', 'multi', 'smith', { cuadriceps: 1, gluteo: 0.5 }),
   E('prensa', 'Prensa', 'sentadilla', 'multi', 'maquina', { cuadriceps: 1, gluteo: 0.5 }, { carga: 'discos' }),
-  E('sentadilla-bulgara', 'Sentadilla búlgara', 'sentadilla', 'multi', 'mancuernas', { cuadriceps: 1, gluteo: 0.5 }),
+  E('sentadilla-bulgara', 'Sentadilla búlgara', 'sentadilla', 'multi', 'mancuernas', { cuadriceps: 1, gluteo: 0.5 }, { unilateral: true }),
   E('sentadilla-barra', 'Sentadilla con barra', 'sentadilla', 'multi', 'barra', { cuadriceps: 1, gluteo: 0.5 }),
-  E('zancadas-mancuernas', 'Zancadas con mancuernas', 'sentadilla', 'multi', 'mancuernas', { cuadriceps: 1, gluteo: 0.5 }),
+  E('zancadas-mancuernas', 'Zancadas con mancuernas', 'sentadilla', 'multi', 'mancuernas', { cuadriceps: 1, gluteo: 0.5 }, { unilateral: true }),
   E('peso-muerto-rumano', 'Peso muerto rumano', 'bisagra', 'multi', 'barra', { isquios: 1, gluteo: 0.5 }),
   E('peso-muerto-rumano-mancuernas', 'Peso muerto rumano con mancuernas', 'bisagra', 'multi', 'mancuernas', { isquios: 1, gluteo: 0.5 }),
   E('peso-muerto-rumano-smith', 'Peso muerto rumano en Smith', 'bisagra', 'multi', 'smith', { isquios: 1, gluteo: 0.5 }),
@@ -73,7 +73,7 @@ export const EJERCICIOS = [
   E('pullover-mancuerna', 'Pullover con mancuerna', 'pullover', 'aislamiento', 'mancuernas', { dorsal: 1 }),
   E('pullover-maquina', 'Pullover en máquina', 'pullover', 'aislamiento', 'maquina', { dorsal: 1 }),
   // Brazos
-  E('curl-alterno', 'Curl alterno con mancuernas', 'curl', 'aislamiento', 'mancuernas', { biceps: 1 }),
+  E('curl-alterno', 'Curl alterno con mancuernas', 'curl', 'aislamiento', 'mancuernas', { biceps: 1 }, { alterno: true }),
   E('curl-predicador', 'Curl predicador', 'curl', 'aislamiento', 'maquina', { biceps: 1 }),
   E('curl-declinado', 'Curl declinado', 'curl', 'aislamiento', 'mancuernas', { biceps: 1 }),
   E('curl-polea', 'Curl en polea', 'curl', 'aislamiento', 'polea', { biceps: 1 }),
@@ -108,6 +108,72 @@ export const EJERCICIOS = [
 const MENOR_PATRON = { sentadilla: { aductores: 0.5 }, 'tiron-horizontal': { trapecio: 0.5 }, bisagra: { lumbares: 0.5 } };
 const MENOR_ID = { 'face-pull': { trapecio: 0.5 }, 'curl-martillo': { antebrazo: 0.5 } };
 for (const e of EJERCICIOS) { const x = MENOR_ID[e.id] ?? MENOR_PATRON[e.patron]; if (x) e.musculos = { ...e.musculos, ...x }; }
+
+// ── G187 · Las variantes: el movimiento y cómo lo haces (R22 v1.10) ───────────────────────────────────────
+// Un movimiento (press de banca, remo…) se hace con un material, a dos manos, a una o alterno y, en el press militar libre,
+// sentado o de pie. Cada combinación es un ejercicio con su historial (Haugen 2023: la fuerza es específica del material).
+// Solo existen las que tienen sentido: el press de banca no lleva «a una». Las que faltaban se crean aquí desde su base.
+const VARIANTE = (base, id, nombre, extra) => {
+  const b = EJERCICIOS.find((e) => e.id === base);
+  const { unilateral, alterno, postura, ...resto } = b;
+  return { ...resto, id, nombre, ...extra };
+};
+const NUEVAS = [
+  ['remo-barra', 'remo-mancuernas', 'Remo con mancuernas', { equipo: 'mancuernas' }],
+  ['remo-barra', 'remo-smith', 'Remo en Smith', { equipo: 'smith' }],
+  ['laterales-mancuernas', 'laterales-mancuerna-una', 'Elevación lateral a una mano', { unilateral: true }],
+  ['curl-alterno', 'curl-mancuernas', 'Curl con mancuernas', {}],
+  ['curl-polea', 'curl-polea-una', 'Curl en polea a una mano', { unilateral: true }],
+  ['extension-triceps-cuerda', 'extension-triceps-una', 'Extensión de tríceps a una mano', { unilateral: true }],
+  ['prensa', 'prensa-una', 'Prensa a una pierna', { unilateral: true }],
+  ['gemelos-de-pie', 'gemelos-de-pie-una', 'Gemelos de pie a una pierna', { unilateral: true }],
+  ['curl-femoral-tumbado', 'curl-femoral-tumbado-una', 'Curl femoral tumbado a una pierna', { unilateral: true }],
+  ['curl-femoral-sentado', 'curl-femoral-sentado-una', 'Curl femoral sentado a una pierna', { unilateral: true }],
+  ['press-militar-mancuernas', 'press-militar-mancuernas-de-pie', 'Press militar con mancuernas, de pie', { postura: 'de pie' }],
+  ['press-militar-barra', 'press-militar-barra-sentado', 'Press militar con barra, sentado', { postura: 'sentado' }],
+];
+for (const [base, id, nombre, extra] of NUEVAS) EJERCICIOS.splice(EJERCICIOS.findIndex((e) => e.id === base) + 1, 0, VARIANTE(base, id, nombre, extra));
+
+/** El lado de una variante: 'dos', 'una' o 'alterno'. */
+export const ladoDe = (ej) => (ej.alterno ? 'alterno' : ej.unilateral ? 'una' : 'dos');
+const PIERNA = new Set(['sentadilla', 'bisagra', 'flexion-rodilla', 'extension-rodilla', 'gemelo', 'aduccion', 'flexion-tobillo']);
+/** «a una mano» o «a una pierna», «alterno»; nada si es a dos. */
+export const ladoTexto = (ej) => (ej.alterno ? 'alterno' : ej.unilateral ? (PIERNA.has(ej.patron) ? 'a una pierna' : 'a una mano') : '');
+export const LADOS = { dos: 'A dos', una: 'A una', alterno: 'Alterno' };
+
+/**
+ * G187 · Lo que sujeta (R9 v1.10, 🟠 práctica habitual + activación medida; sin estudios de crecimiento). Según el material,
+ * el lado y la postura, algunos músculos pequeños trabajan para sujetar: suman 0,5 si el ejercicio no los tenía ya. Otros
+ * solo se dibujan. Activación: Saeterbakken 2011 (bíceps en el press con mancuernas), Saeterbakken y Fimland 2012-2013 (de pie,
+ * abdomen y lumbares), Fenwick 2009 (remo de pie, lumbares), McCurdy 2010 (a una pierna, glúteo medio).
+ * Devuelve { cuenta: { músculo: 0.5 }, partes: [partes del dibujo en el tono de «sujeta»] }.
+ */
+export function estabilizadores(e) {
+  const libre = e.equipo === 'barra' || e.equipo === 'mancuernas', una = !!e.unilateral;
+  const cuenta = {}, partes = new Set();
+  const suma = (m, parte) => { cuenta[m] = 0.5; partes.add(parte); };
+  // Lumbares: de pie o inclinado con la carga en las manos o la espalda, sin apoyo (remo libre a dos manos, sentadilla con barra, press militar de pie).
+  if (libre && !una && (e.patron === 'tiron-horizontal' || e.patron === 'sentadilla' || (e.patron === 'empuje-vertical' && e.postura === 'de pie'))) suma('lumbares', 'lumbares');
+  // Abdomen: de pie con la carga por encima de la cabeza.
+  if (libre && e.patron === 'empuje-vertical' && e.postura === 'de pie') suma('abdomen', 'abdomen');
+  // Antebrazo: la mano sostiene una barra o mancuernas pesadas (remos, bisagra, encogimientos) o el cuerpo colgado con lastre.
+  if ((libre && ['tiron-horizontal', 'bisagra', 'encogimiento'].includes(e.patron)) || (e.lastre && e.patron === 'tiron-vertical')) suma('antebrazo', 'antebrazo');
+  // Glúteo, por el medio: a una pierna y de pie.
+  if (una && ((e.patron === 'sentadilla' && e.equipo !== 'maquina') || e.id === 'curl-femoral-de-pie')) suma('gluteo', 'gluteo-medio');
+  // Solo en el dibujo: el bíceps sujeta las mancuernas en los press; los oblicuos, a una mano de pie.
+  if (e.equipo === 'mancuernas' && e.patron?.startsWith('empuje')) partes.add('biceps');
+  if (una && !PIERNA.has(e.patron) && (e.equipo === 'polea' || e.equipo === 'mancuernas') && e.patron !== 'curl' && e.patron !== 'extension-triceps') partes.add('oblicuos');
+  return { cuenta, partes: [...partes] };
+}
+/** Aplica lo que sujeta a un ejercicio: lo que no tenía suma 0,5; lo que ya tenía se queda como estaba. */
+export function conSujeta(e) {
+  const { cuenta, partes } = estabilizadores(e);
+  const suma = Object.fromEntries(Object.entries(cuenta).filter(([m]) => !(m in e.musculos)));
+  e.musculos = { ...e.musculos, ...suma };
+  e.sujetaCuenta = suma; e.sujeta = partes;
+  return e;
+}
+for (const e of EJERCICIOS) conSujeta(e);
 export const CATALOGO = Object.fromEntries(EJERCICIOS.map((e) => [e.id, e]));
 
 /** Ejercicio por id; lanza un error claro si no existe (evita contar series en silencio a nadie). */
@@ -128,16 +194,21 @@ const CORTO = {
   'press-plano-mancuernas': 'Press plano', 'press-militar-maquina': 'Press militar', 'press-militar-mancuernas': 'Press militar',
   'sentadilla-smith': 'Sentadilla', 'peso-muerto-rumano-mancuernas': 'Peso muerto rumano', 'laterales-polea': 'Elevación lateral', 'laterales-mancuernas': 'Elevación lateral',
   'pajaros-mancuernas': 'Pájaros', 'cruces-polea-baja': 'Cruces bajas', 'aperturas-maquina': 'Aperturas', 'pullover-polea': 'Pullover', 'pullover-mancuerna': 'Pullover',
-  'curl-alterno': 'Curl alterno', 'curl-polea': 'Curl', 'press-frances-polea': 'Press francés', 'crunch-polea': 'Crunch', 'crunch-maquina': 'Crunch',
+  'curl-alterno': 'Curl', 'curl-polea': 'Curl', 'press-frances-polea': 'Press francés', 'crunch-polea': 'Crunch', 'crunch-maquina': 'Crunch',
   'press-inclinado-barra': 'Press inclinado', 'press-banca-smith': 'Press de banca', 'press-pecho-maquina': 'Press de pecho', 'press-militar-barra': 'Press militar', 'press-militar-smith': 'Press militar',
-  'jalon-pecho': 'Jalón', 'jalon-maquina': 'Jalón', 'jalon-unilateral': 'Jalón a una mano', 'remo-polea-unilateral': 'Remo a una mano',
+  'jalon-pecho': 'Jalón', 'jalon-maquina': 'Jalón', 'jalon-unilateral': 'Jalón', 'remo-polea-unilateral': 'Remo', 'remo-mancuernas': 'Remo', 'remo-smith': 'Remo',
+  'laterales-mancuerna-una': 'Elevación lateral', 'curl-mancuernas': 'Curl', 'curl-polea-una': 'Curl', 'extension-triceps-una': 'Extensión de tríceps', 'prensa-una': 'Prensa',
+  'gemelos-de-pie-una': 'Gemelos de pie', 'curl-femoral-tumbado-una': 'Curl femoral tumbado', 'curl-femoral-sentado-una': 'Curl femoral sentado',
+  'press-militar-mancuernas-de-pie': 'Press militar', 'press-militar-barra-sentado': 'Press militar',
   'sentadilla-barra': 'Sentadilla', 'zancadas-mancuernas': 'Zancadas', 'peso-muerto-rumano-smith': 'Peso muerto rumano', 'gemelos-smith': 'Gemelos de pie', 'laterales-maquina': 'Elevación lateral',
   'pajaros-polea': 'Pájaros', 'pullover-maquina': 'Pullover', 'cruces-polea-alta': 'Cruces altas', 'aperturas-mancuernas': 'Aperturas', 'curl-barra': 'Curl', 'curl-maquina': 'Curl',
   'extension-triceps-sobre-cabeza': 'Tríceps sobre la cabeza',
-  'dominadas-lastradas': 'Dominadas', 'fondos-lastrados': 'Fondos', 'extension-triceps-cuerda': 'Extensión de tríceps', 'extension-cuadriceps-unilateral': 'Extensión a una pierna',
+  'dominadas-lastradas': 'Dominadas', 'fondos-lastrados': 'Fondos', 'extension-triceps-cuerda': 'Extensión de tríceps', 'extension-cuadriceps-unilateral': 'Extensión de cuádriceps',
 };
 export const nombreCorto = (ej) => CORTO[ej.id] ?? ej.nombre;
 export const materialDe = (ej) => MATERIAL[ej.equipo] ?? '';
+/** G187 · La variante en pocas palabras: «Mancuernas, a una mano», «Barra, de pie». */
+export const varianteDe = (ej) => [materialDe(ej), ladoTexto(ej), ej.postura ?? ''].filter(Boolean).join(', ');
 
 // ── G182 · Los que eran el mismo ejercicio con el agarre en el nombre ─────────────────────────────────────
 // «Jalón estrecho neutro» es un jalón en polea con agarre neutro y manos juntas; «Dominadas supinas», unas dominadas con
@@ -185,7 +256,8 @@ export function ponerAlDia(datos) {
 // (investigacion/ejercicios-y-esfuerzo-2026-12-01.md).
 
 // La máquina de un movimiento suele tener otro nombre: va con su familia para que salga entre los materiales.
-const FAMILIA = { 'press-convergente': 'Press inclinado', 'press-plano-mancuernas': 'Press de banca', 'press-pecho-maquina': 'Press de banca', 'peck-deck-inverso': 'Pájaros' };
+const FAMILIA = { 'press-convergente': 'Press inclinado', 'press-plano-mancuernas': 'Press de banca', 'press-pecho-maquina': 'Press de banca', 'peck-deck-inverso': 'Pájaros',
+  'remo-maquina-pecho': 'Remo', 'remo-polea-sentado': 'Remo' };
 export const familia = (ej) => FAMILIA[ej.id] ?? nombreCorto(ej);
 /** Los hermanos de un ejercicio: mismo movimiento y misma familia, con otro material. Él incluido, en el orden del catálogo. */
 export function hermanos(id, lista = EJERCICIOS, catalogo = CATALOGO) {
@@ -193,6 +265,57 @@ export function hermanos(id, lista = EJERCICIOS, catalogo = CATALOGO) {
   if (e.propio) return [e];
   return lista.filter((x) => !x.propio && x.patron === e.patron && familia(x) === familia(e));
 }
+/** G187 · Los materiales de un movimiento, en el orden del catálogo, sin repetir. */
+export function materialesDe(id) { return [...new Set(hermanos(id).map((h) => h.equipo))]; }
+/** G187 · Los lados que tiene un movimiento con ese material ('dos', 'una', 'alterno'). Uno solo: no se pregunta. */
+const ORDEN_LADO = ['dos', 'una', 'alterno'];
+export const ordenLados = (xs) => [...new Set(xs)].sort((a, b) => ORDEN_LADO.indexOf(a) - ORDEN_LADO.indexOf(b));
+export function ladosDe(id, equipo) { return ordenLados(hermanos(id).filter((h) => h.equipo === equipo).map(ladoDe)); }
+/** G187 · Las posturas (press militar libre) de ese material y lado. */
+export function posturasDe(id, equipo, lado) { return [...new Set(hermanos(id).filter((h) => h.equipo === equipo && ladoDe(h) === lado && h.postura).map((h) => h.postura))]; }
+/** G187 · La variante del movimiento con ese material, lado y postura; si no existe esa combinación, la más parecida. */
+export function varianteCon(id, { equipo, lado, postura } = {}) {
+  const e = ejercicio(id), hs = hermanos(id);
+  const eq = equipo ?? e.equipo, ld = lado ?? ladoDe(e), ps = postura ?? e.postura;
+  const conEq = hs.filter((h) => h.equipo === eq);
+  if (!conEq.length) return e;
+  const conLado = conEq.filter((h) => ladoDe(h) === ld);
+  const pool = conLado.length ? conLado : conEq.filter((h) => ladoDe(h) === 'dos').length ? conEq.filter((h) => ladoDe(h) === 'dos') : conEq;
+  return pool.find((h) => h.postura === ps) ?? pool[0];
+}
+/** G187 · Los movimientos de una lista de ejercicios, en su orden: [{ nombre, variantes: [ej…] }]. Para elegir una fila por movimiento. */
+export function movimientos(lista = EJERCICIOS) {
+  const m = new Map();
+  for (const e of lista) { const k = e.propio ? e.id : `${e.patron}|${familia(e)}`; if (!m.has(k)) m.set(k, { id: e.id, nombre: e.propio ? e.nombre : familia(e), variantes: [] }); m.get(k).variantes.push(e); }
+  return [...m.values()];
+}
+
+/**
+ * G187 · El primer peso en una variante nueva, desde la que sí has hecho (R22 v1.10). Solo donde hay un estudio: press de pecho
+ * (plano e inclinado). Saeterbakken, van den Tillaar y Fimland 2011: con mancuernas un 17 % menos que con barra y un 14 % menos que
+ * en Smith (el par); con barra un 3 % más que en Smith. A una mano, con polea o máquina, la mitad del peso a dos (⚪, prudente: cada
+ * lado suele poder algo más); con mancuernas el peso ya es por mancuerna y se queda. Devuelve el peso sin redondear o null.
+ */
+export function pesoDesde(desde, peso, a) {
+  const A = ejercicio(desde), B = ejercicio(a);
+  if (peso == null || A.id === B.id) return peso ?? null;
+  if (familia(A) !== familia(B) || A.patron !== B.patron) return null;
+  // El mismo material, otro lado.
+  if (A.equipo === B.equipo) {
+    if (ladoDe(A) === ladoDe(B) || A.postura !== B.postura) return null;
+    if (A.equipo === 'mancuernas') return peso;
+    if (ladoDe(B) === 'una' && ladoDe(A) !== 'una') return peso / 2;
+    if (ladoDe(A) === 'una' && ladoDe(B) !== 'una') return peso * 2;
+    return null;
+  }
+  if (!['empuje-horizontal', 'empuje-inclinado'].includes(A.patron) || ladoDe(A) !== 'dos' || ladoDe(B) !== 'dos') return null;
+  // Lo que mueves en cada material, con la barra = 1 (el par de mancuernas, 0,83; Smith, 0,97).
+  const F = { barra: 1, smith: 0.97, mancuernas: 0.83 };
+  if (!(A.equipo in F) || !(B.equipo in F)) return null;
+  const total = (A.equipo === 'mancuernas' ? peso * 2 : peso) / F[A.equipo] * F[B.equipo];
+  return B.equipo === 'mancuernas' ? total / 2 : total;
+}
+
 // El mismo ejercicio a una mano (o a una pierna): otro historial, porque el peso no es el mismo.
 const UNA = { 'remo-polea-sentado': 'remo-polea-unilateral', 'jalon-pecho': 'jalon-unilateral', 'extension-cuadriceps': 'extension-cuadriceps-unilateral' };
 const DOS = Object.fromEntries(Object.entries(UNA).map(([a, b]) => [b, a]));
@@ -227,7 +350,7 @@ export function comoTexto(ej, elegido = {}) { return Object.entries(comoDe(ej, e
  * Un ejercicio creado por ti: nombre, material, a cuál se parece (de ahí salen el movimiento y si es multiarticular o de
  * aislamiento) y sus músculos (R9: 1 lo que más trabaja, 0,5 lo que ayuda). Devuelve el ejercicio o lanza si falta algo.
  */
-export function ejercicioPropio({ id, nombre, equipo, parecidoA, principal = [], ayuda = [], partes = null }, catalogo = CATALOGO) {
+export function ejercicioPropio({ id, nombre, equipo, parecidoA, principal = [], ayuda = [], partes = null, lado = 'dos' }, catalogo = CATALOGO) {
   const base = ejercicio(parecidoA, catalogo);
   const n = String(nombre ?? '').trim().slice(0, 40);
   if (!n) throw new Error('Falta el nombre');
@@ -236,9 +359,9 @@ export function ejercicioPropio({ id, nombre, equipo, parecidoA, principal = [],
   if (partes ? !partes.principal?.length : !principal.length) throw new Error('Falta lo que más trabaja');
   const musculos = partes ? musculosDePartes(partes)
     : { ...Object.fromEntries(ayuda.filter((m) => !principal.includes(m)).map((m) => [m, 0.5])), ...Object.fromEntries(principal.map((m) => [m, 1])) };
-  return { id, nombre: n, patron: base.patron, tipo: base.tipo, equipo, musculos, propio: true, parecidoA: base.propio ? base.parecidoA : base.id,
+  return conSujeta({ id, nombre: n, patron: base.patron, tipo: base.tipo, equipo, musculos, propio: true, parecidoA: base.propio ? base.parecidoA : base.id,
     ...(partes ? { partes: { principal: [...partes.principal], ayuda: (partes.ayuda ?? []).filter((x) => !partes.principal.includes(x)) } } : {}),
-    ...(equipo === 'lastre' ? { lastre: true } : {}) };
+    ...(equipo === 'lastre' ? { lastre: true } : {}), ...(lado === 'una' ? { unilateral: true } : lado === 'alterno' ? { alterno: true } : {}) });
 }
 /**
  * G183 · ¿Esta serie se hizo así («agarre neutro, manos juntas»)? El peso que se propone mira la última vez que se hizo de la

@@ -15,9 +15,10 @@ const FIGURAS = {"hombre-frente": "<path d=\"M0.0 -500.0C0.0 -500.0 0.0 -500.0 0
 export { PARTES_DE, MUSCULO_DE, partesDe } from './cerebro/musculos.js';
 
 /** El dibujo. `principal` y `ayuda` son partes; `ancho` en px (el alto sale solo: 350 × 920). */
-export function cuerpo(sexo, vista, { principal = [], ayuda = [], ancho = 120 } = {}) {
+export function cuerpo(sexo, vista, { principal = [], ayuda = [], sujeta = [], ancho = 120 } = {}) {
   let m = FIGURAS[`${sexo === 'mujer' ? 'mujer' : 'hombre'}-${vista === 'espalda' ? 'espalda' : 'frente'}`];
   const marca = (ps, c) => { for (const p of ps) m = m.replaceAll(`data-m="${p}"`, `data-m="${p}" class="${c}"`); };
   marca(principal, 'pr'); marca(ayuda.filter((p) => !principal.includes(p)), 'ay');
+  marca(sujeta.filter((p) => !principal.includes(p) && !ayuda.includes(p)), 'su');   // G187 · lo que sujeta
   return `<svg class="cuerpo-svg" viewBox="-175 -8 350 920" width="${ancho}" height="${Math.round(ancho * 920 / 350)}" role="img" aria-label="El cuerpo, de ${vista === 'espalda' ? 'espalda' : 'frente'}">${m}</svg>`;
 }

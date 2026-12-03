@@ -6,9 +6,9 @@ import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, p
 import * as S from '../sonidos.js';
 import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
 import { fuentes } from './comida.js';
-import { hojaEsfuerzo, nombreModo, hojaMisEjercicios } from './ejercicio.js';
+import { hojaEsfuerzo, nombreModo, hojaMisEjercicios, hojaCuidar, textoCuidar } from './ejercicio.js';
 
-export const VERSION = '0.3.10';
+export const VERSION = '0.3.11';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -118,6 +118,7 @@ ${instalacionVieja() ? `
       <li><div class="a-fila">${txt('Descanso corto', 'Ejercicios pequeños.')}${paso('aislamiento', mmss(desc.aislamiento), 'descanso corto')}</div></li>
       <li><button class="a-fila" type="button" data-escalones>${txt('El material del gimnasio', esc(resumenEsc))}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-esfuerzo>${txt('Cómo aprietas', esc(nombreModo()), 'data-esfuerzo-sub')}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-cuidar>${txt('Algo que cuidar', textoCuidar())}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-mios>${txt('Tus ejercicios', misEjercicios().length ? `${misEjercicios().length} ${misEjercicios().length === 1 ? 'creado' : 'creados'}. Para cambiarlos o borrarlos.` : 'Los que crees tú cuando falte alguno.')}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-cargas>${txt('Pesos de partida', cargasN ? `${cargasN} con peso. El resto, en la primera serie.` : 'En la primera serie de cada ejercicio.')}${CHEV}</button></li>
       <li><label class="a-fila">${txt('Tostar antes de moler', 'Movilidad del día, de 5 a 8 minutos. Se salta con un toque.')}${interruptor('data-tostar', ajuste('tostar') !== false)}</label></li>
@@ -201,6 +202,7 @@ ${instalacionVieja() ? `
   $('[data-escalones]').onclick = () => editarMaterial(() => nav.refrescar());
   $('[data-cargas]').onclick = () => editarCargas(() => nav.refrescar());
   $('[data-mios]').onclick = () => hojaMisEjercicios({ alCambiar: () => nav.refrescar() });
+  $('[data-cuidar]').onclick = () => hojaCuidar({ alGuardar: () => nav.refrescar() });   // G188
   $('[data-esfuerzo]').onclick = () => hojaEsfuerzo({ alCambiar: () => { $('[data-esfuerzo-sub]').textContent = nombreModo(); } });
   $('[data-perfil]').onclick = () => editarPerfil(() => nav.refrescar());
   $('[data-objetivo]').onclick = () => editarObjetivo(() => nav.refrescar());

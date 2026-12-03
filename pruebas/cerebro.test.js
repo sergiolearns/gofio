@@ -234,11 +234,12 @@ test('R22 (G172) · el press inclinado se puede hacer con mancuernas, barra, Smi
 test('R22 (G172) · todo ejercicio tiene al menos dos alternativas del mismo movimiento, y ninguna se llama igual con el mismo material', () => {
   for (const e of G.EJERCICIOS) assert.ok(G.sustitutos(e.id).filter((x) => x.mismoPatron).length >= (['extension-rodilla', 'aduccion', 'flexion-muneca', 'flexion-tobillo', 'extension-lumbar'].includes(e.patron) ? 1 : 2), e.id);   // los cinco pequeños (G183): con una basta
   const vistos = new Set();
-  for (const e of G.EJERCICIOS) { const k = `${G.nombreCorto(e)} · ${e.equipo}`; assert.ok(!vistos.has(k), k); vistos.add(k); }
+  for (const e of G.EJERCICIOS) { const k = `${G.nombreCorto(e)} · ${G.varianteDe(e)}`; assert.ok(!vistos.has(k), k); vistos.add(k); }   // G187: con el lado y la postura
 });
 
-test('R9 (G172) · las variantes de un mismo movimiento cuentan igual en los músculos', () => {
-  const tabla = (e) => JSON.stringify(Object.entries(e.musculos).sort());
+test('R9 (G172, G187) · las variantes de un mismo movimiento cuentan igual en los músculos, salvo lo que sujeta', () => {
+  // G187 · Lo que sujeta (lumbares, abdomen, antebrazo, glúteo) depende del material y el lado: se aparta para comparar.
+  const tabla = (e) => JSON.stringify(Object.entries(e.musculos).filter(([m]) => !(m in (e.sujetaCuenta ?? {}))).sort());
   for (const p of ['empuje-inclinado', 'empuje-horizontal', 'empuje-vertical', 'tiron-vertical', 'tiron-horizontal', 'sentadilla', 'bisagra']) {
     const xs = G.EJERCICIOS.filter((e) => e.patron === p);
     assert.ok(xs.every((e) => tabla(e) === tabla(xs[0])), p);
@@ -349,6 +350,9 @@ test('R15.9 · se recupera: pierna al fallo 72 h, pierna sin fallo 48 h, una sol
 test('G133 · lo que se quedó sin hacer pasa delante en la combinada (si está fresco)', () => {
   const P = G.PLANTILLA_SERGIO;
   const deuda = Object.fromEntries(G.IDS_MUSCULOS.map((m) => [m, 10])), relativa = Object.fromEntries(G.IDS_MUSCULOS.map((m) => [m, 1])), frescura = Object.fromEntries(G.IDS_MUSCULOS.map((m) => [m, 1]));
-  const con = G.sesionCombinada({ pendientes: P.dias, deuda, relativa, frescura, minutos: 75, quedoSinHacer: ['pajaros-mancuernas'] }).map((e) => e.ej);
-  assert.ok(con.includes('pajaros-mancuernas'), con.join(', '));
+  // G187 · Con lo que sujeta, los multiarticulares libres llenan la combinada de este caso (deuda igual en todo): la prueba
+  // mira un multiarticular que se quedó sin hacer y que, sin ese empujón, no entraría (el remo con apoyo frente al de barra).
+  const sin = G.sesionCombinada({ pendientes: P.dias, deuda, relativa, frescura, minutos: 75 }).map((e) => e.ej);
+  const con = G.sesionCombinada({ pendientes: P.dias, deuda, relativa, frescura, minutos: 75, quedoSinHacer: ['remo-maquina-pecho'] }).map((e) => e.ej);
+  assert.ok(!sin.includes('remo-maquina-pecho') && con.includes('remo-maquina-pecho'), con.join(', '));
 });

@@ -7,7 +7,7 @@ import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibr
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
 import { hojaTolva } from './serie.js';
-import { pintaCuerpo, htmlComo, activaComo, hojaEsfuerzo, nombreModo } from './ejercicio.js';
+import { pintaCuerpo, htmlComo, htmlVariante, activaComo, hojaEsfuerzo, nombreModo, listaMovimientos } from './ejercicio.js';
 import { reordenable } from '../reordenar.js';
 import * as C from '../comida/cocina.js';
 import { toque } from '../sonidos.js';
@@ -21,6 +21,7 @@ let eleccion = null; // {fecha, diaId|'combinada'} si el usuario eligió «Otro 
 // si recargas, vuelve «Hecho gofio»).
 let fechaLeida = null;
 let recienAnadido = null; // el ejercicio que acabas de añadir desde Hoy: al repintar, cae a su sitio
+let fichaPendiente = null; // G187: tras cambiar el material en la ficha, la ficha se vuelve a abrir con el nuevo
 function leerEleccion(fecha) {
   if (fechaLeida === fecha) return;
   fechaLeida = fecha;
@@ -79,7 +80,8 @@ export function hoyPantalla(params = {}, nav) {
   if (enCurso) presc.forEach((p, i) => { p.series = ejercicios[i].series; }); // el plan de la molienda ya trae sus series
   const totalSeries = presc.reduce((s, p) => s + p.series, 0);
   const hechasTotal = hechasHueco.reduce((a, b) => a + b, 0);
-  const minutos = Math.round((totalSeries - hechasTotal) * 3 / 5) * 5; // R15.7: ≈ 3 minutos por serie con su descanso
+  // R15.7: ≈ 3 minutos por serie con su descanso; G187: a una mano, 4 (los dos lados).
+  const minutos = Math.round(G.minutosDe(ejercicios.map((e, i) => ({ ej: e.ej, series: Math.max(0, presc[i].series - hechasHueco[i]) }))) / 5) * 5;
 
   // La semana en granos (G145): lleno = entrenado; el de hoy, subrayado; los que faltan, más apagados.
   const lunes = G.lunesDe(fecha);
@@ -206,20 +208,24 @@ export function hoyPantalla(params = {}, nav) {
   };
   const cambiarA = async (i, nuevo) => {
     const id = idBase(ejercicios[i]); const cambios = { ...rt.cambios };
-    if (nuevo === id) delete cambios[id]; else cambios[id] = nuevo;
+    // G188 · Si Gofio lo había cambiado para cuidar una zona y eliges el de tu rutina, se queda (cambios[id] = id): se respeta.
+    if (nuevo === id && !ejercicios[i].cuidando) delete cambios[id]; else cambios[id] = nuevo;
     await ponerRetoques(fecha, clave, { ...rt, cambios }); vibrar(); nav.refrescar();
   };
+  const acciones = (i) => (editable ? { quitar: () => quitar(i), cambiar: () => cambiar(i), cambiarA: (id) => cambiarA(i, id), reabrir: () => { fichaPendiente = i; } } : null);
+  const abrirFicha = (i, opciones = {}) => fichaEjercicio(ejercicios[i], presc[i], acciones(i), nav, opciones);
+  if (fichaPendiente != null) { const k = fichaPendiente; fichaPendiente = null; if (ejercicios[k]) setTimeout(() => abrirFicha(k, { cambio: true }), 60); }
   const cambiar = (i) => cambiarHoy(ejercicios[i], ejercicios.map((e) => e.ej), (nuevo) => cambiarA(i, nuevo));
   nodo.querySelectorAll('.lista-hoy li').forEach((li) => {
     const i = Number(li.dataset.i);
-    const abrir = () => { if (li.dataset.arrastre) return; fichaEjercicio(ejercicios[i], presc[i], editable ? { quitar: () => quitar(i), cambiar: () => cambiar(i), cambiarA: (id) => cambiarA(i, id) } : null, nav); };
+    const abrir = () => { if (li.dataset.arrastre) return; abrirFicha(i); };
     if (editable) deslizable(li, { quitar: () => quitar(i), cambiar: () => cambiar(i) });
     li.addEventListener('click', abrir);
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
   });
   const tarjeta1 = nodo.querySelector('[data-primero]');
   if (tarjeta1) {
-    const abrir1 = () => fichaEjercicio(ejercicios[i0], presc[i0], editable ? { quitar: () => quitar(i0), cambiar: () => cambiar(i0), cambiarA: (id) => cambiarA(i0, id) } : null, nav);
+    const abrir1 = () => abrirFicha(i0);
     tarjeta1.addEventListener('click', abrir1);
     tarjeta1.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir1(); } });
   }
@@ -242,7 +248,11 @@ export function hoyPantalla(params = {}, nav) {
   // G166 · Añadir un ejercicio desde Hoy: antes de empezar se guarda con lo de hoy; con la molienda a medias, va a ella.
   nodo.querySelector('[data-anadir]')?.addEventListener('click', () => hojaTolva({ plan: ejercicios, alElegir: async (nuevo) => {
     if (enCurso) { enCurso.plan.push(nuevo); await guardarSesion(enCurso); }
-    else { const ahora = retoques(fecha, clave); await ponerRetoques(fecha, clave, { ...ahora, extras: [...ahora.extras.filter((x) => x !== nuevo.ej), nuevo.ej], quitados: ahora.quitados.filter((x) => x !== nuevo.ej) }); }
+    else {
+      // G187 · Las series y las repes que elegiste en la tolva se guardan con el añadido.
+      const ahora = retoques(fecha, clave);
+      await ponerRetoques(fecha, clave, { ...ahora, extras: [...ahora.extras.filter((x) => x !== nuevo.ej), nuevo.ej], extrasCfg: { ...(ahora.extrasCfg ?? {}), [nuevo.ej]: { series: nuevo.series, repMin: nuevo.repMin, repMax: nuevo.repMax } }, quitados: ahora.quitados.filter((x) => x !== nuevo.ej) });
+    }
     recienAnadido = nuevo.ej;
     nav.refrescar();
     avisar(`${G.ejercicio(nuevo.ej).nombre}, a la tolva.`);
@@ -426,7 +436,7 @@ const FONDOS = `<span class="fondo-accion cambiar" aria-hidden="true">${icono('c
 function retoques(fecha, clave) {
   const r = ajuste('retoquesHoy');
   const x = r?.fecha === fecha ? r.por?.[clave] : null;
-  return { quitados: x?.quitados ?? [], cambios: x?.cambios ?? {}, orden: x?.orden ?? [], extras: x?.extras ?? [] };
+  return { quitados: x?.quitados ?? [], cambios: x?.cambios ?? {}, orden: x?.orden ?? [], extras: x?.extras ?? [], extrasCfg: x?.extrasCfg ?? {} };
 }
 async function ponerRetoques(fecha, clave, valor) {
   const r = ajuste('retoquesHoy');
@@ -436,9 +446,18 @@ async function ponerRetoques(fecha, clave, valor) {
 }
 function aplicarRetoques(lista, rt) {
   // G166 · Lo que añades desde Hoy («A la tolva») va al final, con sus 3 series en su rango, y se puede cambiar, mover o quitar como lo demás.
-  const extras = (rt.extras ?? []).filter((id) => !lista.some((e) => e.ej === id)).map((id) => G.slotNuevo(id));
+  const extras = (rt.extras ?? []).filter((id) => !lista.some((e) => e.ej === id)).map((id) => ({ ...G.slotNuevo(id), ...(rt.extrasCfg?.[id] ?? {}) }));
+  // G188 · Lo que cuidas: lo que carga esa zona se propone de otra forma (si eliges la de antes, se respeta: cambios[id] = id).
+  const cuidar = ajuste('cuidar').partes;
+  const enLista = [...lista, ...extras].map((e) => e.ej);
+  const cuida = (e) => {
+    if (!cuidar.length) return e;
+    const zonas = G.zonasQueCarga(e.ej, cuidar); if (!zonas.length) return e;
+    const alt = G.alternativaCuidando(e.ej, cuidar, { excluir: enLista });
+    return alt ? { ...e, ej: alt, original: e.ej, cuidando: { de: e.ej, partes: zonas } } : e;
+  };
   const out = [...lista, ...extras].filter((e) => !rt.quitados.includes(e.ej))
-    .map((e) => (rt.cambios[e.ej] ? { ...e, ej: rt.cambios[e.ej], original: e.ej } : e));
+    .map((e) => (rt.cambios[e.ej] === e.ej ? { ...e, elegido: true } : rt.cambios[e.ej] ? { ...e, ej: rt.cambios[e.ej], original: e.ej } : cuida(e)));
   // G125 · El orden que dejaste arrastrando en Hoy (por el ejercicio de la rutina, aunque lo cambies de maña).
   if (!rt.orden?.length) return out;
   const pos = (e) => { const k = rt.orden.indexOf(e.original ?? e.ej); return k < 0 ? 1e3 + lista.findIndex((x) => x.ej === (e.original ?? e.ej)) : k; };
@@ -515,25 +534,40 @@ export function deslizable(li, { quitar, cambiar }) {
   };
 }
 
-/** «Cambiar» desde Hoy (R22): lo del mismo movimiento primero, luego lo que comparte músculo. Solo para hoy. */
+/** «Cambiar» desde Hoy (R22, G187): una fila por movimiento; el mismo movimiento de otra forma, primero. Solo para hoy. */
 function cambiarHoy(slot, yaHoy, elegir) {
-  const lista = [...G.sustitutos(slot.original ?? slot.ej).filter((x) => x.id !== slot.ej && !yaHoy.includes(x.id)), ...(slot.original ? [{ ...G.ejercicio(slot.original), vuelta: true }] : [])];
-  const { nodo: h, cerrar } = hoja(`<h2>Cambiar</h2><p class="sub">${esc(G.ejercicio(slot.ej).nombre)}, solo por hoy. Mismas series y reps.</p>
-    <ul class="opciones">${lista.map((x) => `<li><button type="button" data-ej="${x.id}">${iconoMaterial(x)}<span class="que"><b>${esc(x.vuelta ? 'El de tu rutina' : nombreCorto(x))}</b><span>${materialDe(x)}, ${x.vuelta ? esc(nombreCorto(x)) : x.mismoPatron ? 'mismo movimiento' : 'mismo músculo'}</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>`).join('')}</ul>`);
-  escalonar(h.querySelectorAll('.opciones li'), { desde: 120, retraso: 30 });
-  h.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', () => { cerrar(); elegir(b.dataset.ej); }));
+  const actual = G.ejercicio(slot.ej);
+  const sust = G.sustitutos(slot.original ?? slot.ej).filter((x) => x.id !== slot.ej && !yaHoy.includes(x.id));
+  const mismoMov = G.hermanos(slot.ej).filter((x) => x.id !== slot.ej);
+  const enMismo = new Set(mismoMov.map((x) => x.id));
+  const patron = G.movimientos(sust.filter((x) => x.mismoPatron && !enMismo.has(x.id)).map((x) => G.ejercicio(x.id)));
+  const musculo = G.movimientos(sust.filter((x) => !x.mismoPatron).map((x) => G.ejercicio(x.id)));
+  const grupo = (titulo, attr) => `<h3 class="hoja-grupo">${titulo}</h3><ul data-${attr}></ul>`;
+  const { nodo: h, cerrar } = hoja(`<h2>Cambiar</h2><p class="sub">${esc(nombreCorto(actual))}, solo por hoy. Mismas series y repes.</p>
+    ${slot.original ? `<ul class="opciones"><li><button type="button" data-vuelta>${iconoMaterial(G.ejercicio(slot.original))}<span class="que"><b>El de tu rutina</b><span>${esc(nombreCorto(G.ejercicio(slot.original)))}, ${esc(G.varianteDe(G.ejercicio(slot.original)).toLowerCase())}</span></span></button></li></ul>` : ''}
+    ${mismoMov.length ? grupo(`${esc(nombreCorto(actual))}, de otra forma`, 'mismo') : ''}${patron.length ? grupo('El mismo movimiento', 'patron') : ''}${musculo.length ? grupo('El mismo músculo', 'musculo') : ''}`);
+  const va = (id) => { cerrar(); elegir(id); };
+  if (mismoMov.length) listaMovimientos(h.querySelector('[data-mismo]'), [{ id: actual.id, nombre: nombreCorto(actual), variantes: G.hermanos(slot.ej) }], { alElegir: va, textoBoton: (v) => (v.id === slot.ej ? 'Seguir con este' : 'Cambiar a este'), preferida: slot.ej });
+  if (patron.length) listaMovimientos(h.querySelector('[data-patron]'), patron, { alElegir: va, textoBoton: () => 'Cambiar a este' });
+  if (musculo.length) listaMovimientos(h.querySelector('[data-musculo]'), musculo, { alElegir: va, textoBoton: () => 'Cambiar a este' });
+  h.querySelector('[data-vuelta]')?.addEventListener('click', () => va(slot.original));
+  escalonar(h.querySelectorAll('.mov-fila, [data-vuelta]'), { desde: 120, retraso: 30 });
 }
 
 /**
  * Ficha de un ejercicio de la lista (se abre al tocarlo). G178: el cuerpo con lo que trabaja, cómo lo haces (material, agarre,
  * manos, pies) y cómo aprietas. Con «Cambiar» y «Quitar de hoy» si aún no has empezado.
  */
-function fichaEjercicio(slot, p, acciones = null, nav = null) {
+function fichaEjercicio(slot, p, acciones = null, nav = null, { cambio = false } = {}) {
   const ej = G.ejercicio(slot.ej);
   const rep = slot.repMin === slot.repMax ? slot.repMin : `${slot.repMin} a ${slot.repMax}`;
   const nota = estado.notas[slot.ej]?.texto;
-  const linea = () => { const c = comoHago(slot.ej, slot); return `${p.series} series de ${rep}. ${materialDe(ej)}${c ? `, ${c}` : ''}.`; };
+  const linea = () => { const c = comoHago(slot.ej, slot); return `${p.series} series de ${rep}. ${G.varianteDe(ej)}${c ? `, ${c}` : ''}.`; };
+  // G187 · El aviso de la variante: la primera vez así (con el peso calculado si hay estudio), otro historial, o lo que cuidas.
+  const aviso = avisoVariante(slot, p, cambio);
   const { nodo, cerrar } = hoja(`<h2>${esc(nombreCorto(ej))}</h2><p class="sub ej-linea" data-linea>${ejEnLinea(ej, linea())}</p>
+    ${htmlVariante(ej)}
+    ${aviso ? `<p class="aviso-variante">${aviso}</p>` : ''}
     <div class="rd-cuerpo" data-cuerpo></div>
     <ul class="opciones">
       <li><button type="button" tabindex="-1"><span class="que"><b class="num" data-hoy-peso></b><span>Hoy</span></span></button></li>
@@ -541,12 +575,13 @@ function fichaEjercicio(slot, p, acciones = null, nav = null) {
       <li><button type="button" data-esfuerzo><span class="que"><b data-modo-txt>${esc(nombreModo(slot.ej))}</b><span>Cómo aprietas</span></span>${icono('sigue', 'class="flecha-der"')}</button></li>
       ${nota ? `<li><button type="button" tabindex="-1"><span class="que"><b>${esc(nota)}</b><span>Tu nota</span></span></button></li>` : ''}
     </ul>
-    ${htmlComo(ej, { hueco: slot })}
+    ${htmlComo(ej, { hueco: slot, variante: false })}
     ${acciones ? `<div class="ficha-acciones"><button class="boton piedra" type="button" data-cambiar>${icono('cambiar')}Cambiar</button><button class="boton piedra quitar" type="button" data-quitar>Quitar de hoy</button></div>` : ''}`);
   pintaCuerpo(nodo.querySelector('[data-cuerpo]'), ej);
+  if (cambio) nodo.querySelector('.aviso-variante')?.animate?.([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 200, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
   // G183 · El peso de hoy y «la última vez» son los de cómo lo haces: si cambias el agarre aquí, cambian.
   const pintaPesos = (q) => {
-    nodo.querySelector('[data-hoy-peso]').textContent = q.peso == null ? 'Lo pones tú' : `${kg(q.peso)} kg`;
+    nodo.querySelector('[data-hoy-peso]').textContent = q.peso == null ? 'Lo pones tú' : `${kg(q.peso)} kg${ej.equipo === 'mancuernas' ? ' cada una' : ''}`;
     const uv = q.otraVez; nodo.querySelector('[data-ultima-fila]').hidden = !uv;
     if (uv) { nodo.querySelector('[data-ultima]').textContent = `${kg(uv.peso)} × ${uv.series.map((x) => x.reps).join(', ')}`; nodo.querySelector('[data-ultima-txt]').textContent = `La última vez${uv.otroComo ? `, con ${uv.otroComo}` : ''}`; }
   };
@@ -554,7 +589,8 @@ function fichaEjercicio(slot, p, acciones = null, nav = null) {
   escalonar(nodo.querySelectorAll('.opciones li:not([hidden])'), { desde: 120, retraso: 40 });
   activaComo(nodo, ej, {
     alCambiar: () => { nodo.querySelector('[data-linea]').innerHTML = ejEnLinea(ej, linea()); pintaPesos(prescripcion(slot)); nav?.refrescar?.(); },
-    alMaterial: acciones ? (id) => { cerrar(); acciones.cambiarA(id); const n = G.ejercicio(id); avisar(`${nombreCorto(n)}, ${materialDe(n).toLowerCase()}. Solo por hoy.`); } : null,
+    // G187 · Otro material o lado: es otro ejercicio (otro historial). Solo por hoy; la ficha se vuelve a abrir con el nuevo.
+    alMaterial: acciones ? (id) => { acciones.reabrir?.(); cerrar(); acciones.cambiarA(id); } : null,
   });
   nodo.querySelector('[data-esfuerzo]').onclick = () => hojaEsfuerzo({ ejId: slot.ej, alCambiar: () => { nodo.querySelector('[data-modo-txt]').textContent = nombreModo(slot.ej); nav?.refrescar?.(); } });
   if (acciones) {
@@ -563,6 +599,22 @@ function fichaEjercicio(slot, p, acciones = null, nav = null) {
   }
 }
 
+/** G187-G188 · Una frase para lo que cambia con la variante: lo que cuidas, la primera vez así, u otro historial. */
+function avisoVariante(slot, p, cambio) {
+  const ej = G.ejercicio(slot.ej), uv = p.otraVez;
+  const cada = ej.equipo === 'mancuernas' ? ' cada una' : '';
+  if (slot.cuidando) {
+    const de = G.ejercicio(slot.cuidando.de);
+    return `<b>Cuidas ${esc(G.frasePartes(slot.cuidando.partes))}.</b> ${esc(G.varianteDe(de))} ${slot.cuidando.partes.length > 1 ? 'las carga' : 'la carga'}: hoy te lo propongo así. Si eliges la otra, se respeta.`;
+  }
+  if (p.accion === 'desde' && p.desde) {
+    const d = G.ejercicio(p.desde.ej);
+    return `<b>Primera vez así.</b> Con ${esc(G.varianteDe(d).toLowerCase())} haces ${kg(p.desde.peso)} × ${p.desde.reps}: empieza con ${kg(p.peso)} kg${cada}. Después de la primera serie, Gofio afina.`;
+  }
+  if (!uv && G.hermanos(slot.ej).length > 1) return `<b>Primera vez así.</b> Elige un peso que te deje ${slot.repMin}; después de la primera serie, Gofio afina.`;
+  if (cambio && uv) return `<b>Otro historial.</b> La última vez así, ${kg(uv.peso)} kg × ${uv.series.at(-1).reps}.`;
+  return '';
+}
 /** «Otro día»: elegir otra sesión de la plantilla, o el día malo (R21). */
 function otroDia(plan, nav) {
   const plantilla = ajuste('plantilla');

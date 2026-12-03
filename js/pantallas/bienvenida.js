@@ -6,6 +6,7 @@ import { pedirPersistencia } from '../datos.js';
 import { el, esc, icono, vibrar, grano, escalonar, pop, avisar, cuandoRevelada, reduceMovimiento, ajustarTitulo, colocarGrano, GRANO_GRANDE, VOLVER_ABAJO } from '../ui.js';
 import * as S from '../sonidos.js';
 import { formularioCargas, guardarCargas, importarCopia } from './ajustes.js';
+import { hojaCuidar } from './ejercicio.js';   // G188
 
 const TOTAL = 5;
 // G75 · El progreso se cuenta con granos: los pasos hechos, llenos; el de ahora cae a su hueco.
@@ -71,6 +72,7 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
     const campo = (k, t, u, modo) => `<label class="b-campo"><span>${t}</span><span class="campo-u"><input class="campo" data-perfil="${k}" inputmode="${modo}" placeholder="—" value="${perfil[k] ?? ''}" aria-label="${t}"><small>${u}</small></span></label>`;
     cuerpo = `${cabeza(4, 'Sobre ti.', 'Opcional. Para tu proteína y tu gasto en reposo.')}
       <div class="b-campos primero">${campo('peso', 'Peso', 'kg', 'decimal')}${campo('altura', 'Altura', 'cm', 'numeric')}${campo('edad', 'Edad', 'años', 'numeric')}</div>
+      <button class="enlace b-cuidar" type="button" data-cuidar>¿Algo que cuidar? Una molestia o una lesión</button>
       ${pie('Seguir')}`;
   } else {
     cuerpo = `${cabeza(5, '¿Sabes tus pesos?', 'Pon los que sepas. El resto, en la primera serie.')}
@@ -94,6 +96,7 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
     v.innerHTML = vistaRutina(rutina === 'gofio' ? rutinaGofio() : G.PLANTILLA_SERGIO);
     escalonar(v.children, { retraso: 30, desde: 0 });
   }));
+  nodo.querySelector('[data-cuidar]')?.addEventListener('click', () => hojaCuidar());   // G188 · Algo que cuidar
   nodo.querySelector('[data-importar]')?.addEventListener('click', () => importarCopia(async () => { await ponerAjuste('inicioHecho', true); nav.ir('hoy', {}, { modo: 'pestana' }); }));
 
   nodo.querySelector('[data-atras]')?.addEventListener('click', () => { vibrar(); nav.volver(); });

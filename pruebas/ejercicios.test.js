@@ -3,16 +3,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../js/cerebro/index.js';
 
-test('G178 · hermanos: el mismo movimiento con otro material, él incluido y sin materiales repetidos', () => {
+test('G178, G187 · hermanos: el mismo movimiento con otro material o lado, él incluido y sin variantes repetidas', () => {
   const ids = (id) => G.hermanos(id).map((e) => e.id);
   assert.deepEqual(ids('press-inclinado-mancuernas').sort(), ['press-convergente', 'press-inclinado-barra', 'press-inclinado-mancuernas', 'press-smith-inclinado'].sort());
   assert.deepEqual(ids('press-banca').sort(), ['press-banca', 'press-banca-smith', 'press-pecho-maquina', 'press-plano-mancuernas'].sort());
-  assert.deepEqual(ids('jalon-pecho').sort(), ['jalon-maquina', 'jalon-pecho']);
-  assert.deepEqual(ids('remo-polea-sentado'), ['remo-polea-sentado']);
+  assert.deepEqual(ids('jalon-pecho').sort(), ['jalon-maquina', 'jalon-pecho', 'jalon-unilateral']);
+  // G187 · El remo es un movimiento: barra, mancuernas (a dos y a una), Smith, máquina con apoyo y polea (Gironda y a una mano).
+  assert.deepEqual(ids('remo-polea-sentado').sort(), ['remo-barra', 'remo-maquina-pecho', 'remo-mancuerna', 'remo-mancuernas', 'remo-polea-sentado', 'remo-polea-unilateral', 'remo-smith'].sort());
   for (const e of G.EJERCICIOS) {
-    const hs = G.hermanos(e.id), mats = hs.map((h) => G.materialDe(h));
+    const hs = G.hermanos(e.id), vs = hs.map((h) => G.varianteDe(h));
     assert.ok(hs.some((h) => h.id === e.id), `${e.id} está entre sus hermanos`);
-    assert.equal(new Set(mats).size, mats.length, `${e.id}: dos hermanos con el mismo material (${mats})`);
+    assert.equal(new Set(vs).size, vs.length, `${e.id}: dos variantes iguales (${vs})`);
     for (const h of hs) assert.deepEqual(G.hermanos(h.id).map((x) => x.id), hs.map((x) => x.id), `${e.id} y ${h.id} ven la misma familia`);
   }
 });
@@ -108,7 +109,7 @@ test('R29 v1.9 · tras una serie al fallo no hay holgura: la siguiente, con marg
 });
 
 test('G182 · los que llevaban el agarre en el nombre se unen con su ejercicio: el catálogo ya no los lista, pero se siguen leyendo', () => {
-  assert.equal(G.EJERCICIOS.length, 82);
+  assert.equal(G.EJERCICIOS.length, 94);   // G187: 82 + 12 variantes nuevas
   for (const [viejo, v] of Object.entries(G.UNIDOS)) {
     assert.ok(!G.EJERCICIOS.some((e) => e.id === viejo), viejo);
     assert.equal(G.ejercicio(viejo).id, v.a);                       // un id viejo suelto no rompe nada
@@ -164,17 +165,19 @@ test('R9 v1.9 (G183) · trapecio, lumbares, antebrazo, aductores y tibial cuenta
   // Lo que les dan los ejercicios de siempre (medio grano) y los suyos (uno entero).
   const v = G.volumen([{ ej: 'sentadilla-hack', series: 4 }, { ej: 'remo-barra', series: 3 }, { ej: 'peso-muerto-rumano', series: 3 }, { ej: 'hiperextensiones', series: 2 }, { ej: 'curl-martillo', series: 3 }, { ej: 'face-pull', series: 2 },
     { ej: 'encogimientos-mancuernas', series: 3 }, { ej: 'curl-muneca-barra', series: 2 }, { ej: 'aductores-maquina', series: 3 }, { ej: 'tibial-maquina', series: 2 }, { ej: 'extension-lumbar-maquina', series: 2 }]);
-  assert.deepEqual([v.aductores, v.trapecio, v.lumbares, v.antebrazo, v.tibial], [5, 5.5, 4.5, 3.5, 2]);
+  // G187 · Con lo que sujeta: el remo con barra suma lumbares y antebrazo; el peso muerto rumano y los encogimientos, antebrazo.
+  assert.deepEqual([v.aductores, v.trapecio, v.lumbares, v.antebrazo, v.tibial], [5, 5.5, 6, 8, 2]);
   assert.equal(v.cuadriceps, 4); assert.equal(v.dorsal, 3); assert.equal(v.isquios, 5);                              // lo de siempre no cambia
   // Cada pequeño tiene al menos un ejercicio que lo trabaja de lleno, y sale en su grupo de la tolva.
   for (const m of G.MENORES) assert.ok(G.EJERCICIOS.some((e) => e.musculos[m] === 1), m);
   for (const [id, grupo] of [['encogimientos-barra', 'espalda'], ['extension-lumbar-maquina', 'espalda'], ['curl-muneca-barra', 'brazos'], ['aductores-maquina', 'pierna'], ['tibial-polea', 'pierna']]) assert.ok(G.ejerciciosDeGrupo(grupo).some((e) => e.id === id), id);
   // El dibujo los enciende y el tostado sabe qué articulación piden.
   assert.ok(G.partesDe(G.ejercicio('sentadilla-hack')).ayuda.includes('aductores'));
-  assert.deepEqual(G.partesDe(G.ejercicio('encogimientos-barra')), { principal: ['trapecio'], ayuda: [] });
+  assert.deepEqual(G.partesDe(G.ejercicio('encogimientos-barra')), { principal: ['trapecio'], ayuda: [], sujeta: ['antebrazo'] });   // G187: la barra se sujeta
   // La propuesta de rutina (R25) no los persigue: no infla remos ni sentadillas para dárselo.
   const antes = G.volumenPlantilla(G.PLANTILLA_SERGIO);
-  assert.deepEqual([antes.trapecio, antes.lumbares, antebrazoDe(antes), antes.aductores, antes.tibial], [3.5, 1.5, 0, 5, 0]);
+  // G187 · Con lo que sujeta, la rutina de Sergio ya da lumbares (remo con barra y rumano) y antebrazo (dominadas, remo y rumano).
+  assert.deepEqual([antes.trapecio, antes.lumbares, antebrazoDe(antes), antes.aductores, antes.tibial], [3.5, 3.5, 5, 5, 0]);
 });
 const antebrazoDe = (v) => v.antebrazo;
 
@@ -188,7 +191,7 @@ test('G182 · un ejercicio tuyo borrado sale de las listas y su historial se sig
   assert.ok(!G.ejerciciosDeGrupo('brazos').some((x) => x.id === 'mio-borrar'));
   assert.ok(!G.sustitutos('curl-polea').some((x) => x.id === 'mio-borrar'));
   assert.equal(G.ejercicio('mio-borrar').nombre, 'De prueba');     // lo apuntado con él no se rompe
-  assert.equal(G.EJERCICIOS.length, 82);
+  assert.equal(G.EJERCICIOS.length, 94);   // G187: 82 + 12 variantes nuevas
 });
 
 test('G183 · el peso mira la última vez que lo hiciste así: cada agarre, su historial; lo antiguo sin etiqueta vale para todos', () => {
@@ -244,7 +247,7 @@ test('R25 (G184) · la propuesta de rutina también busca el mínimo de los cinc
   for (const [dias, minutos] of [[4, 75], [5, 60], [6, 90], [3, 90]]) {
     const p = G.proponerRutina({ dias, minutos, objetivo: 'recomposicion' }), v = G.volumenPlantilla(p);
     for (const m of G.MENORES) assert.ok(v[m] >= 4, `${dias} días de ${minutos}: ${m} ${v[m]}`);
-    assert.ok(directos(p).length >= 2, `${dias} días de ${minutos}: lleva trabajo directo`);
+    assert.ok(directos(p).length >= 1, `${dias} días de ${minutos}: lleva trabajo directo`);   // G187: lo que sujeta ya cubre parte
     for (const e of directos(p)) assert.ok(e.series >= 2 && e.series <= 5 && G.ejercicio(e.ej).tipo === 'aislamiento', e.ej);
     // Nadie pasa de R10 en un día, ningún día repite movimiento de los pequeños, y los doce no bajan de la franja por cederles series.
     for (const d of p.dias) {
@@ -261,4 +264,88 @@ test('R25 (G184) · la propuesta de rutina también busca el mínimo de los cinc
   // Con poco tiempo (3 días de 45 min) primero van los doce: no se añade nada para los pequeños.
   assert.equal(directos(G.proponerRutina({ dias: 3, minutos: 45 })).length, 0);
   assert.equal(directos(G.proponerRutina({ dias: 2, minutos: 60 })).length, 0);
+});
+
+// ── G187 · Las variantes: el movimiento y cómo lo haces (R22 y R9, libro 1.10) ───────────────────────────
+test('G187 · solo las variantes con sentido: el press de banca no lleva «a una»; el remo y el curl, sí', () => {
+  assert.deepEqual(G.ladosDe('press-banca', 'mancuernas'), ['dos']);
+  assert.deepEqual(G.ladosDe('press-banca', 'barra'), ['dos']);
+  assert.deepEqual(G.ladosDe('remo-barra', 'barra'), ['dos']);
+  assert.deepEqual(G.ladosDe('remo-barra', 'mancuernas').sort(), ['dos', 'una']);
+  assert.deepEqual(G.ladosDe('remo-barra', 'polea').sort(), ['dos', 'una']);
+  assert.deepEqual(G.ladosDe('curl-polea', 'mancuernas').sort(), ['alterno', 'dos']);
+  assert.deepEqual(G.posturasDe('press-militar-maquina', 'mancuernas', 'dos').sort(), ['de pie', 'sentado']);
+  // Ningún press, sentadilla con barra, dominada ni peso muerto a una mano.
+  for (const e of G.EJERCICIOS) if (/^(empuje|tiron-vertical|bisagra|encogimiento|pullover|aperturas)/.test(e.patron) && !e.propio) assert.equal(G.ladoDe(e) === 'dos' || e.id === 'jalon-unilateral', true, e.id);
+  // La variante más parecida: mancuernas a una en el remo; si pides «a una» donde no existe, a dos.
+  assert.equal(G.varianteCon('remo-barra', { equipo: 'mancuernas', lado: 'una' }).id, 'remo-mancuerna');
+  assert.equal(G.varianteCon('press-banca', { equipo: 'mancuernas', lado: 'una' }).id, 'press-plano-mancuernas');
+  assert.equal(G.varianteCon('press-militar-barra', { equipo: 'mancuernas', postura: 'de pie' }).id, 'press-militar-mancuernas-de-pie');
+  // Una fila por movimiento, y cada movimiento con sus variantes.
+  const mv = G.movimientos();
+  assert.ok(mv.length < G.EJERCICIOS.length);
+  assert.equal(mv.find((m) => m.nombre === 'Remo').variantes.length, 7);
+  assert.equal(G.varianteDe(G.ejercicio('remo-mancuerna')), 'Mancuernas, a una mano');
+  assert.equal(G.varianteDe(G.ejercicio('prensa-una')), 'Máquina, a una pierna');
+  assert.equal(G.varianteDe(G.ejercicio('press-militar-barra')), 'Barra, de pie');
+});
+
+test('G187 · lo que sujeta según el material: de pie con barra, lumbares y antebrazo; con apoyo, nada', () => {
+  const remoBarra = G.ejercicio('remo-barra'), remoApoyo = G.ejercicio('remo-maquina-pecho');
+  assert.equal(remoBarra.musculos.lumbares, 0.5); assert.equal(remoBarra.musculos.antebrazo, 0.5);
+  assert.equal(remoApoyo.musculos.lumbares, undefined); assert.equal(remoApoyo.musculos.antebrazo, undefined);
+  // Lo principal y lo que ayuda no cambia con el material (Haugen 2023).
+  for (const m of ['dorsal', 'biceps', 'hombro-posterior', 'trapecio']) assert.equal(remoBarra.musculos[m], remoApoyo.musculos[m], m);
+  // Press militar de pie con barra: lumbares y abdomen; sentado, no. En Smith y máquina, nada.
+  assert.deepEqual(['lumbares', 'abdomen'].map((m) => G.ejercicio('press-militar-barra').musculos[m]), [0.5, 0.5]);
+  assert.deepEqual(['lumbares', 'abdomen'].map((m) => G.ejercicio('press-militar-barra-sentado').musculos[m]), [undefined, undefined]);
+  assert.deepEqual(G.ejercicio('press-militar-smith').sujeta, []);
+  // A una pierna y de pie, el glúteo medio (ya ayudaba: no se cuenta dos veces); la prensa a una pierna, con respaldo, no.
+  assert.equal(G.ejercicio('sentadilla-bulgara').musculos.gluteo, 0.5);
+  assert.ok(G.partesDe(G.ejercicio('sentadilla-bulgara')).sujeta.includes('gluteo-medio'));
+  assert.deepEqual(G.ejercicio('prensa-una').sujeta, []);
+  // Solo en el dibujo: el bíceps en el press con mancuernas (no cuenta).
+  const pm = G.ejercicio('press-plano-mancuernas');
+  assert.ok(pm.sujeta.includes('biceps')); assert.equal(pm.musculos.biceps, undefined);
+  assert.deepEqual(G.partesDe(pm).sujeta, ['biceps']);
+  // Lo que ya era principal no baja: los encogimientos con barra siguen dando 1 al trapecio.
+  assert.equal(G.ejercicio('encogimientos-barra').musculos.trapecio, 1);
+});
+
+test('G187 · el primer peso en una variante nueva sale de la que sí has hecho, solo donde hay estudio', () => {
+  // Saeterbakken 2011: con mancuernas, el par un 17 % menos que con barra; Smith, un 3 % menos que la barra.
+  assert.ok(Math.abs(G.pesoDesde('press-banca', 60, 'press-plano-mancuernas') - 24.9) < 1e-9);
+  assert.ok(Math.abs(G.pesoDesde('press-banca', 60, 'press-banca-smith') - 58.2) < 1e-9);
+  assert.ok(Math.abs(G.pesoDesde('press-plano-mancuernas', 25, 'press-banca') - 25 * 2 / 0.83) < 1e-9);
+  // A una mano en polea, la mitad; con mancuernas, el peso ya es por mancuerna.
+  assert.equal(G.pesoDesde('remo-polea-sentado', 60, 'remo-polea-unilateral'), 30);
+  assert.equal(G.pesoDesde('remo-mancuernas', 26, 'remo-mancuerna'), 26);
+  // Sin estudio, nada: lo pone él.
+  assert.equal(G.pesoDesde('remo-barra', 60, 'remo-maquina-pecho'), null);
+  assert.equal(G.pesoDesde('sentadilla-barra', 100, 'sentadilla-smith'), null);
+  assert.equal(G.pesoDesde('press-banca', 60, 'remo-barra'), null);
+});
+
+test('G187 · a una mano: una serie son los dos lados (cuenta 1) y dura más (4 min en vez de 3)', () => {
+  assert.equal(G.volumen([{ ej: 'remo-polea-unilateral', series: 3 }]).dorsal, 3);
+  assert.equal(G.minutosDe([{ ej: 'remo-polea-unilateral', series: 3 }]), 12);
+  assert.equal(G.minutosDe([{ ej: 'remo-polea-sentado', series: 3 }]), 9);
+});
+
+// ── G188 · Algo que cuidar (R8): Gofio no decide por un diagnóstico; solo respeta las partes que tú marcas ─────────────
+test('G188 · lo que carga lo que cuidas se propone de otra forma: con apoyo, en máquina o en Smith', () => {
+  assert.deepEqual(G.zonasQueCarga('remo-barra', ['lumbares']), ['lumbares']);
+  assert.deepEqual(G.zonasQueCarga('remo-maquina-pecho', ['lumbares']), []);
+  assert.equal(G.alternativaCuidando('remo-barra', ['lumbares']), 'remo-maquina-pecho');      // el mismo movimiento, con apoyo
+  assert.equal(G.alternativaCuidando('sentadilla-barra', ['lumbares']), 'sentadilla-smith');
+  assert.equal(G.alternativaCuidando('press-militar-barra', ['lumbares']), 'press-militar-maquina');
+  assert.equal(G.alternativaCuidando('prensa', ['lumbares']), null);                           // no la carga: nada que cambiar
+  // Nunca propone algo que también la carga, y respeta lo que ya está hoy.
+  for (const e of G.EJERCICIOS) {
+    const alt = G.alternativaCuidando(e.id, ['lumbares']);
+    if (alt) assert.deepEqual(G.zonasQueCarga(alt, ['lumbares']), [], `${e.id} → ${alt}`);
+  }
+  assert.notEqual(G.alternativaCuidando('remo-barra', ['lumbares'], { excluir: ['remo-maquina-pecho'] }), 'remo-maquina-pecho');
+  assert.equal(G.frasePartes(['lumbares']), 'las lumbares');
+  assert.equal(G.frasePartes(['hombro-anterior', 'lumbares']), 'el hombro de delante y las lumbares');
 });

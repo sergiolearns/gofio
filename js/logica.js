@@ -32,6 +32,7 @@ export const ajuste = (clave) => {
     case 'esfuerzo': return a.esfuerzo ?? 'margen';       // G178 · cómo aprietas: 'margen' | 'tope' | 'ultima'
     case 'esfuerzoPor': return a.esfuerzoPor ?? {};       // G178 · y por ejercicio, si lo cambiaste en su ficha: { ejId: 'tope' }
     case 'misEjercicios': return a.misEjercicios ?? [];   // G178 · los ejercicios creados por ti
+    case 'cuidar': return { partes: [], nota: '', ...(a.cuidar ?? {}) };   // G188 · lo que te molesta o tienes que cuidar
     default: return a[clave];
   }
 };
@@ -133,6 +134,17 @@ export function prescripcion(slot, vuelta = vueltaHoy()) {
   } else {
     const inicial = ajuste('cargasIniciales')[slot.ej];
     p = { peso: inicial ?? null, accion: inicial != null ? 'inicial' : 'primera', rir: G.rirObjetivo(ej.tipo), reps: Array(slot.series).fill(slot.repMin), otraVez: null };
+    // G187 (R22 v1.10) · Primera vez con esta variante: si hiciste otra del mismo movimiento y hay estudio que las relacione,
+    // el primer peso sale de ahí (redondeado hacia abajo a lo que se monta). Si no, lo pones tú.
+    if (inicial == null) {
+      const otras = new Set(G.hermanos(slot.ej).filter((h) => h.id !== slot.ej).map((h) => h.id));
+      const ult = estado.series.filter((x) => otras.has(x.ejercicioId) && x.peso != null && idsHechas().has(x.sesionId)).sort((a, b) => b.ts - a.ts)[0];
+      const conv = ult ? G.pesoDesde(ult.ejercicioId, ult.peso, slot.ej) : null;
+      if (conv != null && conv > 0) {
+        const peso = G.redondearAEscalon(conv, escalon, 'abajo');
+        if (peso > 0) p = { ...p, peso, accion: 'desde', desde: { ej: ult.ejercicioId, peso: ult.peso, reps: ult.reps } };
+      }
+    }
   }
   p.series = slot.series;
   let conVuelta = G.aplicarVuelta(p, vuelta, escalon);

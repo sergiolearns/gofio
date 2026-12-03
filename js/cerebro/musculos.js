@@ -43,10 +43,20 @@ export function musculosDePartes({ principal = [], ayuda = [] } = {}) {
 }
 /** Qué partes se encienden con un ejercicio: lo que más trabaja (1 en la tabla de R9) y lo que ayuda (0,5). */
 export function partesDe(ej) {
-  if (ej.partes) return { principal: [...(ej.partes.principal ?? [])], ayuda: [...(ej.partes.ayuda ?? [])] };
+  // G187 · Lo que sujeta (según el material y el lado) va aparte: se dibuja en su tono y no se mezcla con lo que ayuda.
+  const sujetaCuenta = new Set(Object.keys(ej.sujetaCuenta ?? {}));
+  const conSujeta = (r) => { const su = (ej.sujeta ?? []).filter((p) => !r.principal.includes(p)); if (!su.length) return r; return { principal: r.principal, ayuda: r.ayuda.filter((p) => !su.includes(p)), sujeta: su }; };
+  if (ej.partes) return conSujeta({ principal: [...(ej.partes.principal ?? [])], ayuda: [...(ej.partes.ayuda ?? [])] });
   const principal = [], ayuda = [];
-  for (const [m, f] of Object.entries(ej.musculos ?? {})) (f >= 1 ? principal : ayuda).push(...(PARTES_DE[m] ?? []));
+  for (const [m, f] of Object.entries(ej.musculos ?? {})) { if (sujetaCuenta.has(m)) continue; (f >= 1 ? principal : ayuda).push(...(PARTES_DE[m] ?? [])); }
   // El press inclinado carga más la parte alta del pecho (un ensayo, en gente sin entrenar: Chaves 2020).
   if (ej.patron === 'empuje-inclinado' && principal.includes('pecho')) { principal.splice(principal.indexOf('pecho'), 1); ayuda.push('pecho'); }
-  return { principal, ayuda };
+  return conSujeta({ principal, ayuda });
+}
+
+/** G188 · Las partes en una frase, con su artículo: «las lumbares», «el hombro de delante y la rodilla». */
+const ARTICULO = { lumbares: 'las', aductores: 'los', isquios: 'los', gemelos: 'los', oblicuos: 'los', vastos: 'los' };
+export function frasePartes(partes) {
+  const t = partes.map((p) => `${ARTICULO[p] ?? 'el'} ${(NOMBRE_PARTE[p] ?? p).toLowerCase()}`);
+  return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '';
 }

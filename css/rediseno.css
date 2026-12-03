@@ -1098,3 +1098,77 @@
 
 /* G186 · La línea pequeña de Progreso: nunca recorta el grano del final. */
 .fila-fuerza .linea { overflow: visible; }
+
+/* ── G187 · Una fila por movimiento (tablero 36) ───────────────────────────────────────────── */
+.movs { list-style: none; margin: 0; padding: 0; }
+.movs .mov-cab { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; text-align: left; border-bottom: 1px solid var(--basalto-3); transition: transform .14s var(--curva-salida); }
+.movs .mov-cab:active { transform: scale(.985); }
+.movs .mov-cab .que { flex: 1 1 auto; min-width: 0; }
+.movs .mov-cab .que b { display: block; font-size: var(--t17); font-weight: 600; line-height: 1.2; }
+.movs .mov-cab .que b .tuyo { font-size: var(--t13); font-weight: 600; color: var(--millo); }
+.movs .mov-cab .que span { display: block; font-size: var(--t13); color: var(--piedra); line-height: 1.3; }
+.movs .ej-mat { width: 40px; height: 40px; border-radius: 50%; }
+.movs .mov-flecha { margin-left: auto; width: 18px; height: 18px; color: var(--millo); flex: none; transition: transform .26s var(--curva-salida); }
+.movs .mov-cab[aria-expanded="true"] .mov-flecha { transform: rotate(90deg); }
+.movs .mov-cab[aria-expanded="true"] { border-bottom-color: transparent; }
+.movs .mov-abre { margin: 0 -8px 8px; padding: 2px 12px 14px; border-radius: var(--r16, 16px); background: var(--basalto); }
+.movs .mov-abre .como-et { margin-top: 12px; }
+.movs .mov-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -12px; padding: 0 12px; scrollbar-width: none; touch-action: pan-x; }
+.movs .mov-chips::-webkit-scrollbar { display: none; }
+.movs .mov-chips .chip { flex: none; }
+.movs .mov-sr { display: flex; gap: 14px; align-items: flex-end; }
+.movs .mov-sr > div:first-child { flex: none; }
+.movs .mov-rep { flex: 1 1 auto; min-width: 0; }
+.movs .mov-rep .mov-chips { margin-right: -12px; }
+.movs .mov-paso { display: flex; align-items: center; gap: 8px; height: 44px; }
+.movs .mov-paso .mini { width: 44px; height: 44px; border-radius: 50%; background: var(--basalto-3); display: grid; place-items: center; color: var(--harina-texto); }
+.movs .mov-paso .mini svg { width: 18px; height: 18px; }
+.movs .mov-paso b { min-width: 24px; text-align: center; font-size: 28px; }
+.movs .mov-ultima { margin-top: 12px; font-size: var(--t13); }
+.movs .mov-boton { width: 100%; margin-top: 12px; height: 56px; }
+.segmento { display: flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--basalto-3); }
+.segmento button { flex: 1; min-height: 40px; border-radius: 999px; font-size: var(--t15); font-weight: 600; color: var(--piedra); transition: background-color .2s ease, color .2s ease; position: relative; }
+.segmento button::before { content: ""; position: absolute; inset: -4px 0; }
+.segmento button[aria-checked="true"] { background: var(--harina); color: var(--basalto); font-weight: 700; }
+.hoja.clara .segmento { background: var(--harina-2); }
+@media (prefers-reduced-motion: reduce) { .movs .mov-flecha, .segmento button, .movs .mov-cab { transition: none; } }
+/* G187 · Lo que sujeta, rayado; la variante arriba en la ficha; el aviso de la variante. */
+.cuerpo-svg .su { fill: #4A443E; stroke: var(--millo); stroke-width: 5; stroke-dasharray: 9 7; }
+.rd-cuerpo .ley-su { margin-top: 10px; }
+.rd-cuerpo .ley i.su { background: #4A443E; box-shadow: inset 0 0 0 2px var(--millo); }
+.rd-variante { margin-top: 4px; }
+.rd-variante .como-et:first-child { margin-top: 10px; }
+.variante-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; touch-action: pan-x; }
+.variante-chips::-webkit-scrollbar { display: none; }
+.variante-chips .chip { flex: none; }
+.aviso-variante { margin-top: 14px; padding: 12px 14px; border-radius: var(--r16, 16px); background: #2E2614; font-size: var(--t15); line-height: 1.35; color: var(--harina-texto); text-wrap: pretty; }
+.hoja.clara .aviso-variante { background: var(--harina-2); color: var(--basalto); }
+.rd-cuerpo .ley-su > span:first-child { max-width: none; }
+/* G187 · Tu ejercicio: el pincel y la lista (tablero 37). */
+.crear-titulo { margin-top: 18px; }
+.pincel { margin-top: 8px; }
+.pincel button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pincel i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.pincel i.p1 { background: var(--millo); }
+.pincel i.p05 { background: #8A6830; }
+.pincel i.p0 { background: #5A534C; box-shadow: 0 0 0 2px var(--harina-texto); }
+.hoja .crear-pista { margin: 8px 0 0; font-size: var(--t13); }
+.crear-cuerpo .figs { display: flex; justify-content: center; gap: 16px; }
+.crear-cuerpo .figs [data-m] { cursor: pointer; }
+.crear-filas { list-style: none; margin: 0; padding: 0; }
+.crear-filas li { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--basalto-3); }
+.crear-filas li > span:first-child { flex: 1 1 auto; min-width: 0; font-size: var(--t15); color: var(--piedra); }
+.crear-filas li > span.on { color: var(--harina-texto); font-weight: 700; }
+.crear-pastillas { display: flex; gap: 6px; flex: none; }
+.crear-pastillas button { height: 36px; padding: 0 12px; border-radius: 999px; background: var(--basalto-3); font-size: var(--t13); font-weight: 600; color: var(--piedra); position: relative; transition: background-color .15s ease, color .15s ease; }
+.crear-pastillas button::before { content: ""; position: absolute; inset: -4px -2px; }
+.crear-pastillas button[data-v="1"][aria-pressed="true"] { background: var(--millo); color: var(--basalto); font-weight: 700; }
+.crear-pastillas button[data-v="0.5"][aria-pressed="true"] { background: #8A6830; color: var(--harina-texto); font-weight: 700; }
+.chip.apagado:not([aria-pressed="true"]) { opacity: .55; }
+/* G188 · Algo que cuidar y «Me molesta» (tablero 38). */
+.cuidar-nota { margin-top: 6px; min-height: 64px; padding: 12px 14px; resize: none; font-size: 16px; line-height: 1.35; }
+.molesta-cuerpo .figs { display: flex; justify-content: center; gap: 16px; }
+.molesta-cuerpo .figs [data-m], .cuidar-cuerpo .figs [data-m] { cursor: pointer; }
+.molesta-cuerpo .cuerpo-svg .ay { fill: #6B5F52; }
+.hoja [data-acciones] { margin-top: 8px; }
+.b-cuidar { display: block; margin-top: 18px; min-height: 44px; font-size: var(--t15); font-weight: 600; text-align: left; }

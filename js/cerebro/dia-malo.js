@@ -17,5 +17,8 @@ export function diaMalo(ejercicios, catalogo = CATALOGO, { maxEjercicios = 3, se
   });
 }
 
-/** R21 · Minutos aproximados de una lista de ejercicios (≈ 3 min por serie con descanso, R15.7). */
-export const minutosDe = (ejercicios) => ejercicios.reduce((s, e) => s + e.series, 0) * 3;
+/**
+ * R21 · Minutos aproximados de una lista de ejercicios (≈ 3 min por serie con descanso, R15.7). G187 (⚪): a una mano (o pierna)
+ * la serie son los dos lados, así que su trabajo dura el doble: 4 min por serie en vez de 3.
+ */
+export const minutosDe = (ejercicios, catalogo = CATALOGO) => ejercicios.reduce((s, e) => s + e.series * (catalogo[e.ej]?.unilateral ? 4 : 3), 0);
