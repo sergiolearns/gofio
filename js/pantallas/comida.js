@@ -6,6 +6,7 @@ import { ajuste, hoy } from '../logica.js';
 import { el, esc, num, icono, hoja, avisar, vibrar, pop, escalonar, reduceMovimiento, pedirNumero, confirmar, contar, ajustarTitulo, colocarGrano } from '../ui.js';
 import * as S from '../sonidos.js';
 import * as C from '../comida/cocina.js';
+import * as P from '../pasos.js';
 import { dibujo } from '../comida/dibujos.js';
 import { pella, amasar, llenar, granos10, caerGranos, chispaFina } from '../comida/piezas.js';
 
@@ -84,6 +85,13 @@ export function comidaPantalla(params = {}, nav) {
       }
     }
 
+    // v0.4 · Tus pasos (G191): ayer y el objetivo; sin datos, qué falta (G47).
+    if (esHoy) {
+      const ps = P.resumenPasos(fecha);
+      const sub = ps.ayer != null ? `${miles(ps.ayer)} ayer.${ps.objetivo ? ` Objetivo, ${miles(ps.objetivo)}.` : ` Con ${ps.faltan} ${ps.faltan === 1 ? 'día' : 'días'} más sale tu objetivo.`}` : ps.hay ? `Ayer, sin pasos.${ps.objetivo ? ` Objetivo, ${miles(ps.objetivo)}.` : ''}` : 'Aún no hay datos: pega tus pasos o escríbelos. Con 4 días sale tu objetivo.';
+      filas.push(`<li><button class="c-fila" type="button" data-pasos aria-label="Tus pasos. ${esc(sub)} Ver tus pasos">${chip('pasos')}<span class="c-fila-txt"><b>Tus pasos</b><small>${esc(sub)}</small></span>${ps.ayer != null ? `<span class="c-fila-kg"><b class="cifra num">${miles(ps.ayer)}</b></span>` : '<span class="c-enlace">Ver</span>'}</button></li>`);
+    }
+
     // Lo que comiste, por momentos.
     const cs = comidasDia();
     const mom = G.MOMENTOS.filter((m) => m !== 'entre' || cs.some((c) => c.momento === 'entre')).map((m) => {
@@ -119,6 +127,7 @@ export function comidaPantalla(params = {}, nav) {
     nodo.querySelector('[data-apuntar]').addEventListener('click', (e) => { pop(e.currentTarget, 1.04); S.toque(0); esmayado({ fecha, alApuntar: () => pintar(true), nav }); });
     nodo.querySelector('[data-pesar]')?.addEventListener('click', () => pesarse({ fecha, alGuardar: () => pintar() }));
     nodo.querySelector('[data-peso]')?.addEventListener('click', () => nav.ir('peso', {}));
+    nodo.querySelector('[data-pasos]')?.addEventListener('click', () => nav.ir('pasos', {}));
     nodo.querySelector('[data-medias]')?.addEventListener('click', async (e) => {
       vibrar(); await C.marcarAMedias(fecha, !C.aMedias(fecha)); pintar();
       pop(nodo.querySelector('[data-medias] i'), 1.2);

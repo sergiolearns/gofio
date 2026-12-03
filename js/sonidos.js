@@ -252,6 +252,12 @@ const SON = {
   fogal(t) { madera(t, 0.7); rodar(t + 0.25, 1.1, 0.22); },
   leido(t) { golpecito(t, 320, 0.5); },
   pesaje(t) { golpecito(t, 95, 1.1); rodar(t + 0.04, 0.3, 0.3); },
+  // v0.4 · Los pasos (cada barra que crece, un grano que sube de tono), la mancha de la predicción (la muela que roza)
+  // y «¡Dentro!» (dos granitos altos). La revisión: cada fila que entra, un golpe suave de muela.
+  pasos(t, n = 7) { for (let k = 0; k < n; k++) granito(t + k * 0.06, 0.55, 1700 + k * 160); },
+  cono(t) { rodar(t, 0.8, 0.22); },
+  dentro(t) { granito(t, 1, 3800); granito(t + 0.08, 0.7, 4600); },
+  fila(t) { golpecito(t, 150, 0.35); },
 };
 
 /** Un momento: 'amoler', 'guardar', 'rodar', 'sube', 'chacara', 'tambor', 'marca' o 'hecho'. */

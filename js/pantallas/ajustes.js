@@ -3,12 +3,14 @@ import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
 import { estado, ajuste, ponerAjuste, arrancar, misEjercicios } from '../logica.js';
 import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
+import * as P from '../pasos.js';
+import { cambiarMeta, hojaAtajo } from './pasos.js';
 import * as S from '../sonidos.js';
 import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
 import { fuentes } from './comida.js';
 import { hojaEsfuerzo, nombreModo, hojaMisEjercicios, hojaCuidar, textoCuidar } from './ejercicio.js';
 
-export const VERSION = '0.3.11';
+export const VERSION = '0.4.0';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -129,6 +131,8 @@ ${instalacionVieja() ? `
       <li><button class="a-fila" type="button" data-objetivo>${txt('Objetivo', esc(objetivoTxt()))}<span class="a-enlace">Cambiar</span></button></li>
       <li><label class="a-fila">${txt('Sin números', 'Oculta calorías y peso. Quedan la proteína y si apuntaste.')}${interruptor('data-sin-numeros', !!ajuste('sinNumeros'))}</label></li>
       <li><button class="a-fila" type="button" data-miscosas>${txt('Mis alimentos y ollas', `${estado.ollas.length} ${estado.ollas.length === 1 ? 'olla' : 'ollas'} y ${estado.alimentos.length} ${estado.alimentos.length === 1 ? 'alimento tuyo' : 'alimentos tuyos'}.`)}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-pasos-meta>${txt('Tu meta de pasos', P.cfgPasos().meta ? `${P.cfgPasos().meta.toLocaleString('es-ES')} al día.` : 'Sin meta: tu objetivo sube hasta 10.000.')}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-atajo>${txt('El Atajo de los pasos', 'Copia tus pasos de Salud cada noche.')}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-fuentes>${txt('De dónde salen los números', 'BEDCA, TCAC, USDA y Open Food Facts.')}${CHEV}</button></li>
     </ul>
 
@@ -203,6 +207,8 @@ ${instalacionVieja() ? `
   $('[data-cargas]').onclick = () => editarCargas(() => nav.refrescar());
   $('[data-mios]').onclick = () => hojaMisEjercicios({ alCambiar: () => nav.refrescar() });
   $('[data-cuidar]').onclick = () => hojaCuidar({ alGuardar: () => nav.refrescar() });   // G188
+  $('[data-pasos-meta]').onclick = () => cambiarMeta({ alCambiar: () => nav.refrescar() });   // G191
+  $('[data-atajo]').onclick = () => hojaAtajo();
   $('[data-esfuerzo]').onclick = () => hojaEsfuerzo({ alCambiar: () => { $('[data-esfuerzo-sub]').textContent = nombreModo(); } });
   $('[data-perfil]').onclick = () => editarPerfil(() => nav.refrescar());
   $('[data-objetivo]').onclick = () => editarObjetivo(() => nav.refrescar());

@@ -10,6 +10,8 @@ import { hojaTolva } from './serie.js';
 import { pintaCuerpo, htmlComo, htmlVariante, activaComo, hojaEsfuerzo, nombreModo, listaMovimientos } from './ejercicio.js';
 import { reordenable } from '../reordenar.js';
 import * as C from '../comida/cocina.js';
+import * as P from '../pasos.js';
+import { pegarPasos } from './pasos.js';
 import { toque } from '../sonidos.js';
 import * as S from '../sonidos.js';
 import { descansoEnCurso, molienda } from '../avisos.js';
@@ -174,6 +176,11 @@ export function hoyPantalla(params = {}, nav) {
 
   // v0.3 · ¿Te pesaste? (cada mañana, en casa): solo si hoy aún no y con números.
   const chipPeso = !C.sinNumeros() && !C.pesoDe(fecha) ? `<button class="c-hoy-chip" type="button" data-pesarme data-son="0">${icono('comida')}¿Te pesaste? Apúntalo ›</button>` : '';
+  // v0.4 · Pega tus pasos (si usas el Atajo y faltan) y, del domingo a las 20:00 al lunes, tu semana (G191, G193).
+  const chipPasos = P.pideP(fecha) ? `<button class="c-hoy-chip" type="button" data-pegar-pasos data-son="0">${icono('pasos')}Pega tus pasos ›</button>` : '';
+  const lunesRev = P.semanaPendiente();
+  const chipSemana = lunesRev ? `<button class="c-hoy-chip" type="button" data-revision data-son="0">${icono('semana')}Tu semana, en un vistazo ›</button>` : '';
+  const chips = chipPeso || chipPasos || chipSemana ? `<div class="hoy-chips">${chipSemana}${chipPeso}${chipPasos}</div>` : '';
   const nombreDia = G.NOMBRE_DIA[G.diaSemana(fecha)];
   const nodo = el(`<section class="hoy rd-hoy" aria-labelledby="titulo-hoy">
     <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
@@ -184,12 +191,14 @@ export function hoyPantalla(params = {}, nav) {
       </div>
       <h1 class="titulo-gigante hoy-titulo" id="titulo-hoy">${bajo ? esc(titulo) : esc(titulo).replace(' + ', '<br>+ ')}</h1>
       ${cabezaTexto}
-      ${chipPeso}
+      ${chips}
     </header>
     <div class="hoy-cuerpo">${cuerpo}</div>
   </section>`);
 
   nodo.querySelector('[data-pesarme]')?.addEventListener('click', () => { vibrar(); nav.ir('comida', { pesar: true }, { modo: 'pestana' }); });
+  nodo.querySelector('[data-pegar-pasos]')?.addEventListener('click', (e) => { vibrar(); pegarPasos({ alCambiar: () => { e.target.closest('button')?.remove(); } }); });
+  nodo.querySelector('[data-revision]')?.addEventListener('click', () => { vibrar(); nav.ir('revision', { lunes: lunesRev }); });
 
   // Quitar (a la izquierda) y cambiar (a la derecha), solo para hoy.
   const idBase = (e) => e.original ?? e.ej;

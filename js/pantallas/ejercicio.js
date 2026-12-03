@@ -23,7 +23,7 @@ function leyenda(ej) {
 export async function pintaCuerpo(caja, ej, { ancho = null } = {}) {
   // G186 · Las dos figuras, tan grandes como quepan (hasta 150 px cada una), y el sitio guardado antes de que llegue el
   // dibujo para que nada salte.
-  if (!ancho) { const cs = getComputedStyle(caja); const libre = caja.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); ancho = Math.max(96, Math.min(150, Math.floor((libre - 18) / 2))); }
+  if (!ancho) { const cs = getComputedStyle(caja); let libre = caja.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0); if (!(libre > 0)) libre = Math.min(innerWidth, 430) - 48; /* aún sin montar (Progreso): el ancho de la pantalla */ ancho = Math.max(96, Math.min(150, Math.floor((libre - 18) / 2))); }
   caja.style.setProperty('--alto-fig', `${Math.round(ancho * 920 / 350)}px`);
   const { cuerpo } = await import('../cuerpo.js');
   const { principal, ayuda, sujeta = [] } = G.partesDe(ej), { pr, ay } = leyenda(ej);

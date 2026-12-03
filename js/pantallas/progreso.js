@@ -7,6 +7,7 @@ import { estado, ajuste, hoy, fuerzaEjercicios, propuestaDescarga, descargaActiv
 import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo, PIE_VOLVER } from '../ui.js';
 import { porqueDe } from './serie.js';
 import { pintaCuerpo } from './ejercicio.js';
+import { bloqueFuerza, abrirCono } from './futuro.js';
 
 const GRANO = 'M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z';
 const ESTADO = { sube: ['sube', 'Sube'], asienta: ['igual', 'Se asienta'], atascado: ['igual', 'Atascado'], nuevo: ['igual', 'Aún sin línea'] };
@@ -185,6 +186,7 @@ export function ejercicioPantalla({ ej }, nav) {
     ${chipCambio}
     ${grafica ? `<div class="tarjeta-grafica">${grafica}</div>` : ''}
     </div>
+    <div class="rd-tarjeta fu-tarjeta" data-futuro>${bloqueFuerza(ej, kg)}</div>
     <div class="tarjeta-proxima"><span><small>La próxima</small>${esc(porqueDe(p, slot))}</span><b class="cifra">${proxima}</b></div>
     ${ultimas ? `<h2 class="sub-ejercicio">Las últimas moliendas</h2><ul class="ultimas">${ultimas}</ul>` : ''}
     <h2 class="sub-ejercicio">Lo que trabaja</h2><div class="rd-cuerpo" data-cuerpo></div>
@@ -208,6 +210,8 @@ export function ejercicioPantalla({ ej }, nav) {
       nodo.querySelectorAll('.grafica .punto path').forEach((g, k) => g.animate([{ transform: 'translateY(-160px) rotate(-14deg)', opacity: 0 }, { transform: 'rotate(-14deg)', opacity: 1 }], { duration: 420, delay: 200 + k * 70, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
       nodo.querySelector('.grafica polyline')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 200 + ses.length * 70, fill: 'backwards' });
       escalonar(nodo.querySelectorAll('.chip-cambio, .tarjeta-proxima, .sub-ejercicio, .ultimas li'), { desde: 300, retraso: 60 });
+      nodo.querySelector('[data-futuro]')?.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 260, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+      abrirCono(nodo.querySelector('[data-futuro]'), 600);
     },
   };
 }

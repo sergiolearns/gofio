@@ -59,7 +59,7 @@ export function recta(puntos) {
 }
 // t de Student al 95 % (dos colas) para n − 2 grados de libertad.
 const T95 = [Infinity, 12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.20, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.10, 2.09, 2.09, 2.08, 2.07, 2.07, 2.06, 2.06, 2.06];
-const t95 = (gl) => T95[gl] ?? 2.05;
+export const t95 = (gl) => T95[gl] ?? 2.05;
 
 /** Pesajes dentro de [hasta − dias + 1, hasta]. */
 const enVentana = (pesajes, hasta, dias) => { const desde = sumarDias(hasta, -dias + 1); return pesajes.filter((p) => p.fecha >= desde && p.fecha <= hasta); };

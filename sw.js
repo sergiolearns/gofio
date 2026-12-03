@@ -1,6 +1,6 @@
 // Service worker de Gofio: guarda la app para que funcione sin conexión (en el sótano del gimnasio).
 // Al publicar una versión nueva se cambia VERSION; la app avisa y el usuario decide cuándo actualizar.
-const VERSION = 'gofio-0.3.11';
+const VERSION = 'gofio-0.4.0';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest',
   'css/variables.css', 'css/app.css',
@@ -19,6 +19,9 @@ const ARCHIVOS = [
   'js/pantallas/comida.js', 'js/pantallas/peso.js', 'js/pantallas/olla.js', 'js/pantallas/escanear.js', 'js/pantallas/miscosas.js', 'js/pantallas/moliendas.js',
   'js/comida/cocina.js', 'js/comida/dibujos.js', 'js/comida/piezas.js', 'js/comida/fuego.js', 'js/comida/etiqueta.js', 'js/comida/leer-etiqueta.js',
   'datos/alimentos.json',
+  // v0.4 · Pasos y predicciones
+  'css/pasos.css', 'js/pasos.js', 'js/cerebro/pasos.js', 'js/cerebro/predicciones.js', 'js/cerebro/revision.js',
+  'js/pantallas/pasos.js', 'js/pantallas/futuro.js', 'js/pantallas/revision.js',
 ];
 // Lo pesado (el lector de códigos, el de etiquetas y los productos del súper) no va en la instalación: se guarda la
 // primera vez que se usa, en una caché que no se borra al cambiar de versión (el nombre del archivo lleva la fecha).

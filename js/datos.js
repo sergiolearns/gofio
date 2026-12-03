@@ -1,8 +1,8 @@
 // Datos de Gofio: todo en el móvil (IndexedDB), nunca en un servidor. Exportar e importar una copia JSON.
 const NOMBRE = 'gofio';
-const VERSION_BD = 2;
-export const ESQUEMA = 2; // versión del formato de la copia (2: la comida y el peso, v0.3)
-const ALMACENES = ['ajustes', 'sesiones', 'series', 'notas', 'pesos', 'comidas', 'alimentos', 'ollas', 'dias'];
+const VERSION_BD = 3;
+export const ESQUEMA = 3; // versión del formato de la copia (2: la comida y el peso, v0.3; 3: pasos, predicciones y revisiones, v0.4)
+const ALMACENES = ['ajustes', 'sesiones', 'series', 'notas', 'pesos', 'comidas', 'alimentos', 'ollas', 'dias', 'pasos', 'predicciones', 'revisiones'];
 
 let bd = null;
 function abrir() {
@@ -24,6 +24,10 @@ function abrir() {
       if (!b.objectStoreNames.contains('alimentos')) b.createObjectStore('alimentos', { keyPath: 'id' });
       if (!b.objectStoreNames.contains('ollas')) b.createObjectStore('ollas', { keyPath: 'id' });
       if (!b.objectStoreNames.contains('dias')) b.createObjectStore('dias', { keyPath: 'fecha' });
+      // v0.4 · Pasos y predicciones
+      if (!b.objectStoreNames.contains('pasos')) b.createObjectStore('pasos', { keyPath: 'fecha' });
+      if (!b.objectStoreNames.contains('predicciones')) b.createObjectStore('predicciones', { keyPath: 'id' });
+      if (!b.objectStoreNames.contains('revisiones')) b.createObjectStore('revisiones', { keyPath: 'lunes' });
     };
     pet.onsuccess = () => { bd = pet.result; ok(bd); };
     pet.onerror = () => mal(pet.error);
@@ -48,7 +52,7 @@ export const id = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().to
 
 /** Carga todo en memoria al arrancar (son pocos KB): la app trabaja sobre `estado` y escribe cada cambio. */
 export async function cargar() {
-  const [ajustes, sesiones, series, notas, pesos, comidas, alimentos, ollas, dias] = await Promise.all(ALMACENES.map(todo));
+  const [ajustes, sesiones, series, notas, pesos, comidas, alimentos, ollas, dias, pasos, predicciones, revisiones] = await Promise.all(ALMACENES.map(todo));
   return {
     ajustes: Object.fromEntries(ajustes.map((a) => [a.clave, a.valor])),
     sesiones: sesiones.sort((a, b) => a.inicio - b.inicio),
@@ -59,6 +63,9 @@ export async function cargar() {
     alimentos: alimentos.sort((a, b) => a.ts - b.ts),
     ollas: ollas.sort((a, b) => a.ts - b.ts),
     dias: Object.fromEntries(dias.map((d) => [d.fecha, d])),
+    pasos: Object.fromEntries(pasos.map((p) => [p.fecha, p.pasos])),
+    predicciones: predicciones.sort((a, b) => a.ts - b.ts),
+    revisiones: revisiones.sort((a, b) => (a.lunes < b.lunes ? -1 : 1)),
   };
 }
 export const ponerAjuste = (clave, valor) => guardar('ajustes', { clave, valor });
@@ -83,7 +90,7 @@ export function leerCopia(texto) {
   if (c.esquema > ESQUEMA) throw new Error('La copia es de una versión de Gofio más nueva. Actualiza la app primero.');
   const ses = (c.datos.sesiones ?? []).filter((s) => s.estado === 'hecha');
   const fechas = ses.map((s) => s.fecha).sort();
-  return { copia: c, resumen: { sesiones: ses.length, series: (c.datos.series ?? []).length, pesos: (c.datos.pesos ?? []).length, comidas: (c.datos.comidas ?? []).length, desde: fechas[0] ?? null, hasta: fechas.at(-1) ?? null, exportado: c.exportado, esquema: c.esquema ?? 1 } };
+  return { copia: c, resumen: { sesiones: ses.length, series: (c.datos.series ?? []).length, pesos: (c.datos.pesos ?? []).length, comidas: (c.datos.comidas ?? []).length, pasos: (c.datos.pasos ?? []).length, desde: fechas[0] ?? null, hasta: fechas.at(-1) ?? null, exportado: c.exportado, esquema: c.esquema ?? 1 } };
 }
 
 /** Sustituye todos los datos por los de la copia. */

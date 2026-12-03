@@ -13,11 +13,13 @@ import { escanearPantalla } from './escanear.js';
 import { misCosasPantalla } from './miscosas.js';
 import { progresoPantalla, ejercicioPantalla } from './progreso.js';
 import { moliendasPantalla } from './moliendas.js';
+import { pasosPantalla } from './pasos.js';
+import { revisionPantalla } from './revision.js';
 
 export const PANTALLAS = {
   hoy: hoyPantalla, tostar: tostarPantalla, serie: seriePantalla, descanso: descansoPantalla, hecho: hechoPantalla,
   semana: semanaPantalla, ajustes: ajustesPantalla, bienvenida: bienvenidaPantalla, instalar: instalarPantalla,
   progreso: progresoPantalla, ejercicio: ejercicioPantalla, comida: comidaPantalla,
   peso: pesoPantalla, olla: ollaPantalla, escanear: escanearPantalla, miscosas: misCosasPantalla,
-  moliendas: moliendasPantalla,
+  moliendas: moliendasPantalla, pasos: pasosPantalla, revision: revisionPantalla,
 };

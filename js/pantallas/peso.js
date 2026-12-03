@@ -7,6 +7,8 @@ import * as S from '../sonidos.js';
 import * as C from '../comida/cocina.js';
 import { graficaPeso } from '../comida/piezas.js';
 import { pesarse, fechaLarga } from './comida.js';
+import { bloquePeso, abrirCono, hojaCuando } from './futuro.js';
+import { hojaYSi } from './pasos.js';
 
 const kgTxt = (x) => num(x, 1);
 const sig = (x, d = 2) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), d)}`;
@@ -47,14 +49,21 @@ export function pesoPantalla(_, nav) {
     const ic = r.kgSemana == null || r.estable ? 'igual' : r.kgSemana > 0 ? 'sube' : 'baja';
     const fila = frase ? `<div class="p-frase"><span class="c-chip" aria-hidden="true">${icono(ic)}</span><p><b>${frase[0]}</b> ${frase[1]}</p></div>` : '';
     const lista = [...pes].reverse().slice(0, 30).map((p) => `<li><button class="p-pesaje" type="button" data-fecha="${p.fecha}"><span>${p.fecha === hoy() ? 'Hoy' : p.fecha === G.sumarDias(hoy(), -1) ? 'Ayer' : fechaLarga(p.fecha)}</span><span class="c-fila-kg"><b class="cifra num">${kgTxt(p.kg)}</b><small>kg</small></span></button></li>`).join('');
+    // v0.4 · Hacia dónde va (R18) y lo que se puede preguntar (G192).
+    // Sin ritmo aún, la tarjeta de arriba ya dice qué falta: no se repite.
+    const futuro = pes.length ? `${r.kgSemana != null ? `<div class="rd-tarjeta p-tarjeta fu-tarjeta" data-futuro>${bloquePeso()}</div>` : ''}
+      <ul class="c-filas fu-filas"><li><button class="c-fila" type="button" data-cuando><span class="c-chip" aria-hidden="true">${icono('baja')}</span><span class="c-fila-txt"><b>¿Cuándo llegas a un peso?</b><small>Pon un número y te digo entre qué fechas.</small></span>${icono('sigue', 'class="ps-flecha"')}</button></li>
+      <li><button class="c-fila" type="button" data-ysi><span class="c-chip" aria-hidden="true">${icono('pasos')}</span><span class="c-fila-txt"><b>¿Y si caminas más?</b><small>Lo que cambiaría, con margen.</small></span>${icono('sigue', 'class="ps-flecha"')}</button></li></ul>` : '';
     nodo.innerHTML = `${GRANO_GRANDE}<div class="rd-cab"><div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}Comida</button></div>
       <h1 class="titular c-tit" id="titulo-peso">${tit}</h1></div>
-      ${tarjeta}${fila}
+      ${tarjeta}${fila}${futuro}
       <h2 class="p-h2">Pesajes</h2>${lista ? `<ul class="p-lista">${lista}</ul>` : '<p class="c-vacio">Aún ninguno.</p>'}
       <div class="c-pie sin-pestanas con-atras">${VOLVER_ABAJO}<button class="boton" type="button" data-pesar data-son="none">${C.pesoDe(hoy()) ? 'Cambiar el de hoy' : 'Apuntar el de hoy'}</button></div>`;
     nodo.querySelector('[data-volver]').addEventListener('click', () => nav.volver());
     nodo.querySelector('[data-pesar]').addEventListener('click', () => pesarse({ alGuardar: () => pintar(true) }));
     nodo.querySelectorAll('[data-fecha]').forEach((b) => b.addEventListener('click', () => pesarse({ fecha: b.dataset.fecha, alGuardar: () => pintar(true) })));
+    nodo.querySelector('[data-cuando]')?.addEventListener('click', () => hojaCuando());
+    nodo.querySelector('[data-ysi]')?.addEventListener('click', () => hojaYSi());
     medir();
     // El pesaje cae como una piedra: la línea avanza hasta él y el punto se posa (900 ms). El titular, si cambia, se asienta.
     if (cae && !reduceMovimiento()) {
@@ -81,7 +90,9 @@ export function pesoPantalla(_, nav) {
       nodo.querySelector('.c-cubre')?.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 900, delay: 360, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'backwards' });
       const punto = nodo.querySelector('.c-punto-peso');
       if (punto) { punto.style.transformBox = 'fill-box'; punto.style.transformOrigin = 'center'; punto.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.5)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 420, delay: 1160, easing: 'ease-out', fill: 'backwards' }); }
-      escalonar(nodo.querySelectorAll('.p-cifras > span, .p-frase, .p-h2, .p-lista li'), { desde: 380, retraso: 32 });
+      escalonar(nodo.querySelectorAll('.p-cifras > span, .p-frase, .fu-filas li, .p-h2, .p-lista li'), { desde: 380, retraso: 32 });
+      nodo.querySelector('[data-futuro]')?.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 300, easing: sal, fill: 'backwards' });
+      abrirCono(nodo.querySelector('[data-futuro]'), 700);
       nodo.querySelector('.c-pie .boton')?.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });
     },
   };
