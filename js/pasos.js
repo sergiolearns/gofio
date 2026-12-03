@@ -5,8 +5,8 @@ import * as D from './datos.js';
 import { estado, ajuste, hoy, ponerAjuste, sesionesHechas, fuerzaEjercicios, propuestaDescarga, rangoEnPlantilla, escalonDe } from './logica.js';
 import * as C from './comida/cocina.js';
 
-// El Atajo, compartido por iCloud (gratis). Se rellena cuando Sergio lo comparta (G194).
-export const ENLACE_ATAJO = null;
+// El Atajo «Pasos a Gofio», compartido por iCloud por Sergio el 3 dic 2026 (gratis, G194).
+export const ENLACE_ATAJO = 'https://www.icloud.com/shortcuts/e408ae1b63624400ba513cd23990c3b9';
 
 // ── Los pasos ────────────────────────────────────────────
 export const pasos = () => estado.pasos;

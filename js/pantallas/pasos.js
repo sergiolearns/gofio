@@ -101,7 +101,7 @@ export function hojaAtajo() {
   const paso = (n, t, ios) => `<li class="ps-paso"><b>${n}</b><span><span class="ps-paso-t">${t}</span><span class="ps-ios">${ios}</span></span></li>`;
   const corto = `<ol class="ps-pasos">
     ${paso(1, enlace ? 'Toca «Añadir el Atajo».' : 'Añade el Atajo «Pasos a Gofio».', 'Se abre Atajos: <em>Añadir atajo</em>.')}
-    ${paso(2, 'Elige qué aparato cuenta tus pasos.', 'En «Fuente», <em>tu iPhone</em>. Si eliges todos, el iPhone y el reloj se suman dos veces.')}
+    ${paso(2, 'Elige qué aparato cuenta tus pasos.', 'Abre el Atajo con los tres puntos y, en «Fuente», elige <em>tu iPhone</em>. Si eliges todos, el iPhone y el reloj se suman dos veces.')}
     ${paso(3, 'Que se haga solo cada noche.', 'Automatización, +, <em>Hora del día</em> 22:00, <em>Cada día</em>, <em>Ejecutar inmediatamente</em>, y elige Pasos a Gofio.')}
     ${paso(4, 'Por la mañana, «Pega tus pasos».', 'Gofio te lo recuerda en Hoy.')}</ol>`;
   const largo = `<ol class="ps-pasos">
