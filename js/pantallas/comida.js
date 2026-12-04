@@ -228,7 +228,7 @@ export function esmayado({ fecha = hoy(), momento = null, modo = 'comer', alApun
     const ollas = comer ? [...C.misCosas().filter((a) => a.olla)].sort((a, b) => (C.usos()[b.id] ?? 0) - (C.usos()[a.id] ?? 0)).slice(0, 5) : [];
     const ult = C.loUltimo(6).filter((x) => comer || !x.a.olla);
     listas.innerHTML = `${ollas.length ? `<p class="c-h3">Tus ollas</p><ul class="c-lista">${ollas.map((a) => { const m = a.olla.medidas?.[0]; const g = m?.g ?? C.gramosRacion(a.olla) ?? 100; return fila(a, m ? `${m.nombre}, ${Math.round(g)} g` : a.olla.raciones ? '1 ración' : '100 g', kcalDe(a, g)); }).join('')}</ul>` : ''}
-      ${ult.length ? `<p class="c-h3">Lo último</p><ul class="c-lista">${ult.map((x) => fila(x.a, x.medida ?? (x.gramos ? `${Math.round(x.gramos)} g` : subDe(x.a)), kcalDe(x.a, x.gramos ?? 100))).join('')}</ul>` : comer ? '<p class="c-nada">Busca lo que comiste: está todo BEDCA, comida colombiana de la TCAC y lo que tú añadas.</p>' : ''}`;
+      ${ult.length ? `<p class="c-h3">Lo último</p><ul class="c-lista">${ult.map((x) => fila(x.a, x.medida ?? (x.gramos ? `${Math.round(x.gramos)} g` : subDe(x.a)), kcalDe(x.a, x.gramos ?? 100))).join('')}</ul>` : comer ? '<p class="c-nada">Busca lo que comiste: está todo BEDCA, comida colombiana de la TCAC, los productos del súper (Mercadona, Lidl, Dia, Carrefour…) y lo que tú añadas.</p>' : ''}`;
   };
   pintarListas();
   // La hoja sube y lo de dentro llega detrás: primero los cuatro atajos, luego las filas.

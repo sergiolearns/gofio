@@ -115,17 +115,21 @@ export const baseCargada = () => base;
 
 // ── Los productos del súper (Open Food Facts, vendidos en España; G132) ──
 // Va aparte y se descarga la primera vez que buscas (unos megas): luego funciona sin conexión.
-// Aún sin publicar: falta sacarla del volcado de Open Food Facts (herramientas/off-espana.py). Mientras, null.
-export const SUPER = null;
+// Sale del volcado de Open Food Facts con herramientas/off-espana.py (G210): unos 107.000 productos, con su marca, los súper
+// donde se venden y la ración de la etiqueta. Lo que no está aquí lo sigue encontrando el código de barras por internet.
+export const SUPER = 'datos/super-es.json';
 let superB = null, cargandoSuper = null;
 export function cargarSuper() {
   if (superB) return Promise.resolve(superB);
   if (!SUPER) return Promise.reject(new Error('sin base del súper'));
   if (!cargandoSuper) cargandoSuper = fetch(SUPER).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => {
-    const marcas = j.marcas;
-    superB = { fecha: j.fecha, n: j.productos.length, productos: j.productos.map(([codigo, nombre, m, kcal, prot, hc, grasa, dib, pop]) => {
+    const marcas = j.marcas, supers = j.supers ?? [];
+    superB = { fecha: j.fecha, n: j.productos.length, productos: j.productos.map(([codigo, nombre, m, kcal, prot, hc, grasa, dib, pop, bits = 0, racion = 0]) => {
       const marca = m >= 0 ? marcas[m] : null;
-      return { id: 'off:' + codigo, codigo, nombre, marca, fuente: 'off', dib: dib || 'envase', pop: pop || 0, por100: { kcal, prot, hc, grasa }, clave: sinTildes(nombre + ' ' + (marca ?? '')) };
+      // Los súper donde se vende van en la clave: «mercadona yogur» encuentra los yogures de Mercadona.
+      const donde = bits ? supers.filter((_, k) => bits & (1 << k)) : [];
+      const medidas = racion > 0 ? [{ nombre: 'Ración del envase', g: racion }] : [];
+      return { id: 'off:' + codigo, codigo, nombre, marca, donde, fuente: 'off', dib: dib || 'envase', pop: pop || 0, por100: { kcal, prot, hc, grasa }, medidas, clave: sinTildes(nombre + ' ' + (marca ?? '') + ' ' + donde.join(' ')) };
     }) };
     superB.porId = new Map(superB.productos.map((a) => [a.id, a]));
     return superB;
@@ -155,11 +159,13 @@ export function buscar(texto, max = 40) {
   const res = [];
   for (const a of todos) {
     if (!palabras.every((alts) => alts.some((p) => a.clave.includes(p)))) continue;
-    const empieza = palabras[0].some((p) => a.clave.startsWith(p));
+    // Que el nombre empiece por una de tus palabras (con «hacendado yogur», el yogur antes que el bizcocho de yogur).
+    const empieza = palabras.some((alts) => alts.some((p) => a.clave.startsWith(p)));
     const entera = enteras.every((alts) => alts.some((r) => r.test(a.clave)));
     const crudo = /crud|fresc/.test(a.clave) ? 1 : 0;
     // Lo genérico (BEDCA, TCAC, USDA) antes que un producto de marca, salvo que busques la marca o lo escanees mucho.
-    const marca = a.marca && palabras.some((alts) => alts.some((p) => sinTildes(a.marca).includes(p)));
+    const marca = (a.marca && palabras.some((alts) => alts.some((p) => sinTildes(a.marca).includes(p))))
+      || (a.donde?.length && palabras.some((alts) => alts.some((p) => a.donde.some((d) => d.includes(p)))));
     res.push({ a, puntos: (a.mio ? 50 : 0) + (u[a.id] ?? 0) * 10 + (empieza ? 20 : 0) + (entera ? 15 : 0) + crudo * 2 - a.clave.length / 20 + (a.fuente === 'off' ? (marca ? 12 : -8) + Math.min(6, Math.log10(1 + (a.pop ?? 0)) * 2) : 0) });
   }
   return res.sort((x, y) => y.puntos - x.puntos).slice(0, max).map((x) => x.a);

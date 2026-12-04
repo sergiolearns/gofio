@@ -11,7 +11,7 @@ import { hojaPalabras } from './palabras.js';
 import { fuentes } from './comida.js';
 import { hojaEsfuerzo, nombreModo, hojaMisEjercicios, hojaCuidar, textoCuidar } from './ejercicio.js';
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
