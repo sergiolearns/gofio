@@ -150,6 +150,11 @@ export function prescripcion(slot, vuelta = vueltaHoy()) {
     }
   }
   p.series = slot.series;
+  // v1.13 (G215) · Si la vuelta general es suave pero este ejercicio lleva semanas sin hacerse, manda la de este ejercicio.
+  if (uv && (vuelta.tipo === 'normal' || vuelta.tipo === 'media')) {
+    const ve = G.vueltaEjercicio(uv.fecha, hoy());
+    if (ve.tipo === 'larga-ej' || (ve.tipo === 'media' && vuelta.tipo === 'normal')) vuelta = { ...vuelta, ...ve };
+  }
   let conVuelta = G.aplicarVuelta(p, vuelta, escalon);
   // R13 · Semana de descarga: la mitad de series, −10 % y dos más de margen (no se suma a una vuelta larga, que ya afloja).
   if (descargaActiva() && vuelta.tipo !== 'larga' && !slot.diaMalo) conVuelta = { ...G.aplicarDescarga(conVuelta, escalon), descarga: true };
@@ -166,6 +171,12 @@ export function planDeHoy(fecha = hoy(), ahora = Date.now()) {
     diasPorSemana: ajuste('diasPorSemana'), diasPorDefecto: ajuste('diasDisponibles') ?? 3, minutos: ajuste('minutos'),
     quedoSinHacer: quedoSinHacer(fecha),
   });
+  // v1.13 (G215) · «Hoy, descanso»: la propuesta de siempre va dentro, para «Entrenar igual».
+  if (plan.tipo === 'descanso') {
+    const pr = plan.propuesta;
+    const ejs = pr.tipo === 'combinada' ? pr.ejercicios : G.diaDe(plantilla, pr.diaId).ejercicios.filter((e) => !(pr.fuera ?? []).includes(e.ej));
+    return { ...plan, nombre: 'Hoy, descanso', ejercicios: [], propuesta: { ...pr, nombre: pr.tipo === 'combinada' ? 'Combinada' : G.diaDe(plantilla, pr.diaId).nombre, ejercicios: ejs } };
+  }
   // G133 · Del día de la plantilla salen los ejercicios cuyos músculos principales aún se recuperan.
   const ejercicios = plan.tipo === 'combinada' ? plan.ejercicios : G.diaDe(plantilla, plan.diaId).ejercicios.filter((e) => !(plan.fuera ?? []).includes(e.ej));
   return { ...plan, nombre: plan.tipo === 'combinada' ? 'Combinada' : G.diaDe(plantilla, plan.diaId).nombre, ejercicios };
@@ -203,7 +214,8 @@ export function frasePierna(plan) {
 /** R15.8 · El porqué en una frase corta. */
 export function porQue(plan) {
   const { musculo } = plan.motivo ?? {};
-  if (plan.razon === 'todo-cansado') return 'Todo se recupera aún: hoy tocaría descansar.';
+  if (plan.razon === 'semana-hecha') return 'Semana hecha: hoy, descanso. Si vienes igual, de regalo.';
+  if (plan.razon === 'todo-cansado' || plan.tipo === 'descanso') return 'Todo se recupera aún: hoy tocaría descansar.';
   if (!musculo) return 'Semana hecha. Lo de hoy, de regalo.';
   if (plan.razon === 'recuperacion') return `Combinada con lo fresco: ${frasePierna(plan)} aún se recupera.`;
   if (plan.tipo === 'dia' && plan.fuera?.length) {

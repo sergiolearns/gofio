@@ -31,13 +31,31 @@ export function mediaSemanal(fechas, hoy, semanas = 4, porDefecto = 3) {
  * @param {number|null} p.diasPorSemana  lo que Sergio cree que irá; null = su media (R15.4)
  * @param {number} p.minutos         duración de la sesión (R15.7: ≈ 3 min por serie)
  */
-export function planificar({ plantilla, series = [], sesiones = [], hoy, ahora, diasPorSemana = null, diasPorDefecto = 3, minutos, quedoSinHacer = [], catalogo = CATALOGO }) {
+// v1.13 (G215) · «Hoy, descanso»: si por lo que aún se recupera lo fresco no llega a 9 series (unos 30 minutos), Gofio
+// propone descansar, y con «Entrenar igual» se hace la propuesta de siempre (`propuesta`). El 9 es criterio de Gofio (⚪).
+export const SERIES_MINIMAS = 9;
+export function planificar(p) {
+  const plan = planificarDia(p);
+  const dia = plan.diaId ? p.plantilla.dias.find((d) => d.id === plan.diaId) : null;
+  const frescas = plan.tipo === 'combinada' ? plan.ejercicios.reduce((n, e) => n + e.series, 0)
+    : plan.razon === 'todo-cansado' ? 0 : dia.ejercicios.filter((e) => !(plan.fuera ?? []).includes(e.ej)).reduce((n, e) => n + e.series, 0);
+  const total = dia ? dia.ejercicios.reduce((n, e) => n + e.series, 0) : frescas;
+  // Solo cuando falta por cansancio: una rutina corta de por sí no es motivo para descansar.
+  const porCansancio = plan.recuperando.length > 0 && (plan.razon === 'todo-cansado' || plan.razon === 'recuperacion' || (plan.fuera ?? []).length > 0);
+  if (porCansancio && frescas < Math.min(SERIES_MINIMAS, total)) return { ...plan, tipo: 'descanso', razon: 'descanso', frescas, propuesta: plan };
+  // v1.13 (G215) · Días de más: si ya fuiste los días que esperabas y la semana está cumplida (le faltan 4 series o menos
+  // en total), hoy toca descanso; con «Entrenar igual», la propuesta de siempre. Si aún falta, el día extra va a lo que más falta.
+  const falta = Object.values(plan.deuda).reduce((n, x) => n + x, 0);
+  if (plan.hechas >= plan.esperadas && falta <= 4) return { ...plan, tipo: 'descanso', razon: 'semana-hecha', frescas, propuesta: plan };
+  return plan;
+}
+function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, diasPorSemana = null, diasPorDefecto = 3, minutos, quedoSinHacer = [], catalogo = CATALOGO }) {
   const lunes = lunesDe(hoy);
   const semana = series.filter((s) => s.fecha >= lunes && s.fecha < hoy);
   const sesSemana = sesiones.filter((s) => s.fecha >= lunes && s.fecha < hoy);
   // 1 · Deuda por músculo = objetivo semanal − series fraccionales ya hechas esta semana.
   const objetivo = volumenPlantilla(plantilla, catalogo);
-  const hecho = volumen(semana.map((s) => ({ ejercicioId: s.ejercicioId })), catalogo);
+  const hecho = volumen(semana.map((s) => ({ ejercicioId: s.ejercicioId, rir: s.rir, bajada: s.bajada })), catalogo);
   const deuda = {}, relativa = {};
   for (const m of IDS_MUSCULOS) {
     deuda[m] = Math.max(0, objetivo[m] - hecho[m]);
@@ -73,7 +91,7 @@ export function planificar({ plantilla, series = [], sesiones = [], hoy, ahora, 
   // Lo que se entrenó ayer (para explicar el porqué).
   const ayer = sesiones.find((s) => diasEntre(s.fecha, hoy) === 1);
   const recuperando = IDS_MUSCULOS.filter((m) => rec[m].recuperando);
-  const base = { deuda, objetivo, hecho, frescura, puntuaciones, quedan, esperadas, pendientes: pendientes.map((d) => d.id), ayer: ayer?.diaId ?? null, recuperacion: rec, recuperando };
+  const base = { deuda, objetivo, hecho, frescura, puntuaciones, quedan, esperadas, hechas, pendientes: pendientes.map((d) => d.id), ayer: ayer?.diaId ?? null, recuperacion: rec, recuperando };
   const mins = minutos ?? plantilla.minutos ?? 75;
   // Un día de la plantilla sin lo que aún se recupera. Si se queda en menos de la mitad, mejor una combinada con lo fresco.
   const elDia = (diaId, razon) => {

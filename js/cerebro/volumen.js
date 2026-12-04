@@ -27,7 +27,8 @@ export function volumen(items, catalogo = CATALOGO) {
   const v = vacio();
   for (const it of items) {
     const id = it.ej ?? it.ejercicioId;
-    const n = it.series ?? 1;
+    // v1.13 (G215) · Una serie suelta ligera (4 o más en reserva) suma media; la bajada de una descendente, también media.
+    const n = (it.series ?? 1) * (it.rir != null && it.rir >= 4 ? 0.5 : 1) * (it.bajada ? 0.5 : 1);
     for (const [m, f] of Object.entries(ejercicio(id, catalogo).musculos)) v[m] += f * n;
   }
   for (const m of IDS_MUSCULOS) v[m] = redondeo(v[m]);

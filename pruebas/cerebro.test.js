@@ -333,19 +333,20 @@ test('R15.9 · el día después de una combinada con hack y rumano al fallo, nad
   }
   assert.ok(ejercicios.length >= 3, `queda una sesión de verdad: ${ejercicios}`);
 });
-test('R15.9 · se recupera: pierna al fallo 72 h, pierna sin fallo 48 h, una sola serie suave no cuenta', () => {
-  const t0 = Date.parse('2026-11-27T18:00:00');
+test('R15.9 (v1.13) · se recupera por noches: pierna al fallo 3 noches, pierna sin fallo 2, una sola serie suave no cuenta', () => {
+  const t0 = Date.parse('2026-11-27T18:00:00');            // viernes por la tarde
   const h = (x) => t0 + x * 3600000;
   const fallo = [{ ejercicioId: 'sentadilla-hack', ts: t0, rir: 0 }];
-  assert.ok(G.recuperacion(fallo, h(70)).cuadriceps.recuperando);
-  assert.ok(!G.recuperacion(fallo, h(73)).cuadriceps.recuperando);
+  assert.ok(G.recuperacion(fallo, h(53)).cuadriceps.recuperando);     // domingo a las 23:00: aún
+  assert.ok(!G.recuperacion(fallo, h(54)).cuadriceps.recuperando);    // lunes a las 0:00: tres noches después, fresca
   const normal = [{ ejercicioId: 'prensa', ts: t0, rir: 2 }, { ejercicioId: 'prensa', ts: t0 + 1, rir: 2 }];
-  assert.ok(G.recuperacion(normal, h(40)).cuadriceps.recuperando);
-  assert.ok(!G.recuperacion(normal, h(49)).cuadriceps.recuperando);
+  assert.ok(G.recuperacion(normal, h(29)).cuadriceps.recuperando);    // sábado a las 23:00
+  assert.ok(!G.recuperacion(normal, h(30)).cuadriceps.recuperando);   // domingo a las 0:00
   assert.ok(!G.recuperacion([{ ejercicioId: 'prensa', ts: t0, rir: 3 }], h(5)).cuadriceps.recuperando);
-  // El tren superior se recupera antes: pecho sin fallo, 24 h.
+  // El tren superior se recupera antes: pecho sin fallo, una noche.
   const pecho = [{ ejercicioId: 'press-convergente', ts: t0, rir: 2 }, { ejercicioId: 'press-convergente', ts: t0 + 1, rir: 2 }];
-  assert.ok(!G.recuperacion(pecho, h(25)).pecho.recuperando);
+  assert.ok(G.recuperacion(pecho, h(5)).pecho.recuperando);
+  assert.ok(!G.recuperacion(pecho, h(6)).pecho.recuperando);
 });
 test('G133 · lo que se quedó sin hacer pasa delante en la combinada (si está fresco)', () => {
   const P = G.PLANTILLA_SERGIO;

@@ -37,9 +37,9 @@ test('Fuera del plan · pierna ayer: hoy no hay sentadilla hack ni peso muerto r
 });
 
 // ── Huecos conocidos (fallan hoy) ─────────────────────────────────────────────
-test('Hueco · con lastre: dominadas con +10 kg, 4 al fallo buscando 6-8 → la siguiente baja', PENDIENTE, () => {
-  // Hoy la cuenta se hace solo con el lastre (10 kg) y no con lastre + tu peso: 4 o 7 repes dan casi lo mismo.
-  const r = G.siguienteSerie({ hecha: { peso: 10, reps: 4, rir: 0 }, repsObjetivo: 6, repMin: 6, repMax: 8, tipo: 'multi', escalon: 2.5, pesoCorporal: 75 });
+test('Fuera del plan (G183) · con lastre: dominadas con +10 kg, 4 al fallo buscando 6-8 → la siguiente baja', () => {
+  // Con tu peso (75) la cuenta va sobre 85 kg, no sobre los 10 del lastre.
+  const r = G.siguienteSerie({ hecha: { peso: 10, reps: 4, rir: 0 }, repsObjetivo: 6, repMin: 6, repMax: 8, tipo: 'multi', escalon: 2.5, cuerpo: 75 });
   assert.equal(r.senal, 'baja');
 });
 test('Fuera del plan · subiendo el peso serie a serie (80×10, 90×9, 100×8): la próxima vez empieza por la mejor serie', () => {
@@ -50,34 +50,37 @@ test('Fuera del plan · hiciste 1 serie de 4 y lo dejaste: una sola serie arriba
   const r = G.proximaVez({ peso: 100, series: [{ peso: 100, reps: 10, rir: 2 }], previstas: 4, repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS });
   assert.notEqual(r.accion, 'subir');
 });
-test('Hueco · empezaste muy ligero (60 kg y salen 15 con 3 en reserva, rango 8-10): sube más de un escalón', PENDIENTE, () => {
+test('Fuera del plan (v1.8) · empezaste muy ligero (60 kg y salen 15 con 3 en reserva, rango 8-10): sube más de un escalón', () => {
   const r = G.siguienteSerie({ hecha: { peso: 60, reps: 15, rir: 3 }, repsObjetivo: 8, repMin: 8, repMax: 10, tipo: 'multi', escalon: DISCOS });
   assert.ok(r.peso >= 70, `propone ${r.peso}`);
 });
-test('Hueco · el plan de hoy no cambia según la hora: torso ayer a las 20:00, hoy a las 19:00 y a las 21:00', PENDIENTE, () => {
+test('Fuera del plan (v1.13) · el plan de hoy no cambia según la hora: torso ayer a las 20:00, hoy a las 19:00 y a las 21:00', () => {
   const h = hacer({ sesiones: [], series: [] }, '2026-11-23', '20:00', 'd1', 2);
   assert.deepEqual(plan(h, '2026-11-24', '19:00', { diasPorSemana: 5 }).recuperando, plan(h, '2026-11-24', '21:00', { diasPorSemana: 5 }).recuperando);
 });
-test('Hueco · pierna el lunes por la tarde al fallo: el jueves por la mañana (3 noches) ya está fresca', PENDIENTE, () => {
+test('Fuera del plan (v1.13) · pierna el lunes por la tarde al fallo: el jueves por la mañana (3 noches) ya está fresca', () => {
   const h = hacer({ sesiones: [], series: [] }, '2026-11-23', '20:00', 'd2', 0);
   assert.ok(!plan(h, '2026-11-26', '09:00', { diasPorSemana: 3 }).recuperando.includes('cuadriceps'));
 });
-test('Hueco · dos series muy fáciles (4 o más en reserva) no cuentan como trabajo fuerte', PENDIENTE, () => {
+test('Fuera del plan (v1.13) · dos series muy fáciles (4 o más en reserva) no cuentan como trabajo fuerte', () => {
   const t = ms('2026-11-23', '18:00');
   const rec = G.recuperacion([{ ejercicioId: 'sentadilla-hack', ts: t, rir: 4 }, { ejercicioId: 'sentadilla-hack', ts: t + 1, rir: 4 }], t + 30 * 3600000);
   assert.equal(rec.cuadriceps.recuperando, false);
 });
-test('Hueco · casi todo recuperándose: Gofio dice «hoy, descanso» en vez de una molienda mínima', PENDIENTE, () => {
+test('Fuera del plan (v1.13) · casi todo recuperándose: Gofio dice «hoy, descanso» en vez de una molienda mínima', () => {
   const h = { sesiones: [], series: [] };
   hacer(h, '2026-11-23', '18:00', 'd1', 0); hacer(h, '2026-11-24', '18:00', 'd2', 0); hacer(h, '2026-11-25', '18:00', 'd3', 0); hacer(h, '2026-11-26', '18:00', 'd4', 0);
   const p = plan(h, '2026-11-27', '17:00');
-  const series = (p.ejercicios ?? []).reduce((n, e) => n + e.series, 0);
+  const ejs = p.tipo === 'combinada' ? p.ejercicios : p.tipo === 'dia' ? G.diaDe(P, p.diaId).ejercicios.filter((e) => !(p.fuera ?? []).includes(e.ej)) : [];
+  const series = ejs.reduce((n, e) => n + e.series, 0);
   assert.ok(p.tipo === 'descanso' || series >= 12, `${p.tipo} con ${series} series`);
 });
-test('Fuera del plan · todo recuperándose: nunca una sesión vacía', () => {
+test('Fuera del plan · todo recuperándose: «hoy, descanso», y con «Entrenar igual» nunca una sesión vacía', () => {
   const h = { sesiones: [], series: [] };
   hacer(h, '2026-11-23', '10:00', 'd1', 0); hacer(h, '2026-11-23', '18:00', 'd2', 0); hacer(h, '2026-11-24', '10:00', 'd3', 0); hacer(h, '2026-11-24', '17:00', 'd4', 0); hacer(h, '2026-11-24', '20:00', 'd5', 0);
-  const p = plan(h, '2026-11-25', '10:00', { diasPorSemana: 5 });
+  const d = plan(h, '2026-11-25', '10:00', { diasPorSemana: 5 });
+  assert.equal(d.tipo, 'descanso');
+  const p = d.propuesta;
   assert.ok(p.tipo !== 'combinada' || p.ejercicios.length > 0);
   const quedan = p.tipo === 'combinada' ? p.ejercicios : G.diaDe(P, p.diaId).ejercicios.filter((e) => !(p.fuera ?? []).includes(e.ej));
   assert.ok(quedan.length > 0, 'ningún ejercicio');
@@ -156,4 +159,20 @@ test('G140 · el historial va por meses, de la más reciente a la más vieja, y 
   assert.deepEqual(h[0].sesiones[0], { id: 'c', fecha: '2026-11-28', nombre: 'Combinada', series: 3, minutos: 73, ejercicios: ['press-convergente', 'press-militar-maquina'] });
   assert.equal(h[1].sesiones[0].series, 0);                                      // una molienda sin series también sale (y se puede borrar)
   assert.deepEqual(historial([], []), []);
+});
+
+// ── v1.13 (G215) · La vuelta de un ejercicio que llevas semanas sin hacer ──────────
+test('Fuera del plan (v1.13) · un ejercicio que llevas semanas sin hacer vuelve con margen o con −10 %', () => {
+  assert.equal(G.vueltaEjercicio('2026-11-20', '2026-11-25').tipo, 'normal');
+  assert.equal(G.vueltaEjercicio('2026-11-10', '2026-11-25').tipo, 'media');
+  const v = G.vueltaEjercicio('2026-10-20', '2026-11-25');
+  assert.equal(v.tipo, 'larga-ej');
+  const p = G.aplicarVuelta({ peso: 100, series: 3, rir: { min: 1, max: 2 } }, v, DISCOS);
+  assert.equal(p.peso, 90); assert.equal(p.series, 3); assert.equal(p.rir.min, 2);
+});
+test('Fuera del plan (v1.13) · días de más: con la semana cumplida, el día extra es «hoy, descanso» y se puede entrenar igual', () => {
+  const h = { sesiones: [], series: [] };
+  for (const [f, d] of [['2026-11-23', 'd1'], ['2026-11-24', 'd2'], ['2026-11-25', 'd3'], ['2026-11-26', 'd4'], ['2026-11-27', 'd5']]) hacer(h, f, '09:00', d, 2);
+  const p = plan(h, '2026-11-29', '10:00', { diasPorSemana: 5 });
+  assert.equal(p.tipo, 'descanso'); assert.equal(p.razon, 'semana-hecha'); assert.ok(p.propuesta);
 });

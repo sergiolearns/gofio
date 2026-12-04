@@ -85,7 +85,7 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
   } else fino = 'Primera vez: ya tienes punto de partida.';
   // La próxima: lo que propondría el planificador mañana (R15), sin datos inventados.
   let proxima = '';
-  try { const m = G.sumarDias(s.fecha, 1); proxima = `Mañana, si vienes: ${planDeHoy(m, Date.parse(m + 'T18:00:00')).nombre.toLowerCase()}.`; } catch { /* sin plan */ }
+  try { const m = G.sumarDias(s.fecha, 1); const pm = planDeHoy(m, Date.parse(m + 'T18:00:00')); proxima = pm.tipo === 'descanso' ? 'Mañana toca descanso.' : `Mañana, si vienes: ${pm.nombre.toLowerCase()}.`; } catch { /* sin plan */ }
   // Tres datos (G85): granos, minutos y marcas nuevas (si no hay marca, los ejercicios: nunca un «0» que suene a regaño).
   const tercero = marcas.length ? [marcas.length, marcas.length === 1 ? 'marca nueva' : 'marcas nuevas'] : [r.ejercicios, r.ejercicios === 1 ? 'ejercicio' : 'ejercicios'];
 

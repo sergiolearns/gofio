@@ -57,7 +57,9 @@ export function hoyPantalla(params = {}, nav) {
   if (enCurso && enCurso.id !== mantener && !empezada(enCurso)) { descartarSesion(enCurso); enCurso = null; }
   const hechaHoy = sesionesHechas().filter((s) => s.fecha === fecha).at(-1);
   const mostrarHecho = !!hechaHoy && !enCurso && !eleccion && !diaMaloActivo;
-  const plan = planDeHoy(fecha);
+  const planBruto = planDeHoy(fecha);
+  // v1.13 · «Hoy, descanso»: hasta que llegue su pantalla (tablero de la v1.1), Hoy enseña la propuesta y el porqué lo dice.
+  const plan = planBruto.tipo === 'descanso' ? { ...planBruto.propuesta, razon: planBruto.razon, motivo: planBruto.motivo, descanso: true } : planBruto;
   const plantilla = ajuste('plantilla');
 
   // Qué sesión se enseña: la elegida a mano, o la del planificador.
@@ -133,7 +135,7 @@ export function hoyPantalla(params = {}, nav) {
     // lo que moliste. (Antes, G110: un papel con dientes de sierra.)
     const r = resumen(hechaHoy);
     let manana = '';
-    try { const m = G.sumarDias(fecha, 1); manana = planDeHoy(m, Date.parse(m + 'T18:00:00')).nombre.toLowerCase(); } catch { /* sin plan */ }
+    try { const m = G.sumarDias(fecha, 1); const pm = planDeHoy(m, Date.parse(m + 'T18:00:00')); manana = pm.tipo === 'descanso' ? 'descanso' : pm.nombre.toLowerCase(); } catch { /* sin plan */ }
     cabezaTexto = `<p class="hoy-hecho-1">Hecho gofio. Ahora, a descansar.</p>${manana ? `<p class="hoy-meta">Mañana, si vienes: ${esc(manana)}.</p>` : ''}`;
     const { tarjeta, lineas } = moliendaHecha(hechaHoy, r, dNum, fecha);
     cuerpo = `${tarjeta}

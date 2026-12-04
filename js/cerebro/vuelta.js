@@ -50,5 +50,22 @@ export function aplicarVuelta(p, v, escalon) {
     };
   }
   if (v.tipo === 'media') return { ...p, rir: { min: p.rir.min + 1, max: p.rir.max + 1 } };
+  // v1.13 · Solo este ejercicio vuelve tras 21 días o más: −10 % y una más de margen, con todas sus series.
+  if (v.tipo === 'larga-ej') return { ...p, peso: p.peso ? redondearAEscalon(p.peso * v.factorCarga, escalon, 'abajo') : p.peso, rir: { min: p.rir.min + 1, max: p.rir.max + 1 } };
   return { ...p };
+}
+
+/**
+ * R14 (v1.13, G215) · La vuelta de UN ejercicio: si hace mucho que no lo haces (aunque sigas yendo al gimnasio), vuelve
+ * con los tramos de R14 mirando solo ese ejercicio: 8-20 días, una repetición más de margen; 21 o más, −10 % de carga.
+ * Fuente: Bosquet y cols. (2013), metaanálisis de 103 estudios: dejar de entrenar baja la fuerza, más cuanto más dura el
+ * parón; Ogasawara y cols. (2013): un parón de 3 semanas cuesta poco. Los tramos y el −10 % son los de R14 (🟠).
+ * @param {string|null} ultima fecha de la última vez que hiciste ese ejercicio ('AAAA-MM-DD')
+ */
+export function vueltaEjercicio(ultima, hoy) {
+  if (!ultima) return { tipo: 'normal', dias: null };
+  const dias = diasEntre(ultima, hoy);
+  if (dias >= 21) return { tipo: 'larga-ej', dias, factorCarga: 0.9, rirExtra: 1 };
+  if (dias >= 8) return { tipo: 'media', dias, rirExtra: 1 };
+  return { tipo: 'normal', dias };
 }
