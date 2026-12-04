@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es" class="web">
 <head>
-<!-- Gofio v1.0.1 · Lo legal (G205): privacidad, condiciones de uso y cookies, corto y de tú. Sin nada de fuera. -->
+<!-- Gofio v1.0.1 · Lo legal (G204): privacidad, condiciones de uso y cookies, corto y de tú. Sin nada de fuera. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lo legal · Gofio</title>
@@ -29,9 +29,14 @@
   .l-parte p:not(.w-antetitulo) { margin-top: 12px; }
   .l-parte ul { margin: 12px 0 0; padding-left: 22px; }
   .l-parte li + li { margin-top: 8px; }
-  .l-parte a { color: var(--almagre-tinta); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .l-parte a { color: var(--almagre-tinta); font-weight: 600; text-decoration: none; background-image: linear-gradient(currentColor, currentColor), linear-gradient(rgba(164, 59, 41, .3), rgba(164, 59, 41, .3)); background-repeat: no-repeat; background-size: 0% 2px, 100% 2px; background-position: 0 100%, 0 100%; padding-bottom: 1px; transition: background-size .45s var(--sal); }
+  .l-parte a:hover { background-size: 100% 2px, 100% 2px; }
+  .l-caja { transition: transform .32s var(--sal), box-shadow .32s var(--sal); box-shadow: 0 0 0 var(--millo); }
+  .l-caja:hover { transform: translate(-3px, -4px); box-shadow: 7px 8px 0 var(--millo); }
+  .l-parte h3 { transition: translate .35s var(--sal); }
+  .w-antetitulo { transition: letter-spacing .3s ease; }
   .l-caja { margin-top: 28px; padding: 22px 24px; border-radius: 24px; background: var(--basalto); color: var(--harina-texto); }
-  .l-caja p { margin: 0; color: var(--harina-texto); font-size: 17px; }
+  .l-parte .l-caja p { margin: 0; color: var(--harina-texto); font-size: 17px; }
   .l-caja b { color: var(--millo); }
   .l-parte code { font-size: 15px; padding: 1px 6px; border-radius: 6px; background: var(--harina-2); }
   .l-fin { padding-bottom: 120px; }
@@ -56,8 +61,8 @@
 
   <section class="l-parte" id="privacidad">
     <p class="w-antetitulo">01</p>
-    <h2 class="w-tit">Privacidad</h2>
-    <div class="l-caja"><p><b>En una frase:</b> tus entrenos, tu comida, tu peso y tus pasos se guardan solo en tu móvil. Nadie más los ve, tampoco yo.</p></div>
+    <h2 class="w-tit" data-aparece>Privacidad</h2>
+    <div class="l-caja" data-aparece><p><b>En una frase:</b> tus entrenos, tu comida, tu peso y tus pasos se guardan solo en tu móvil. Nadie más los ve, tampoco yo.</p></div>
 
     <h3>Quién está detrás</h3>
     <p>Gofio es un proyecto personal y gratuito de Sergio Alejandro Medina Ospina (SergioLearns), en Gran Canaria. Para cualquier duda sobre tus datos, escríbeme a <a href="mailto:sergio@sergiolearns.com">sergio@sergiolearns.com</a> o abre un aviso en <a href="https://github.com/sergiolearns/gofio/issues" target="_blank" rel="noopener">GitHub</a>.</p>
@@ -84,8 +89,8 @@
 
   <section class="l-parte" id="condiciones">
     <p class="w-antetitulo">02</p>
-    <h2 class="w-tit">Condiciones de uso</h2>
-    <div class="l-caja"><p><b>Lo importante:</b> Gofio es una app de bienestar, no médica. No diagnostica ni trata nada.</p></div>
+    <h2 class="w-tit" data-aparece>Condiciones de uso</h2>
+    <div class="l-caja" data-aparece><p><b>Lo importante:</b> Gofio es una app de bienestar, no médica. No diagnostica ni trata nada.</p></div>
 
     <h3>Gratis y sin cuenta</h3>
     <p>Puedes usar Gofio gratis, sin registrarte y sin anuncios. No hay versión de pago.</p>
@@ -105,8 +110,8 @@
 
   <section class="l-parte l-fin" id="cookies">
     <p class="w-antetitulo">03</p>
-    <h2 class="w-tit">Cookies</h2>
-    <div class="l-caja"><p><b>Gofio no usa cookies.</b> Por eso no ves ningún cartel pidiéndote permiso.</p></div>
+    <h2 class="w-tit" data-aparece>Cookies</h2>
+    <div class="l-caja" data-aparece><p><b>Gofio no usa cookies.</b> Por eso no ves ningún cartel pidiéndote permiso.</p></div>
 
     <h3>Lo que sí guarda el navegador</h3>
     <p>Para funcionar, Gofio usa el almacenamiento de tu navegador, dentro de tu aparato:</p>
@@ -134,6 +139,10 @@
     function pinta() { p = false; var a = document.documentElement.scrollHeight - innerHeight; i.style.transform = 'scaleX(' + (a > 0 ? Math.min(1, scrollY / a) : 0) + ')'; }
     addEventListener('scroll', function () { if (!p) { p = true; requestAnimationFrame(pinta); } }, { passive: true });
     pinta();
+    // Los títulos y los resúmenes aparecen al llegar a ellos (con «Reducir movimiento», ya están).
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var ver = 'IntersectionObserver' in window && !quieto ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visto'); ver.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' }) : null;
+    document.querySelectorAll('[data-aparece]').forEach(function (x) { if (ver) ver.observe(x); else x.classList.add('visto'); });
   })();
 </script>
 </body>

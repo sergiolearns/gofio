@@ -46,14 +46,17 @@ if (!quieto) {
 // ── Al bajar: cuánto llevas, la barra (sólida solo cuando ya pasaste lo de arriba), el grano, el abanico y la cinta ──
 const barra = $('[data-barra]'), grano = $('.w-grano'), hero = $('.w-hero'), progreso = $('[data-progreso]');
 const abanico = $('[data-abanico]');
-let pendiente = false, ultimaY = scrollY, prisa = 0;
+let pendiente = false, ultimaY = scrollY, prisa = 0, calma = 1;
 const alBajar = () => {
   pendiente = false;
   const y = scrollY, alto = document.documentElement.scrollHeight - innerHeight;
   progreso.style.transform = `scaleX(${alto > 0 ? Math.min(1, y / alto) : 0})`;
-  // Antes se ponía clara en cuanto bajabas un poco, encima del grano: parecía un fogonazo blanco. Ahora espera.
-  barra.classList.toggle('solida', y > hero.offsetHeight - barra.offsetHeight);
-  if (!quieto && y < 1400) grano.style.translate = `0 ${Math.round(y * 0.3)}px`;
+  // Arriba del todo, sin fondo. Mientras pasas por lo de arriba, se aparta (así nunca hay un fondo claro encima del
+  // grano, que era el fogonazo). Pasado lo de arriba, vuelve con su fondo.
+  const limite = hero.offsetTop + hero.offsetHeight - barra.offsetHeight;
+  barra.classList.toggle('solida', y > limite);
+  barra.classList.toggle('oculta', y > 8 && y <= limite);
+  if (!quieto && y < 1400) grano.style.translate = `0 ${Math.round(y * 0.18)}px`;
   if (!quieto) {
     const r = abanico.getBoundingClientRect();
     const t = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * 0.75)));
@@ -67,8 +70,13 @@ addEventListener('resize', alBajar, { passive: true });
 alBajar();
 if (cinta) {
   // La cinta acelera con el scroll y vuelve poco a poco a su paso.
-  const latir = () => { prisa *= 0.92; cinta.playbackRate = 1 + prisa; requestAnimationFrame(latir); };
+  const latir = () => { prisa *= 0.92; cinta.playbackRate = (1 + prisa) * calma; requestAnimationFrame(latir); };
   requestAnimationFrame(latir);
+}
+if (cinta && conRaton) {
+  const caja = $('.w-cinta');
+  caja.addEventListener('pointerenter', () => { calma = 0.25; });
+  caja.addEventListener('pointerleave', () => { calma = 1; });
 }
 
 // ── Cada cosa aparece al llegar a ella, una detrás de otra dentro de su grupo; los títulos salen de su máscara ──
@@ -90,7 +98,9 @@ const anclas = $$('.w-anclas a'), ficha = $('[data-ficha-ancla]');
 let moviendo = 0;
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 function irA(destino) {
-  const hasta = destino.id === 'arriba' ? 0 : Math.max(0, Math.round(destino.getBoundingClientRect().top + scrollY - 76));
+  // Se llega al contenido de la parte (no a su margen de arriba), con aire bajo la barra.
+  const pad = parseFloat(getComputedStyle(destino).paddingTop) || 0;
+  const hasta = destino.id === 'arriba' ? 0 : Math.max(0, Math.round(destino.getBoundingClientRect().top + scrollY + pad - 112));
   const desde = scrollY, d = hasta - desde;
   cancelAnimationFrame(moviendo);
   if (quieto || Math.abs(d) < 4) { scrollTo(0, hasta); return; }
@@ -132,6 +142,16 @@ function marcar(a) {
     ficha.animate([{ transform: `translateX(${x0}px) scaleX(${w0 / w})`, transformOrigin: 'left' }, { transform: `translateX(${x}px) scaleX(1)`, transformOrigin: 'left' }], { duration: 560, easing: muelle });
   }
 }
+// Al pasar el ratón por la navegación, una ficha clara va debajo del enlace (como los selectores de SergioLearns).
+const fichaHover = $('[data-hover-ancla]');
+let sobre = null;
+anclas.forEach((a) => a.addEventListener('pointerenter', () => {
+  const antes = sobre; sobre = a;
+  const x = a.offsetLeft, w = a.offsetWidth;
+  fichaHover.style.width = `${w}px`; fichaHover.style.transform = `translateX(${x}px)`; fichaHover.style.opacity = a === activa ? '0' : '1';
+  if (antes && !quieto) fichaHover.animate([{ transform: `translateX(${antes.offsetLeft}px) scaleX(${antes.offsetWidth / w})`, transformOrigin: 'left' }, { transform: `translateX(${x}px) scaleX(1)`, transformOrigin: 'left' }], { duration: 380, easing: sal });
+}));
+$('.w-anclas').addEventListener('pointerleave', () => { sobre = null; fichaHover.style.opacity = '0'; });
 const partes = anclas.map((a) => document.querySelector(a.getAttribute('href')));
 const espiar = () => {
   const linea = innerHeight * 0.35;
