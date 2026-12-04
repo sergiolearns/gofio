@@ -45,7 +45,7 @@ if (!quieto) {
 
 // ── Al bajar: cuánto llevas, la barra (sólida solo cuando ya pasaste lo de arriba), el grano, el abanico y la cinta ──
 const barra = $('[data-barra]'), grano = $('.w-grano'), hero = $('.w-hero'), progreso = $('[data-progreso]');
-const abanico = $('[data-abanico]');
+const abanico = $('[data-abanico]'), estrecho = matchMedia('(max-width: 899px)');
 let pendiente = false, ultimaY = scrollY, prisa = 0, calma = 1;
 const alBajar = () => {
   pendiente = false;
@@ -55,7 +55,11 @@ const alBajar = () => {
   // grano, que era el fogonazo). Pasado lo de arriba, vuelve con su fondo.
   const limite = hero.offsetTop + hero.offsetHeight - barra.offsetHeight;
   barra.classList.toggle('solida', y > limite);
-  barra.classList.toggle('oculta', y > 8 && y <= limite);
+  // En el móvil, pasado lo de arriba, la barra se aparta al bajar (deja ver más) y vuelve en cuanto subes.
+  const bajando = y > ultimaY + 4, subiendo = y < ultimaY - 4;
+  if (y > 8 && y <= limite) barra.classList.add('oculta');
+  else if (y <= 8 || !estrecho.matches || subiendo) barra.classList.remove('oculta');
+  else if (bajando && y > limite + 200) barra.classList.add('oculta');
   if (!quieto && y < 1400) grano.style.translate = `0 ${Math.round(y * 0.18)}px`;
   if (!quieto) {
     const r = abanico.getBoundingClientRect();

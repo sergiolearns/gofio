@@ -22,7 +22,7 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
 .w-progreso i { display: block; height: 100%; background: var(--almagre); transform-origin: left; transform: scaleX(0); }
 .w-barra { position: sticky; top: 0; z-index: 25; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; padding: env(safe-area-inset-top, 0px) var(--w-lado) 0; }
 /* El fondo de la barra solo aparece cuando lo de arriba ya pasó (nada de fogonazos claros encima del grano) */
-.w-barra::before { content: ""; position: absolute; z-index: -1; inset: 0; background: rgba(241, 230, 210, .9); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); box-shadow: 0 1px 0 rgba(27, 25, 23, .07); opacity: 0; transition: opacity .35s ease; }
+.w-barra::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--harina); box-shadow: 0 1px 0 rgba(27, 25, 23, .1); opacity: 0; transition: opacity .35s ease; }
 .w-barra.solida::before { opacity: 1; }
 /* Sobre lo de arriba la barra no se queda flotando encima del titular: se va al bajar y vuelve ya con su fondo */
 .web .w-barra { transition: transform .45s var(--sal); }
@@ -105,8 +105,8 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
 .w-carta:hover .w-ic { transform: rotate(-14deg) scale(1.12); }
 
 /* El abanico: tres capturas que se abren al bajar */
-.w-abanico { position: relative; height: 470px; margin: 72px 0 24px; --abre: 0; }
-.w-abanico .w-tel { position: absolute; left: 50%; top: 20px; width: 190px; margin-left: -95px; transform: translateX(calc(var(--k) * var(--abre) * 118px)) translateY(calc((1 - var(--abre)) * 30px + var(--alza, 0px))) rotate(calc(var(--k) * (1 - var(--abre) * .55) * 7deg)); transition: transform .5s var(--sal), box-shadow .4s ease; }
+.w-abanico { position: relative; height: 410px; margin: 72px 0 24px; --abre: 0; }
+.w-abanico .w-tel { position: absolute; left: 50%; top: 20px; width: 164px; margin-left: -82px; transform: translateX(calc(var(--k) * var(--abre) * 104px)) translateY(calc((1 - var(--abre)) * 30px + var(--alza, 0px))) rotate(calc(var(--k) * (1 - var(--abre) * .55) * 7deg)); transition: transform .5s var(--sal), box-shadow .4s ease; }
 .w-abanico .w-tel:nth-child(2) { z-index: 2; }
 .w-abanico .w-tel:hover { z-index: 3; --alza: -16px; box-shadow: 0 0 0 8px var(--basalto), 0 56px 80px -30px rgba(27, 25, 23, .78); }
 
@@ -208,7 +208,7 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
   .w-telefonos { height: 500px; }
   .w-escena .w-tel { width: 204px; border-radius: 32px; }
   .w-tel-1 { margin-left: -44px; }
-  .w-tel-2 { margin-left: -180px; top: 54px; }
+  .w-tel-2 { margin-left: -172px; top: 54px; }
   .w-muela { width: 400px; height: 400px; margin: -200px 0 0 -200px; }
   .w-panel:not(.activo) { display: none; }
   .w-hizo { gap: 28px; }
@@ -280,3 +280,4 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
 
 .w-pasos li > span { transition: translate .35s var(--sal); }
 .w-pasos li:hover > span { translate: 4px 0; }
+@media (max-width: 420px) { .web .w-firma { font-size: 12.5px; } }
