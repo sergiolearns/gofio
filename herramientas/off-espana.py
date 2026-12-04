@@ -17,39 +17,11 @@ BLANCAS = {'hacendado': 'mercadona', 'bosque verde': 'mercadona', 'deliplus': 'm
            'solevita': 'lidl', 'cien': 'lidl', 'carrefour': 'carrefour', 'carrefour bio': 'carrefour', 'auchan': 'alcampo', 'alcampo': 'alcampo',
            'eroski': 'eroski', 'dia': 'dia', 'aldi': 'aldi', 'consum': 'consum', 'hiperdino': 'hiperdino', 'spar': 'spar', 'el corte ingles': 'el corte ingles'}
 
-# El dibujo: por el nombre y, si no, por la categoría (de lo más concreto a lo más general).
-R = [(r'huevo', 'huevo'), (r'patatas? fritas|chips|papas fritas|nachos|snack', 'papa-bolsa'), (r'tortilla de patata', 'huevo-revuelto'),
-     (r'^(pollo|pechuga|muslo|contramuslo|pavo)|pollo |pavo ', 'pollo-bandeja'), (r'^arroz|arroz ', 'arroz'),
-     (r'garbanzo|lenteja|alubia|judia|frijol|habas?\b|legumbre', 'legumbres'), (r'pasta|macarr|espagu|fideo|tallarin|lasana|ravioli|tortellini|gnocchi', 'pasta'),
-     (r'tomate', 'tomate'), (r'^leche|bebida (de|vegetal)|leche ', 'leche'), (r'yogur|kefir|skyr|petit', 'yogur'), (r'queso', 'queso'),
-     (r'aceite|mantequilla|margarina', 'aceite'), (r'cafe|capsula', 'cafe'),
-     (r'galleta|bizcocho|magdalena|croissant|donut|cookie|ambrosia|barquillo|napolitana|palmera|bolleria', 'galleta'),
-     (r'^pan |^pan$|pan de molde|tostada|biscote|bollo|baguette|picos|regaña', 'pan'),
-     (r'cereal|avena|muesli|copos|granola|gofio', 'cuenco'),
-     (r'atun|salmon|merluza|bacalao|sardina|caballa|anchoa|gamba|langostino|calamar|pulpo|mejillon|surimi|pescado|bonito|berberecho', 'pescado'),
-     (r'jamon|chorizo|salchich|bacon|beicon|salami|mortadela|fuet|lomo embuchado|fiambre|pechuga de pavo|salchichon', 'carne-cerdo'),
-     (r'ternera|vacuno|hamburguesa|carne|filete|albondiga', 'carne'), (r'zumo|nectar|jugo|smoothie', 'zumo'),
-     (r'refresco|cola|gaseosa|tonica|cerveza|bebida|agua|isotonica|energetica', 'refresco'),
-     (r'chocolate|bombon|caramelo|gominola|turron|mermelada|miel|helado|natillas|flan|crema de cacao|cacao|postre|tarta', 'dulce'),
-     (r'almendra|nuez|nueces|cacahuete|avellana|pistacho|anacardo|frutos secos|pipas', 'frutos-secos'),
-     (r'manzana|pera|platano|fresa|melocoton|pina|mango|fruta|uva|naranja|kiwi', 'fruta'),
-     (r'ensalada|lechuga|espinaca|brocoli|verdura|gazpacho|salmorejo|pimiento|zanahoria|cebolla|champinon|hummus|pisto|crema de', 'verdura'),
-     (r'pizza|empanada|croqueta|plato preparado|cocido|paella|potaje|fabada|guiso|sandwich|wrap', 'cuenco'),
-     (r'proteina|whey|barrita', 'envase')]
-CAT = [(r'en:eggs', 'huevo'), (r'en:chips|en:salty-snacks', 'papa-bolsa'), (r'en:poultr|en:chicken', 'pollo-bandeja'), (r'en:rices?\b', 'arroz'),
-       (r'en:legumes|en:pulses', 'legumbres'), (r'en:pastas', 'pasta'), (r'en:milks', 'leche'), (r'en:yogurts|en:fermented-milk', 'yogur'),
-       (r'en:cheeses', 'queso'), (r'en:fats|en:oils', 'aceite'), (r'en:coffees', 'cafe'), (r'en:biscuits|en:cakes|en:viennoiseries', 'galleta'),
-       (r'en:breads', 'pan'), (r'en:breakfast-cereals', 'cuenco'), (r'en:seafood|en:fishes', 'pescado'), (r'en:prepared-meats|en:hams|en:sausages', 'carne-cerdo'),
-       (r'en:meats', 'carne'), (r'en:fruit-juices|en:juices', 'zumo'), (r'en:beverages|en:sodas|en:waters', 'refresco'),
-       (r'en:sweet-snacks|en:chocolates|en:confectioneries|en:desserts|en:spreads', 'dulce'), (r'en:nuts', 'frutos-secos'),
-       (r'en:fruits', 'fruta'), (r'en:vegetables|en:salads|en:soups', 'verdura'), (r'en:meals|en:pizzas', 'cuenco')]
-def dib(nombre, cats):
-    x = norm(nombre)
-    for p, d in R:
-        if re.search(p, x): return d
-    for p, d in CAT:
-        if re.search(p, cats): return d
-    return ''
+# El dibujo: por el nombre y, si no, por la categoría (herramientas/dibujos_reglas.py, G211).
+import os, collections
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dibujos_reglas import dibujo_de
+sin_dibujo = collections.Counter()
 def f(v):
     try:
         x = float(v)
@@ -96,7 +68,8 @@ with abrir(ent, 'rt', encoding='utf-8', errors='replace', newline='') as fh:
         racion = f(g(row, 'serving_quantity'))
         racion = round(racion) if racion and 1 <= racion <= 1000 else 0
         pop = int(f(g(row, 'unique_scans_n')) or 0)
-        out.append([code, nom[:80], mi, round(kcal), round(p, 1), round(c, 1), round(gr, 1), dib(nom, g(row, 'categories_tags')), pop, bits, racion])
+        if not dibujo_de(nom, g(row, 'categories_tags')): sin_dibujo[g(row, 'main_category_en') or '(sin categoría)'] += 1
+        out.append([code, nom[:80], mi, round(kcal), round(p, 1), round(c, 1), round(gr, 1), dibujo_de(nom, g(row, 'categories_tags')), pop, bits, racion])
 out.sort(key=lambda x: -x[8])
 # Para que quepa en el móvil (G210): uno por nombre y marca (el más escaneado), y solo lo que alguien ha escaneado o se sabe
 # en qué súper está. Lo demás lo sigue encontrando el código de barras, que pregunta a Open Food Facts.
@@ -114,3 +87,8 @@ json.dump({'fecha': datetime.date.today().isoformat(),
            'supers': [s for s, _ in SUPERS], 'marcas': marcas, 'productos': out},
           open(sal, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('filas', n, 'españa', esp, 'guardados', len(out), 'marcas', len(marcas), flush=True)
+from collections import Counter
+d = Counter(x[7] or 'envase' for x in out)
+print('dibujos', len(d), 'sin dibujo propio', d['envase'], 'de', len(out), flush=True)
+print('más usados', d.most_common(15))
+print('sin dibujo, por categoría', sin_dibujo.most_common(40))
