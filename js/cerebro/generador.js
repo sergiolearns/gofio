@@ -118,7 +118,7 @@ const PRINCIPALES = ['pecho', 'dorsal', 'hombro-lateral', 'biceps', 'triceps', '
 // libre. Nunca se suben remos ni sentadillas para dárselo: solo cuenta el ejercicio donde el músculo es lo que más trabaja.
 // Van los últimos: primero se cubre lo de los doce de siempre.
 const AFINES = { trapecio: ['dorsal'], lumbares: ['isquios', 'dorsal'], antebrazo: ['biceps'], aductores: ['cuadriceps'], tibial: ['gemelos', 'cuadriceps'] };
-const objetivoSemanal = (m, d) => (MENORES.includes(m) ? (d >= 3 ? 4 : d === 2 ? 2 : 0) : PRINCIPALES.includes(m) ? (d >= 3 ? 10 : d === 2 ? 7 : 4) : (d >= 3 ? 6 : d === 2 ? 4 : 2));
+export const objetivoSemanal = (m, d) => (MENORES.includes(m) ? (d >= 3 ? 4 : d === 2 ? 2 : 0) : PRINCIPALES.includes(m) ? (d >= 3 ? 10 : d === 2 ? 7 : 4) : (d >= 3 ? 6 : d === 2 ? 4 : 2));
 const TECHO = 20; // R9: por encima de 20 cada serie rinde poco
 
 /**

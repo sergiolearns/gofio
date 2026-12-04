@@ -4,7 +4,7 @@
 // y la muela del descanso llega rodando (storyboard y prototipo v5). Sonidos: G83.
 import * as G from '../cerebro/index.js';
 import { estado, prescripcion, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
-  escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe, pesoCuerpo } from '../logica.js';
+  escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe, pesoCuerpo, topeActivo } from '../logica.js';
 import { el, esc, kg, mmss, icono, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
   pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe, PUNTOS, hojaOpciones } from '../ui.js';
 import * as S from '../sonidos.js';
@@ -15,7 +15,12 @@ import { abrirLibreta } from './libreta.js';
 import { hojaComo, hojaCrear, hojaCuerpo, listaMovimientos, hojaMolesta } from './ejercicio.js';
 
 /** G178 · ¿Esta serie va al fallo por «Cómo aprietas»? Nunca en descarga, vuelta de un parón ni día malo. */
-const falloDe = (s, k, n) => G.alFalloPorModo(modoEsfuerzo(s.plan[k].ej), n, s.plan[k].series, { suave: s.modo !== 'normal' || s.vuelta === 'media' || s.vuelta === 'larga' || !!s.plan[k].diaMalo });
+// v1.1 (tablero 52) · En la semana a tope, la última serie de cada ejercicio va al fallo (salvo lo suave, que manda).
+const falloDe = (s, k, n) => {
+  const suave = s.modo !== 'normal' || s.vuelta === 'media' || s.vuelta === 'larga' || !!s.plan[k].diaMalo;
+  if (!suave && topeActivo(s.fecha) && n === s.plan[k].series - 1) return true;
+  return G.alFalloPorModo(modoEsfuerzo(s.plan[k].ej), n, s.plan[k].series, { suave });
+};
 
 const sesionPorId = (id) => estado.sesiones.find((s) => s.id === id);
 const rango = (a, b) => (a === b ? `${a}` : `${a}-${b}`);
@@ -147,6 +152,20 @@ export function seriePantalla(params, nav) {
   const esUltima = restoTotal === 1;
   const ultimaDelEj = n === slot.series - 1;
   const animoTxt = arrimando ? G.animo(slot.ej, 'arrimando') : G.animo(slot.ej, 'moliendo', { ultima: ultimaDelEj && n > 0 });
+  // v1.1 (tablero 50) · Superserie: en cuál de los dos estás y, si eres el primero, lo que viene sin descanso.
+  const par = G.parDe(s.plan, i);
+  const parPendiente = par >= 0 && seriesDelHueco(s, par).length < s.plan[par].series;
+  const parTxt = par >= 0 ? `Superserie · ${par > i ? 1 : 2} de 2` : '';
+  const sinDescanso = (() => {
+    if (par !== i + 1 || !parPendiente || arrimando) return '';
+    const otro = s.plan[par], eo = G.ejercicio(otro.ej), po = prescripcion(otro), no = seriesDelHueco(s, par).length;
+    const w = seriesDelHueco(s, par).filter((x) => x.ejercicioId === otro.ej).at(-1)?.peso ?? po.peso;
+    const r = po.reps[Math.min(no, po.reps.length - 1)] ?? otro.repMin;
+    return `<div class="sin-descanso"><span aria-hidden="true">${iconoMaterial(eo)}</span><span><small>Sin descanso, después</small><b>${esc(nombreCorto(eo))}${w != null ? ` · ${kg(w)} kg × ${r}` : ` · ${r} repes`}</b></span></div>`;
+  })();
+  // v1.1 (tablero 50) · La descendente: en la última serie del ejercicio (o en todas, si en tu rutina lo marcaste «siempre»).
+  const conBajada = !arrimando && !slot.diaMalo && (slot.bajada === 'siempre' || ultimaDelEj);
+  const bajadaAbierta = slot.bajada === 'siempre' || slot.bajada === 'ultima' && ultimaDelEj;
 
   const rep = rango(slot.repMin, slot.repMax);
   const unidad = lastre ? 'kg de lastre' : 'kg';
@@ -185,6 +204,7 @@ export function seriePantalla(params, nav) {
       <button class="volver" type="button" data-volver>${icono('atras')}Hoy</button>
       <button class="cabeza-granos" type="button" data-granos ${n ? '' : 'disabled'} aria-label="${n} de ${total} series. Tocar para corregir una">${granos(n, total, -1, { ahora: !arrimando, clase: 'millo-tenue' })}</button>
     </div>
+    ${parTxt ? `<p class="serie-par ahora-solo moliendo-tambien como-tambien">${esc(parTxt)}</p>` : ''}
     <h1 class="titular serie-titulo ahora-solo moliendo-tambien" id="titulo-serie">${arrimando ? 'Arrimar' : esc(nombreCorto(ej))}</h1>
     ${arrimando || !tieneComo ? `<p class="serie-material ahora-solo moliendo-tambien">${iconoMaterial(ej)}<span>${arrimando ? `${esc(nombreCorto(ej))}, ${esc(materialDe(ej).toLowerCase())}. Piedra ${piedrasHechas.length + 1} de ${totalPiedras}.` : `${esc(materialDe(ej))}. Serie ${Math.min(n + 1, total)} de ${total}.`}</span></p>`
       : `<button class="serie-material como-pildora ahora-solo moliendo-tambien" type="button" data-como data-son="0" aria-label="Cómo lo haces: ${esc(comoLinea())}. Cambiar">${iconoMaterial(ej)}<span data-como-txt>${esc(comoLinea())}</span><b>Cambiar</b></button>`}
@@ -195,7 +215,7 @@ export function seriePantalla(params, nav) {
       ${ahoraNumeros}
       ${arrimando ? '<p class="papel-abajo">Suave: no cuenta como serie</p>' : `<p class="ahora-cambio" data-ahora-cambio hidden></p><button class="ahora-deja papel-abajo${fallo ? ' fallo' : ''}" type="button" data-deja data-son="pop" aria-label="Reserva: ${esc(fallo ? 'al fallo' : dejaTxt)}. Cambiar">${esc(fallo ? 'Al fallo' : dejaTxt)}</button>`}
     </div>
-    <div class="rd-zona ahora-solo">${ultimaTxt ? `<p class="zona-ultima">${esc(ultimaTxt)}</p>` : ''}${ej.unilateral && !arrimando ? `<p class="zona-ultima zona-lados">Un lado y luego el otro: el descanso, al acabar los dos. En tu semana cuenta una.</p>` : ''}${!arrimando && sePuedeArrimar ? `<button class="zona-pildora" type="button" data-arrimar>${icono('piedra')}Arrimar antes</button>` : ''}</div>
+    <div class="rd-zona ahora-solo">${ultimaTxt ? `<p class="zona-ultima">${esc(ultimaTxt)}</p>` : ''}${ej.unilateral && !arrimando ? `<p class="zona-ultima zona-lados">Un lado y luego el otro: el descanso, al acabar los dos. En tu semana cuenta una.</p>` : ''}${!arrimando && sePuedeArrimar ? `<button class="zona-pildora" type="button" data-arrimar>${icono('piedra')}Arrimar antes</button>` : ''}${sinDescanso}</div>
     <div class="moliendo moliendo-solo" aria-live="polite">
       <p class="moliendo-que"><b class="cifra num" data-mol-que>${peso == null ? rep : `${kg(peso)} × ${reps}`}</b><span data-mol-deja>${arrimando ? 'ligera' : fallo ? 'al fallo' : esc(deja(p.rir))}</span></p>
       <span class="moliendo-etiqueta">${arrimando ? `Arrimando, piedra ${piedrasHechas.length + 1} de ${totalPiedras}` : 'Moliendo'}</span>
@@ -222,6 +242,8 @@ export function seriePantalla(params, nav) {
       <span class="papel-sobre">Lo que hiciste</span>
       <button class="enlace como-aun-no" type="button" data-aun-no>Aún no la hice</button>
     </div>
+    ${conBajada ? `<div class="bajada como-solo" data-bajada ${bajadaAbierta ? '' : 'hidden'}><b>La bajada</b><p>Quita una cuarta parte y sigue sin descansar, hasta que no salga otra.</p><div data-bajadas></div><button class="enlace bajada-otra" type="button" data-otra-bajada>+ Otra bajada</button><p class="bajada-nota">Cuenta media serie más en tu semana.</p></div>
+    <button class="enlace bajada-abrir como-solo" type="button" data-abrir-bajada ${bajadaAbierta ? 'hidden' : ''}>+ La bajada</button>` : ''}
     <div class="pie-fuerza como-solo">
       <div class="pie-chips fila-pregunta"><h3 class="titular" id="rir-t">¿Cuántas te quedaban?</h3></div>
       <div class="fila-accion rir-botones" role="group" aria-labelledby="rir-t">${G.BOTONES_RIR.map((v) => `<button type="button" data-rir="${v}" data-son="none" aria-pressed="false" aria-label="${v === 0 ? '0, al fallo' : v === 4 ? '4 o más, sobrado' : v}"><b>${v === 4 ? '4+' : v}</b>${v === 0 ? '<small>al fallo</small>' : v === 4 ? '<small>sobrado</small>' : ''}</button>`).join('')}</div>
@@ -508,6 +530,34 @@ export function seriePantalla(params, nav) {
       : porqueSerie({ p, slot, arrimando, vasFuerte, piedrasHechas, trabajo, ar }),
   })));
 
+  // v1.1 · Las bajadas de esta serie (descendente): cada una, una cuarta parte menos que la anterior; las reps las pones tú.
+  const bajadas = [];
+  const cajaB = nodo.querySelector('[data-bajadas]');
+  const pintaBajadas = () => {
+    if (!cajaB) return;
+    cajaB.innerHTML = bajadas.map((b, k) => `<div class="bajada-fila" data-k="${k}"><span class="bajada-peso"><b class="cifra num">${kg(b.peso)}</b><small>${lastre ? 'kg de lastre' : 'kg'}</small></span><span class="a-paso"><button type="button" data-br="-1" data-son="-1" aria-label="Una rep menos">${icono('menos')}</button><b class="cifra num">${b.reps}</b><button type="button" data-br="1" data-son="1" aria-label="Una rep más">${icono('mas')}</button></span>${k ? `<button class="enlace bajada-quitar" type="button" data-bq aria-label="Quitar esta bajada">×</button>` : ''}</div>`).join('');
+    cajaB.querySelectorAll('.bajada-fila').forEach((f) => {
+      const b = bajadas[Number(f.dataset.k)];
+      f.querySelectorAll('[data-br]').forEach((x) => { x.onclick = () => { b.reps = Math.max(1, Math.min(40, b.reps + Number(x.dataset.br))); vibrar(); pintaBajadas(); }; });
+      f.querySelector('[data-bq]')?.addEventListener('click', () => { bajadas.splice(Number(f.dataset.k), 1); vibrar(); pintaBajadas(); });
+    });
+  };
+  const otraBajada = () => {
+    const de = bajadas.at(-1)?.peso ?? peso;
+    if (!(de > 0)) { avisar('Primero el peso de la serie.'); return false; }
+    const w = G.pesoBajada(de, escalon);
+    if (!(w > 0) || w >= de) { avisar('No se puede bajar más con este material.'); return false; }
+    bajadas.push({ peso: w, reps: Math.max(1, Math.round((bajadas.at(-1)?.reps ?? reps) * 0.7)) });
+    pintaBajadas(); return true;
+  };
+  nodo.querySelector('[data-abrir-bajada]')?.addEventListener('click', (e) => {
+    if (!otraBajada()) return;
+    e.currentTarget.hidden = true; const c = nodo.querySelector('[data-bajada]'); c.hidden = false; vibrar();
+    if (!reduceMovimiento()) c.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+  });
+  nodo.querySelector('[data-otra-bajada]')?.addEventListener('click', () => { if (otraBajada()) vibrar(); });
+  if (nodo.querySelector('[data-bajada]') && !nodo.querySelector('[data-bajada]').hidden && peso > 0) otraBajada();
+
   async function guardar() {
     if (guardando) return;
     let sobraban = null;   // «¿Cuántas más?», si la serie fue sobrada
@@ -548,7 +598,7 @@ export function seriePantalla(params, nav) {
     // Storyboard «guardar serie»: los números se hacen grano, el grano vuela a su hueco y cae con un destello.
     const vuelo = hacerseGrano(nodo.querySelector('[data-numeros]'), nodo.querySelectorAll('.serie-cabeza .grano')[n]);
     molienda(null); delete s.moliendo;
-    await guardarSerie(s, i, { peso, reps, rir, sobraban });
+    await guardarSerie(s, i, { peso, reps, rir, sobraban, bajadas: nodo.querySelector('[data-bajada]')?.hidden === false ? bajadas : null });
     // R29 · La siguiente del mismo ejercicio, ya preparada con la que acabas de hacer (se cambia en el descanso).
     if (n + 1 < slot.series) {
       const objetivo = p.reps[Math.min(n + 1, p.reps.length - 1)] ?? slot.repMin;
@@ -556,13 +606,25 @@ export function seriePantalla(params, nav) {
       s.prep = { i, n: n + 1, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n + 1), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } };
     } else delete s.prep;
     await vuelo;
-    const sig = seriesDelHueco(s, i).length < slot.series ? i : siguienteTras(s, i);
+    // v1.1 (tablero 50) · Superserie: del primero al segundo sin descanso; tras el segundo, el descanso y vuelta al primero.
+    const j = G.parDe(s.plan, i);
+    const pendJ = j >= 0 && seriesDelHueco(s, j).length < s.plan[j].series;
+    if (j === i + 1 && pendJ) {
+      await guardarSesion(s);
+      nav.reemplazar('serie', { sesionId: s.id, i: j, anima: true }, { duracion: 240 });
+      return;
+    }
+    let sig = seriesDelHueco(s, i).length < slot.series ? i : siguienteTras(s, i);
+    if (j === i - 1 && pendJ) sig = j;
+    // Tablero 51 · En la molienda libre no se acaba sola: vuelves a la lista para añadir lo siguiente o terminar.
+    if (sig === -1 && s.libre) { delete s.prep; await guardarSesion(s); nav.reemplazar('libre', { sesionId: s.id }, { duracion: 380 }); return; }
     if (sig === -1) {
       await terminarSesion(s); mantenerEncendida(false);
       nav.reemplazar('hecho', { sesionId: s.id }, { duracion: 380 });
       return;
     }
-    s.descanso = { hasta: Date.now() + descansoDe(slot.ej, slot) * 1000, total: descansoDe(slot.ej, slot), siguiente: sig, desde: i, marca: fueMarca };
+    const tDesc = j >= 0 ? Math.max(descansoDe(slot.ej, slot), descansoDe(s.plan[j].ej, s.plan[j])) : descansoDe(slot.ej, slot);
+    s.descanso = { hasta: Date.now() + tDesc * 1000, total: tDesc, siguiente: sig, desde: i, marca: fueMarca, ...(j >= 0 ? { par: true } : {}) };
     await guardarSesion(s);
     nav.reemplazar('descanso', { sesionId: s.id, entrada: true }, { duracion: 240 });
   }
@@ -750,31 +812,67 @@ function aLaTolva(s, nav) {
     avisar(`${G.ejercicio(nuevo.ej).nombre}, a la tolva.`, { texto: 'Ir ahora', hacer: () => nav.reemplazar('serie', { sesionId: s.id, i: s.plan.length - 1 }) });
   } });
 }
-/** La hoja «A la tolva», para la molienda en marcha y para Hoy (G166): `plan` es lo que ya hay hoy; `alElegir` recibe el hueco nuevo. */
+/**
+ * La hoja «A la tolva», para la molienda en marcha y para Hoy (G166): `plan` es lo que ya hay hoy; `alElegir` recibe el hueco nuevo.
+ * v1.1 (tablero 49) · Dos formas: tocas el cuerpo (salen los ejercicios de ese músculo) o por grupo, como antes.
+ */
 export function hojaTolva({ plan, alElegir, grupo = 'pecho', sub = 'Va al final de hoy.' }) {
   const enPlan = plan.map((x) => x.ej);
   const g = (id) => G.GRUPOS.find(([x]) => x === id);
   const v = G.volumen(plan);
+  let modo = ajuste('tolvaModo') === 'grupo' ? 'grupo' : 'cuerpo';
+  let musculo = null;
   // G187 · Una fila por movimiento: al tocarla se abren el material, el lado, las series y las repes.
   const movsDe = (gr) => G.movimientos(G.ejerciciosDeGrupo(gr, enPlan));
-  const notaDe = (gr) => {
-    // El aviso de R10, para el músculo del grupo que más lleva hoy.
-    const m = g(gr)[2].reduce((x, y) => (v[y] > v[x] ? y : x), g(gr)[2][0]);
-    return v[m] + 3 > G.TOPE_SESION ? `${esc(musculoCorto(m).replace(/^./, (c) => c.toUpperCase()))} ya lleva ${String(v[m]).replace('.', ',')} hoy. Pasado de ${G.TOPE_SESION}, lo que sobra muele poco ese día.` : '';
-  };
-  const { nodo: h, cerrar } = hoja(`<h2>A la tolva</h2><p class="sub">${esc(sub)}</p>
-    <div class="fila-chips grupos-tolva" role="tablist">${G.GRUPOS.map(([id, nombre]) => `<button class="chip" type="button" role="tab" data-g="${id}" aria-pressed="${id === grupo}" aria-selected="${id === grupo}" data-son="pop">${nombre}</button>`).join('')}</div>
+  const tope = (m) => (v[m] + 3 > G.TOPE_SESION ? `${esc(musculoCorto(m).replace(/^./, (c) => c.toUpperCase()))} ya lleva ${String(v[m]).replace('.', ',')} hoy. Pasado de ${G.TOPE_SESION}, lo que sobra muele poco ese día.` : '');
+  const notaDe = (gr) => tope(g(gr)[2].reduce((x, y) => (v[y] > v[x] ? y : x), g(gr)[2][0]));   // R10, para el músculo del grupo que más lleva hoy
+  const { nodo: h, cerrar } = hoja(`<h2>A la tolva</h2><p class="sub">${esc(sub)} Toca lo que quieres trabajar.</p>
+    <div class="segmento tolva-modo" role="radiogroup" aria-label="Cómo buscar"><button type="button" role="radio" data-modo="cuerpo" aria-checked="${modo === 'cuerpo'}" data-son="pop">Por el cuerpo</button><button type="button" role="radio" data-modo="grupo" aria-checked="${modo === 'grupo'}" data-son="pop">Por grupo</button></div>
+    <div data-modo-cuerpo ${modo === 'cuerpo' ? '' : 'hidden'}><div class="rd-cuerpo crear-cuerpo tolva-cuerpo" data-reordenable><div class="figs" data-fig></div></div>
+      <div class="tolva-musculo" data-musculo-cab hidden><b data-musculo-nombre></b><span>Toca otra vez para quitarlo</span></div></div>
+    <div class="fila-chips grupos-tolva" role="tablist" ${modo === 'grupo' ? '' : 'hidden'}>${G.GRUPOS.map(([id, nombre]) => `<button class="chip" type="button" role="tab" data-g="${id}" aria-pressed="${id === grupo}" aria-selected="${id === grupo}" data-son="pop">${nombre}</button>`).join('')}</div>
     <ul data-tolva></ul><p class="sub nota-hoja" data-tolva-nota hidden></p>
     <button class="tolva-crear" type="button" data-crear><span>¿No está?</span><b>Crea el tuyo</b></button>`);
-  const ul = h.querySelector('[data-tolva]'), nota = h.querySelector('[data-tolva-nota]');
+  const ul = h.querySelector('[data-tolva]'), nota = h.querySelector('[data-tolva-nota]'), fig = h.querySelector('[data-fig]');
   const elegir = async (id, cfg) => { cerrar(); S.toque('barrido'); vibrar(); await alElegir({ ...G.slotNuevo(id), ...cfg }); };
   const pintaGrupo = (desde) => {
     listaMovimientos(ul, movsDe(grupo), { alElegir: elegir, conSeries: true, textoBoton: () => 'Añadir' });
     const n = notaDe(grupo); nota.innerHTML = n; nota.hidden = !n;
     escalonar(ul.querySelectorAll('.mov-fila'), { desde, retraso: 26 });
   };
-  pintaGrupo(100);
-  h.querySelector('[data-crear]').onclick = () => { cerrar(); setTimeout(() => hojaCrear({ parecidoA: G.ejerciciosDeGrupo(grupo, enPlan)[0]?.id ?? G.ejerciciosDeGrupo(grupo)[0]?.id, alCrear: async (e) => { if (e) { vibrar(); await alElegir(G.slotNuevo(e.id)); } } }), 220); };
+  // Por el cuerpo: el músculo tocado en millo; debajo, sus ejercicios con el material y lo que más trabajan.
+  let dibujo = null;
+  const pintaCuerpo = async (tocada = null, desde = 0) => {
+    dibujo = dibujo ?? (await import('../cuerpo.js')).cuerpo;
+    const w = Math.max(84, Math.min(innerHeight < 700 ? 92 : 112, Math.floor((h.querySelector('.tolva-cuerpo').clientWidth - 44) / 2)));
+    const ps = musculo ? G.PARTES_DE[musculo] : [];
+    fig.innerHTML = dibujo(sexo(), 'frente', { principal: ps, ancho: w }) + dibujo(sexo(), 'espalda', { principal: ps, ancho: w });
+    if (tocada && !reduceMovimiento()) fig.querySelectorAll(ps.map((p) => `[data-m="${p}"]`).join(',') || 'x').forEach((n) => { n.style.transformBox = 'fill-box'; n.style.transformOrigin = 'center'; n.animate([{ transform: 'scale(.92)' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.34,1.56,.64,1)' }); });
+    const cab = h.querySelector('[data-musculo-cab]');
+    cab.hidden = !musculo;
+    if (!musculo) { ul.innerHTML = ''; nota.hidden = true; return; }
+    h.querySelector('[data-musculo-nombre]').textContent = ({ dorsal: 'Espalda', 'hombro-anterior': 'Hombro de delante', 'hombro-lateral': 'Hombro de lado', 'hombro-posterior': 'Hombro de atrás' })[musculo] ?? G.NOMBRE_MUSCULO[musculo];
+    const princ = (e) => Object.entries(e.musculos).filter(([, f]) => f === 1).map(([x]) => x);
+    listaMovimientos(ul, G.movimientos(G.ejerciciosDeMusculo(musculo, enPlan)), { alElegir: elegir, conSeries: true, textoBoton: () => 'Añadir',
+      sub: (m) => { const v0 = m.variantes[0], otros = princ(v0).filter((x) => x !== musculo); const mats = [...new Set(m.variantes.map((x) => x.equipo))].map((x) => G.MATERIALES.find(([k]) => k === x)?.[1] ?? x); return `${mats.join(', ')}${otros.length ? `. También ${otros.map((x) => G.NOMBRE_MUSCULO[x].toLowerCase()).join(' y ')}` : ''}`; } });
+    const n = tope(musculo); nota.innerHTML = n; nota.hidden = !n;
+    escalonar(ul.querySelectorAll('.mov-fila'), { desde, retraso: 26 });
+  };
+  fig.addEventListener('click', (e) => {
+    const p = e.target.closest?.('[data-m]')?.dataset.m; const m = p ? G.MUSCULO_DE[p] : null; if (!m) return;
+    musculo = musculo === m ? null : m;
+    S.toque(musculo ? 'pop' : 'barrido'); vibrar(); pintaCuerpo(p);
+  });
+  const ponModo = (m) => {
+    modo = m; ponerAjuste('tolvaModo', m);
+    h.querySelectorAll('[data-modo]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.modo === m)));
+    h.querySelector('[data-modo-cuerpo]').hidden = m !== 'cuerpo';
+    h.querySelector('.grupos-tolva').hidden = m !== 'grupo';
+    if (m === 'grupo') pintaGrupo(0); else pintaCuerpo(null, 0);
+  };
+  h.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.modo !== modo) { vibrar(); ponModo(b.dataset.modo); } }));
+  if (modo === 'grupo') pintaGrupo(100); else requestAnimationFrame(() => pintaCuerpo(null, 100));
+  h.querySelector('[data-crear]').onclick = () => { const base = musculo && modo === 'cuerpo' ? G.ejerciciosDeMusculo(musculo, enPlan)[0]?.id ?? G.ejerciciosDeMusculo(musculo)[0]?.id : G.ejerciciosDeGrupo(grupo, enPlan)[0]?.id ?? G.ejerciciosDeGrupo(grupo)[0]?.id; cerrar(); setTimeout(() => hojaCrear({ parecidoA: base, alCrear: async (e) => { if (e) { vibrar(); await alElegir(G.slotNuevo(e.id)); } } }), 220); };
   h.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.g === grupo) return;
     grupo = b.dataset.g;
@@ -783,6 +881,7 @@ export function hojaTolva({ plan, alElegir, grupo = 'pecho', sub = 'Va al final 
     vibrar(); pintaGrupo(0);
   }));
 }
+const sexo = () => (ajuste('perfil')?.sexo === 'mujer' ? 'mujer' : 'hombre');
 
 /** Storyboard «guardar serie» (G84): 0-150 ms los números se encogen en un grano; 150-500 ms vuela en arco a su hueco;
  *  500 ms cae con un rebote corto y un destello que se apaga. */
@@ -900,7 +999,8 @@ export function descansoPantalla(params, nav) {
   // Va en el sitio de la frase de ánimo (una línea), para que el pie no se mueva (G119).
   const cayendo = mismo && prep && G.vasCayendo(hechasDesde, { repMin: desde.repMin, repsObjetivo: objetivoSig })
     ? `Empezaste por encima. Quédate en ${kg(prep.peso)} kg.` : '';
-  const loQueViene = `<div class="lo-que-viene" data-lqv><span class="ts-etiqueta">Lo que viene</span><span class="lqv-fila"><span class="lqv-ej">${iconoMaterial(ejSig)}<b class="lqv-nombre">${esc(nombreCorto(ejSig))}<small>${materialDe(ejSig)}</small></b></span><b class="cifra lqv-que">${esc(queSig())}</b></span></div>`;
+  const parSig = G.parDe(s.plan, d.siguiente) === d.siguiente + 1 && seriesDelHueco(s, d.siguiente + 1).length < s.plan[d.siguiente + 1].series ? G.ejercicio(s.plan[d.siguiente + 1].ej) : null;
+  const loQueViene = `<div class="lo-que-viene" data-lqv><span class="ts-etiqueta">Lo que viene</span><span class="lqv-fila"><span class="lqv-ej">${iconoMaterial(ejSig)}<b class="lqv-nombre">${esc(nombreCorto(ejSig))}<small>${parSig ? `y sin parar, ${esc(nombreCorto(parSig).toLowerCase())}` : materialDe(ejSig)}</small></b></span><b class="cifra lqv-que">${esc(queSig())}</b></span></div>`;
   // Lo molido (G120): una tarjeta con dos datos. Si la fuerza sube, cuánto; si no, tu mejor serie de hoy. Y la próxima vez.
   let resumen = '';
   if (molido) {
@@ -936,6 +1036,7 @@ export function descansoPantalla(params, nav) {
         : `<p class="papel-abajo">${nPiedras ? `Antes, ${nPiedras === 1 ? '1 piedra' : `${nPiedras} piedras`} para arrimar` : esc(dejaLargo(pSig.rir))}</p>`}
     </div>`;
   const quedTxt = ultima ? (ultima.rir === 4 ? 'te quedaban 4 o más' : ultima.rir === 0 ? 'fuiste al fallo' : ultima.rir === 1 ? 'te quedaba 1' : `te quedaban ${ultima.rir}`) : '';
+  const parTxt = d.par && !molido ? '<p class="zona-ultima zona-par">El descanso va después del par: cada uno descansa mientras haces el otro.</p>' : '';
   const zonaTxt = molido ? '' : ultima ? `<p class="zona-ultima">Serie ${hechasDesde.length}${mismo ? '' : ` de ${esc(nombreCorto(ejDesde).toLowerCase())}`}: ${ultima.peso ? `${kg(ultima.peso)} × ` : ''}${ultima.reps}, y ${quedTxt}.</p>` : '';
   // G124 · «Hasta aquí» (haces 3 de 4 y pasas al siguiente) y «Ejercicios» también en el descanso. Para borrar o
   // corregir una serie, sus granos de arriba (y «Borrar la última» sigue en la hoja de la siguiente).
@@ -960,10 +1061,10 @@ export function descansoPantalla(params, nav) {
       <button class="cabeza-granos" type="button" data-granos ${hechasDesde.length ? '' : 'disabled'} aria-label="${hechasDesde.length} de ${desde.series} series. Tocar para corregir una">${granos(hechasDesde.length, desde.series, -1, { clase: 'millo-tenue' })}</button>
     </div>
     <div class="rd-reloj">${relojHTML}<div class="puntos" data-puntos aria-hidden="true"><span></span><span></span><span></span></div><button class="rd-mas30" type="button" data-mas data-son="aire" aria-label="Treinta segundos más">+30 s</button></div>
-    <p class="serie-material">${iconoMaterial(mismo ? ejSig : ejDesde)}<span>${molido ? `${esc(nombreCorto(ejDesde))}, molido.` : mismo ? `${esc(nombreCorto(ejSig))}, ${esc(materialDe(ejSig).toLowerCase())}.` : `${esc(nombreCorto(ejDesde))}. Lo dejas aquí.`}</span></p>
+    <p class="serie-material">${iconoMaterial(mismo ? ejSig : ejDesde)}<span>${molido ? `${esc(nombreCorto(ejDesde))}, molido.` : mismo ? `${esc(nombreCorto(ejSig))}, ${esc(materialDe(ejSig).toLowerCase())}.` : d.par ? `Superserie: ${esc(nombreCorto(ejDesde).toLowerCase())} y ${esc(nombreCorto(ejSig).toLowerCase())}.` : `${esc(nombreCorto(ejDesde))}. Lo dejas aquí.`}</span></p>
     ${papelSig}
     <div class="rd-zona rd-descanso-zona">
-      <div class="zona-texto">${zonaTxt}${molido ? resumen : ''}<p class="titular descanso-frase suelta" data-frase aria-live="polite"></p></div>
+      <div class="zona-texto">${zonaTxt}${parTxt}${molido ? resumen : ''}<p class="titular descanso-frase suelta" data-frase aria-live="polite"></p></div>
       ${muelaHTML()}
     </div>
     <div class="pie-fuerza">

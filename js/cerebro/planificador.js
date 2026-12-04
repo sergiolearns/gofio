@@ -55,7 +55,7 @@ function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, dias
   const sesSemana = sesiones.filter((s) => s.fecha >= lunes && s.fecha < hoy);
   // 1 · Deuda por músculo = objetivo semanal − series fraccionales ya hechas esta semana.
   const objetivo = volumenPlantilla(plantilla, catalogo);
-  const hecho = volumen(semana.map((s) => ({ ejercicioId: s.ejercicioId, rir: s.rir, bajada: s.bajada })), catalogo);
+  const hecho = volumen(semana.map((s) => ({ ejercicioId: s.ejercicioId, rir: s.rir, bajadas: s.bajadas })), catalogo);
   const deuda = {}, relativa = {};
   for (const m of IDS_MUSCULOS) {
     deuda[m] = Math.max(0, objetivo[m] - hecho[m]);

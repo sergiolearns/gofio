@@ -1,0 +1,171 @@
+/* Gofio v1.1 · Terminarla (tableros 49-52, G214-G216): la tolva por el cuerpo, tu rutina (así queda, enfocar, superseries),
+   la serie en superserie y la bajada, la molienda libre, apuntar otro día, «Hoy, descanso» y las ideas de Gofio.
+   Solo se anima transform y opacity; «Reducir movimiento» lo apaga (abajo). */
+
+/* ── A la tolva, por el cuerpo (tablero 49) ── */
+.hoja .tolva-modo { margin: 14px 0 4px; }
+.hoja .tolva-cuerpo { margin-top: 12px; padding: 14px 10px 8px; }
+.hoja .tolva-cuerpo .figs { gap: 22px; }
+.hoja .tolva-cuerpo [data-m] { cursor: pointer; }
+.tolva-musculo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 16px 0 2px; }
+.tolva-musculo b { font-family: var(--letra-titulo); font-stretch: var(--estrecha); font-weight: 800; font-size: var(--t28); line-height: 1; }
+.tolva-musculo span { font-size: var(--t13); color: var(--piedra); text-align: right; }
+
+/* ── La serie en superserie y la bajada (tablero 50) ── */
+.serie-par { margin: 4px 0 -2px; font-size: var(--t13); font-weight: 700; letter-spacing: .02em; color: var(--millo); }
+.sin-descanso { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r16); background: var(--basalto-2); }
+.sin-descanso .ej-mat { width: 36px; height: 36px; color: var(--millo); }
+.sin-descanso small { display: block; font-size: var(--t13); color: var(--piedra); }
+.sin-descanso b { display: block; font-size: var(--t15); line-height: 1.25; }
+.bajada { margin-top: 12px; padding: 14px 16px; border: 2px dashed var(--millo); border-radius: var(--r16); }
+.bajada > b { font-size: var(--t17); }
+.bajada > p { margin: 4px 0 0; font-size: var(--t13); line-height: 1.35; color: var(--piedra); }
+.bajada-fila { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.bajada-peso { display: flex; align-items: baseline; gap: 6px; min-width: 96px; }
+.bajada-peso b { font-size: var(--t40); color: var(--millo); line-height: 1; }
+.bajada-peso small { font-size: var(--t13); color: var(--piedra); }
+.bajada-fila .a-paso { display: flex; align-items: center; gap: 10px; }
+.bajada-fila .a-paso button { width: 44px; height: 44px; border-radius: 50%; background: var(--basalto-3); display: grid; place-items: center; }
+.bajada-fila .a-paso button svg { width: 18px; height: 18px; }
+.bajada-fila .a-paso b { min-width: 34px; text-align: center; font-size: var(--t28); }
+.bajada-quitar { margin-left: auto; width: 44px; height: 44px; font-size: 22px; color: var(--piedra); }
+.bajada-otra, .bajada-abrir { min-height: 44px; font-size: var(--t15); font-weight: 700; color: var(--millo); }
+.bajada-abrir { align-self: center; margin-top: 4px; }
+.bajada-nota { margin: 2px 0 0 !important; }
+.zona-par { margin-top: 6px; }
+
+/* ── Tu rutina: así queda, enfocar, superseries (tableros 49 y 50) ── */
+.r-insignia { flex: none; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--millo); color: var(--basalto); font-size: var(--t13); font-weight: 800; }
+.rd-ajustes .a-fila .r-insignia { margin-left: auto; }
+.rd-rutina .r-par { position: relative; padding-left: 14px; }
+.rd-rutina .r-par::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--millo); }
+.rd-rutina .r-par-1::before { top: 30px; bottom: -1px; border-radius: 2px 2px 0 0; }
+.rd-rutina .r-par-2::before { top: -1px; bottom: 12px; border-radius: 0 0 2px 2px; }
+.rd-rutina .r-lista li.r-par-2 { border-top-color: transparent; }
+.rd-rutina .r-par-et { display: block; padding-top: 8px; font-size: var(--t13); font-weight: 700; color: var(--almagre-tinta, #A43B29); }
+.rd-rutina .juntando .r-fila { animation: none; }
+.rd-rutina .juntando li { transition: transform .2s var(--curva-salida), opacity .2s ease; }
+.rd-rutina .juntando li:not(.r-elegido):not(.r-par) { opacity: .92; }
+.rd-rutina li.r-elegido { transform: translateX(6px); }
+.rd-rutina li.r-elegido .r-fila .ej-mat { box-shadow: 0 0 0 3px var(--millo); }
+.r-botones-dia { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.r-juntar { min-height: 44px; padding: 0 18px; border-radius: var(--r-redondo); background: var(--basalto); color: var(--harina-texto); font-size: var(--t15); font-weight: 700; transition: transform .14s var(--curva-salida); }
+.r-juntar[aria-pressed="true"] { background: var(--millo); color: var(--basalto); }
+.r-juntar:active { transform: scale(.96); }
+.rd-rutina .r-semana-cuerpo { margin: var(--bajo-grano, 88px) -8px 0; }
+.rd-rutina .r-semana-cuerpo .figs { min-height: 300px; }
+.r-ley { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: var(--t13); color: var(--piedra); }
+.r-ley i { width: 12px; height: 12px; border-radius: 50%; background: var(--millo); }
+.r-ley i.pasa { margin-left: 8px; background: #B8422E; }
+.rd-rutina .r-suma { margin-top: 12px; }
+.r-props { list-style: none; margin: 6px 0 0; padding: 0; }
+.r-prop { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--harina-2); }
+.r-prop:first-child { border-top: 0; }
+.r-prop > i { flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 50%; background: var(--millo); }
+.r-prop > span { flex: 1; min-width: 0; }
+.r-prop b { display: block; font-size: var(--t17); line-height: 1.25; }
+.r-prop small { display: block; margin-top: 3px; font-size: var(--t13); line-height: 1.4; color: var(--tierra-tinta, #665C51); text-wrap: pretty; }
+.r-prop-b { flex: none; min-height: 44px; padding: 0 16px; border-radius: var(--r-redondo); background: var(--millo); color: var(--basalto); font-size: var(--t15); font-weight: 800; transition: transform .14s var(--curva-salida); }
+.r-prop-b:active { transform: scale(.95); }
+.r-focos { margin: var(--bajo-grano, 88px) 0 0; flex-wrap: wrap; gap: 8px; }
+.r-focos .chip { height: 44px; padding: 0 18px; font-size: var(--t15); }
+.r-focos .chip[aria-pressed="true"] { background: var(--millo); color: var(--basalto); }
+.rd-rutina .r-enf-cuerpo { margin: 16px -8px 0; min-height: 0; }
+.rd-rutina .r-enf-cuerpo .figs { gap: 18px; min-height: 0; }
+.r-enf-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 16px; margin-top: 14px; }
+.r-enf-cifras p { grid-column: 1 / -1; }
+.r-enf-cifra b { display: block; font-size: var(--t40); line-height: 1; white-space: nowrap; }
+.r-enf-cifra small { display: block; margin-top: 4px; font-size: var(--t13); line-height: 1.35; color: var(--piedra); }
+.r-enf-cifras p { margin: 0; font-size: var(--t13); line-height: 1.35; color: var(--piedra); }
+.r-enf-pista { margin-top: 18px; }
+.r-cambios { list-style: none; margin: 6px 0 0; padding: 0; }
+.r-cambios li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--harina-2); font-size: var(--t15); }
+.r-cambios li:first-child { border-top: 0; }
+.r-cambios b { flex: none; width: 34px; font-size: var(--t17); }
+.r-cambios span { flex: 1; min-width: 0; }
+.r-cambios small { font-size: var(--t13); color: var(--tierra-tinta, #665C51); }
+.r-cambios em { display: block; font-style: normal; font-size: var(--t13); color: var(--tierra-tinta, #665C51); }
+.r-cambios b.mas { color: #9A6514; }
+.r-cambios b.menos { color: var(--tierra-tinta, #665C51); }
+.r-pie-doble { display: flex; gap: 12px; }
+.r-pie-doble .boton { flex: 1; min-height: 60px; font-size: 24px; }
+.r-pie-doble .boton[disabled] { opacity: .45; box-shadow: none; }
+.hoja .botones.r-pie-doble { flex-direction: row; }
+.hoja .r-pie-doble .boton { min-height: 56px; font-size: 22px; }
+.hoja .r-pie-doble .boton.plano { background: var(--basalto-3); color: var(--harina-texto); }
+
+/* ── Ajustes: ideas de Gofio (tablero 52) ── */
+.rd-ajustes .a-intro { margin: -2px 0 4px; font-size: var(--t13); line-height: 1.4; color: var(--tierra-tinta, #665C51); text-wrap: pretty; }
+.rd-ajustes .a-intro-pie { margin-top: 8px; }
+
+/* ── Hoy: la idea de Gofio y «Hoy, descanso» (tableros 51 y 52) ── */
+.idea-gofio { margin: 0 -8px 14px; border: 2px solid var(--millo); }
+.idea-gofio .rd-sobre { color: var(--millo); }
+.idea-gofio p { margin: 8px 0 0; font-size: var(--t17); line-height: 1.4; text-wrap: pretty; }
+.idea-gofio .idea-tit { display: block; margin-top: 6px; font-size: var(--t28); line-height: 1; }
+.idea-gofio .idea-nota { font-size: var(--t13); color: var(--piedra); }
+.idea-botones { display: flex; gap: 10px; margin-top: 16px; }
+.idea-botones .boton { flex: 1; min-height: 50px; font-size: 20px; }
+.idea-botones .boton.plano { background: var(--basalto-3); color: var(--harina-texto); }
+.boton.millo { background: var(--millo); color: var(--basalto); box-shadow: 0 10px 26px -10px rgba(212,146,43,.8); }
+.boton.millo:active { box-shadow: 0 0 0 7px rgba(212,146,43,.25); }
+.hoy-descanso .hoy-titulo { max-width: 92%; }
+.hoy-descanso .descanso-tarjeta { margin: 4px -8px 0; }
+.descanso-tarjeta p { margin: 8px 0 0; font-size: var(--t17); line-height: 1.4; }
+.descanso-tarjeta .millo { color: var(--millo); }
+.descanso-cifras { display: flex; gap: 32px; margin-top: 16px; }
+.descanso-cifras b { display: block; font-size: var(--t40); line-height: 1; }
+.descanso-cifras small { display: block; margin-top: 4px; font-size: var(--t13); color: var(--piedra); }
+.descanso-vienes { margin: 18px 0 0; font-size: var(--t15); color: var(--tierra-tinta, #665C51); }
+.hoy-pie-descanso { display: flex; flex-direction: column; gap: 6px; }
+.descanso-vienes .enlace { display: block; min-height: 44px; margin-top: 2px; font-weight: 700; color: var(--almagre-tinta, #A43B29); }
+.hoy-descanso .hoy-pie { background: linear-gradient(to bottom, rgba(241,230,210,0), var(--harina) 46%); }
+.hoja .hoja-grupo + .opciones { margin-top: 0; }
+
+/* ── La molienda libre (tablero 51) ── */
+.pantalla.libre { --f-abajo: calc(var(--abajo) + 20px); padding-bottom: var(--f-abajo); }
+.libre { --fondo: var(--basalto); }
+.libre-reloj { font-size: var(--t17); color: var(--piedra); }
+.libre-titulo { margin: 14px 0 0; font-size: var(--titular-2); line-height: .95; }
+.libre-sub { margin: 8px 0 0; font-size: var(--t15); color: var(--piedra); }
+.libre-lista { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.libre .libre-fila { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border-radius: var(--r16); background: var(--basalto-2); text-align: left; transition: transform .14s var(--curva-salida); }
+.libre-fila:active { transform: scale(.98); }
+.libre-fila.ahora { box-shadow: inset 0 0 0 2px var(--millo); }
+.libre-fila .ej-mat { width: 40px; height: 40px; border-radius: 50%; background: var(--basalto-3); color: var(--millo); }
+.libre-txt { flex: 1; min-width: 0; }
+.libre-txt b { display: block; font-size: var(--t17); }
+.libre-txt small { display: block; margin-top: 2px; font-size: var(--t13); color: var(--piedra); }
+.libre-fila .granos { flex: none; }
+.libre-anadir { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin-top: 12px; border: 2px dashed var(--basalto-3); border-radius: var(--r16); font-size: var(--t15); font-weight: 700; color: var(--harina-texto); transition: transform .14s var(--curva-salida); }
+.libre-anadir svg { width: 18px; height: 18px; color: var(--millo); }
+.libre-anadir:active { transform: scale(.98); }
+.libre-nota { margin: 8px 0 0; font-size: var(--t13); color: var(--piedra); }
+.libre .relleno { flex: 1; }
+
+/* ── Apuntar un entreno de otro día (tablero 51) ── */
+.apuntar-dias { flex-wrap: nowrap; overflow-x: auto; margin: 10px -24px 0; padding: 0 24px 4px; gap: 8px; scrollbar-width: none; }
+.apuntar-dias::-webkit-scrollbar { display: none; }
+.apuntar-dia { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 64px; padding: 0; border-radius: 14px; }
+.apuntar-dia small { font-size: 12px; font-weight: 600; opacity: .8; }
+.apuntar-dia b { font-size: 22px; line-height: 1.1; }
+.apuntar-dia[aria-pressed="true"] { background: var(--millo); color: var(--basalto); }
+.apuntar-que { flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.apuntar-ej { margin-top: 16px; }
+.apuntar-nom { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.apuntar-nom .ej-mat { width: 32px; height: 32px; color: var(--millo); }
+.apuntar-nom b { font-size: var(--t17); }
+.apuntar-nom small { width: 100%; padding-left: 42px; margin-top: -6px; font-size: var(--t13); color: var(--piedra); }
+.apuntar-series { list-style: none; margin: 10px 0 0; padding: 0; }
+.apuntar-series li { display: grid; grid-template-columns: 52px 1fr 1fr; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--basalto-3); }
+.apuntar-series li > span { font-size: var(--t13); color: var(--piedra); }
+.apuntar-series label { display: flex; align-items: baseline; gap: 6px; }
+.apuntar-series .campo { width: 72px; height: 44px; font-size: 20px; font-weight: 700; text-align: center; }
+.apuntar-series small { font-size: var(--t13); color: var(--piedra); }
+.apuntar-mas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px; }
+.apuntar-mas .enlace { min-height: 44px; font-size: var(--t15); font-weight: 700; color: var(--millo); }
+.apuntar-anadir { margin-top: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .r-juntar, .r-prop-b, .libre-fila, .libre-anadir, .rd-rutina .juntando li { transition: none; }
+}

@@ -166,11 +166,20 @@ export function prescripcion(slot, vuelta = vueltaHoy()) {
 /** R15 · Qué toca hoy (y el porqué), con la plantilla del usuario. */
 export function planDeHoy(fecha = hoy(), ahora = Date.now()) {
   const plantilla = ajuste('plantilla');
-  const plan = G.planificar({
-    plantilla, series: seriesHechas(), sesiones: sesionesHechas(), hoy: fecha, ahora,
-    diasPorSemana: ajuste('diasPorSemana'), diasPorDefecto: ajuste('diasDisponibles') ?? 3, minutos: ajuste('minutos'),
-    quedoSinHacer: quedoSinHacer(fecha),
-  });
+  // v1.13 (G215) · El plan del día se fija la primera vez que lo ves: no cambia a media tarde porque pasen horas. Se vuelve
+  // a calcular si cambia algo de verdad (una molienda nueva o apuntada, tu rutina, los días o los minutos).
+  const huella = `${fecha}|${sesionesHechas().map((s) => s.id).join(',').length}|${sesionesHechas().length}|${JSON.stringify(plantilla).length}|${ajuste('diasPorSemana')}|${ajuste('minutos')}`;
+  const fijo = estado.ajustes.planFijo;
+  let plan;
+  if (fecha === hoy() && fijo?.huella === huella && fijo.plan) plan = fijo.plan;
+  else {
+    plan = G.planificar({
+      plantilla, series: seriesHechas(), sesiones: sesionesHechas(), hoy: fecha, ahora,
+      diasPorSemana: ajuste('diasPorSemana'), diasPorDefecto: ajuste('diasDisponibles') ?? 3, minutos: ajuste('minutos'),
+      quedoSinHacer: quedoSinHacer(fecha),
+    });
+    if (fecha === hoy()) { try { ponerAjuste('planFijo', { huella, plan: JSON.parse(JSON.stringify(plan)) }); } catch { /* sin guardar, se calcula otra vez */ } }
+  }
   // v1.13 (G215) · «Hoy, descanso»: la propuesta de siempre va dentro, para «Entrenar igual».
   if (plan.tipo === 'descanso') {
     const pr = plan.propuesta;
@@ -227,12 +236,15 @@ export function porQue(plan) {
 }
 
 /** Empieza una sesión con una lista de ejercicios. */
-export async function empezarSesion({ diaId, nombre, ejercicios, modo = 'normal' }) {
+export async function empezarSesion({ diaId, nombre, ejercicios, modo = 'normal', libre = false }) {
   const vuelta = vueltaHoy();
   const s = {
     id: D.id(), fecha: hoy(), diaId, nombre, modo, vuelta: vuelta.tipo, inicio: Date.now(), fin: null, estado: 'en-curso',
-    plan: ejercicios.map((e) => ({ ej: e.ej, series: e.series, repMin: e.repMin, repMax: e.repMax, ...(e.original ? { original: e.original } : {}), ...(e.como ? { como: e.como } : {}), ...(e.descanso ? { descanso: e.descanso } : {}), ...(e.anadido ? { anadido: true } : {}), ...(e.diaMalo ? { diaMalo: true, rir: e.rir } : {}) })),
+    plan: ejercicios.map((e) => ({ ej: e.ej, series: e.series, repMin: e.repMin, repMax: e.repMax, ...(e.original ? { original: e.original } : {}), ...(e.como ? { como: e.como } : {}), ...(e.descanso ? { descanso: e.descanso } : {}), ...(e.anadido ? { anadido: true } : {}), ...(e.diaMalo ? { diaMalo: true, rir: e.rir } : {}), ...(e.bajada ? { bajada: e.bajada } : {}) })),
+    ...(libre ? { libre: true } : {}),
   };
+  // v1.1 (tablero 50) · Las superseries de tu rutina se quedan si los dos siguen juntos en la lista de hoy.
+  ejercicios.forEach((e, k) => { if (e.conSiguiente && ejercicios[k + 1] && (e.conSiguiente === true || e.conSiguiente === ejercicios[k + 1].ej || e.conSiguiente === ejercicios[k + 1].original)) s.plan[k].conSiguiente = s.plan[k + 1].ej; });
   // La vuelta larga recorta series desde el principio (R14); la descarga, a la mitad (R13).
   if (vuelta.tipo === 'larga') s.plan = s.plan.map((p) => ({ ...p, series: Math.max(1, Math.round(p.series * vuelta.factorSeries)) }));
   else if (descargaActiva() && modo !== 'dia-malo') { s.modo = 'descarga'; s.plan = s.plan.map((p) => ({ ...p, series: Math.max(1, Math.round(p.series / 2)) })); }
@@ -289,8 +301,9 @@ export const quitarPorHoy = hastaAqui;
 /** G124 · «Luego»: el ejercicio va al final del orden. */
 export function mandarAlFinal(sesion, k) { sesion.orden = [...ordenDe(sesion).filter((x) => x !== k), k]; }
 
-export async function guardarSerie(sesion, i, { peso, reps, rir, sobraban = null }) {
+export async function guardarSerie(sesion, i, { peso, reps, rir, sobraban = null, bajadas = null }) {
   const s = { id: D.id(), sesionId: sesion.id, slot: i, ejercicioId: sesion.plan[i].ej, fecha: sesion.fecha, ts: Date.now(), peso, reps, rir };
+  if (bajadas?.length) s.bajadas = bajadas.map((b) => ({ peso: b.peso, reps: b.reps }));   // v1.1 · la descendente (tablero 50)
   if (sobraban > 4) s.sobraban = sobraban;   // G183 · «¿Cuántas más?»: lo usa la siguiente serie (R29); la fuerza estimada sigue con el 4
   const como = comoHago(s.ejercicioId, sesion.plan?.[i]); if (como) s.como = como;   // G178 · el agarre, las manos o los pies de esa serie
   estado.series.push(s);
@@ -533,3 +546,71 @@ export function mejorReciente(ejId, hoyF = hoy(), como = null) {
   const desde = G.sumarDias(hoyF, -42), c = cuerpoDe(ejId);
   return estado.series.filter((x) => x.ejercicioId === ejId && x.fecha >= desde && G.hechoAsi(como)(x)).reduce((m, x) => Math.max(m, G.e1rm(x.peso + c, x.reps, x.rir)), 0);
 }
+
+// ── v1.1 · Terminarla (G214-G216) ──────────────────────────────────────────────────────────────────────────
+
+/** Tablero 49 · Lo que Gofio propone para una rutina (o la tuya), con tus minutos y lo que cuidas. */
+export const propuestas = (plantilla = ajuste('plantilla')) => G.propuestasRutina(plantilla, { minutos: ajuste('minutos'), cuidar: ajuste('cuidar').partes });
+export const enfocarRutina = (plantilla, foco) => G.enfocar(plantilla, foco, { minutos: ajuste('minutos'), cuidar: ajuste('cuidar').partes });
+
+/** Tablero 51 · Molienda libre: empiezas en blanco y añades con la tolva. Cuenta como cualquier molienda. */
+export async function empezarLibre() {
+  return empezarSesion({ diaId: null, nombre: 'Molienda libre', ejercicios: [], libre: true });
+}
+
+/** Tablero 51 · Hasta cuándo se puede apuntar un entreno de otro día: el lunes de la semana pasada (G216). */
+export const primerDiaApuntable = (fecha = hoy()) => G.sumarDias(G.lunesDe(fecha), -7);
+/**
+ * Tablero 51 · Apuntar un entreno de otro día: solo los números, sin descansos ni avisos. Cuenta en esa semana, en tus pesos
+ * y en la recuperación. `ejercicios`: [{ ej, repMin?, repMax?, series: [{ peso, reps }] }]. La reserva no se sabe: va vacía.
+ */
+export async function apuntarOtroDia({ fecha, diaId = null, nombre = 'Molienda apuntada', ejercicios }) {
+  if (fecha < primerDiaApuntable() || fecha > hoy()) throw new Error('Solo se puede apuntar de la semana pasada a hoy.');
+  const conSeries = ejercicios.filter((e) => e.series.some((x) => x.reps > 0));
+  if (!conSeries.length) return null;
+  const inicio = new Date(`${fecha}T18:00:00`).getTime();
+  const nSeries = conSeries.reduce((n, e) => n + e.series.filter((x) => x.reps > 0).length, 0);
+  const s = {
+    id: D.id(), fecha, diaId, nombre, modo: 'normal', vuelta: 'normal', inicio, fin: inicio + Math.max(1, Math.round(G.minutosDe(conSeries.map((e) => ({ ej: e.ej, series: e.series.length }))))) * 60000,
+    estado: 'hecha', apuntada: true,
+    plan: conSeries.map((e) => { const b = G.slotNuevo(e.ej); return { ej: e.ej, series: e.series.filter((x) => x.reps > 0).length, repMin: e.repMin ?? b.repMin, repMax: e.repMax ?? b.repMax }; }),
+  };
+  let t = inicio;
+  const nuevas = [];
+  conSeries.forEach((e, k) => e.series.filter((x) => x.reps > 0).forEach((x) => {
+    t += Math.round((s.fin - inicio) / Math.max(1, nSeries));
+    nuevas.push({ id: D.id(), sesionId: s.id, slot: k, ejercicioId: e.ej, fecha, ts: t, peso: x.peso ?? null, reps: x.reps, rir: null, apuntada: true });
+  }));
+  estado.sesiones.push(s); estado.sesiones.sort((a, b) => a.inicio - b.inicio);
+  estado.series.push(...nuevas); estado.series.sort((a, b) => a.ts - b.ts);
+  await D.guardar('sesiones', s);
+  for (const x of nuevas) await D.guardar('series', x);
+  return s;
+}
+
+/** Tablero 52 · Ideas de Gofio: cambiar algún ejercicio (encendido) y una semana a tope (apagada al empezar, G216). */
+export const ideasCambio = () => ajuste('ideaCambio') !== false;
+export const ideasTope = () => ajuste('ideaTope') === true;
+/** La semana a tope en marcha: la última serie de cada ejercicio, al fallo. */
+export function topeActivo(fecha = hoy()) { const t = ajuste('tope'); return !!t && fecha >= t.desde && fecha <= t.hasta; }
+/** La idea de cambiar un ejercicio, para la molienda de hoy (`enHoy`: sus ejercicios). */
+export function ideaCambioHoy(enHoy) {
+  if (!ideasCambio()) return null;
+  return G.ideaCambio({ plantilla: ajuste('plantilla'), series: seriesHechas(), hoy: hoy(), ultima: ajuste('ideaCambioUltima') ?? null, cuidar: ajuste('cuidar').partes, enHoy });
+}
+export async function aceptarCambio(idea) {
+  await cambiarEnPlantilla(idea.viejo, idea.nuevo);
+  await ponerAjuste('ideaCambioUltima', hoy());
+}
+export const apartarCambio = () => ponerAjuste('ideaCambioUltima', hoy());
+export function ideaTopeHoy() {
+  if (!ideasTope()) return null;
+  const t = ajuste('tope');
+  return G.ideaTope({ fechas: sesionesHechas().map((s) => s.fecha), hoy: hoy(), ultima: ajuste('ideaTopeUltima') ?? (t ? t.hasta : null), activa: topeActivo() || (t && t.desde > hoy()), descarga: descargaActiva() || (ajuste('descarga')?.desde > hoy()) });
+}
+export async function aceptarTope(idea) {
+  await ponerAjuste('tope', { desde: idea.desde, hasta: idea.hasta });
+  await ponerAjuste('descarga', idea.descarga);   // R13 · la semana suave de después
+  await ponerAjuste('ideaTopeUltima', idea.hasta);
+}
+export const apartarTope = () => ponerAjuste('ideaTopeUltima', hoy());

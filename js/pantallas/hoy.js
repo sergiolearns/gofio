@@ -2,7 +2,8 @@
 // vuelta tras días sin ir (R14) y modo «día malo» (R21). Arriba, la muela gigante: un círculo de verdad que gira.
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, planDeHoy, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
-  siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion, comoHago, modoEsfuerzo } from '../logica.js';
+  siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion, comoHago, modoEsfuerzo,
+  empezarLibre, ideaCambioHoy, aceptarCambio, apartarCambio, ideaTopeHoy, aceptarTope, apartarTope, topeActivo, seriesHechas } from '../logica.js';
 import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe, colocarGrano } from '../ui.js';
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
@@ -15,6 +16,7 @@ import { pegarPasos } from './pasos.js';
 import { toque } from '../sonidos.js';
 import * as S from '../sonidos.js';
 import { descansoEnCurso, molienda } from '../avisos.js';
+import { hojaApuntar } from './libre.js';
 
 let diaMaloActivo = false;
 let eleccion = null; // {fecha, diaId|'combinada'} si el usuario eligió «Otro día»
@@ -53,12 +55,14 @@ export function hoyPantalla(params = {}, nav) {
   // Una molienda empezada sin ninguna serie guardada no cuenta: se deshace al volver a casa (no se pierde nada).
   const mantener = params.mantener; delete params.mantener;   // la que acaba de abrir el primer arranque
   // G117: tampoco se deshace si ya tostaste, arrimaste alguna piedra o estabas moliendo la primera (iOS pudo recargar la app).
-  const empezada = (x) => seriesDe(x.id).length || x.descanso || x.moliendo || x.tostado || x.tostados?.length || x.calentamientos?.length;
+  const empezada = (x) => seriesDe(x.id).length || x.descanso || x.moliendo || x.tostado || x.tostados?.length || x.calentamientos?.length || (x.libre && x.plan.length);
   if (enCurso && enCurso.id !== mantener && !empezada(enCurso)) { descartarSesion(enCurso); enCurso = null; }
   const hechaHoy = sesionesHechas().filter((s) => s.fecha === fecha).at(-1);
   const mostrarHecho = !!hechaHoy && !enCurso && !eleccion && !diaMaloActivo;
   const planBruto = planDeHoy(fecha);
-  // v1.13 · «Hoy, descanso»: hasta que llegue su pantalla (tablero de la v1.1), Hoy enseña la propuesta y el porqué lo dice.
+  // v1.1 (tablero 51) · «Hoy, descanso»: su pantalla, con «Entrenar igual» (que enseña la propuesta de siempre).
+  const igual = ajuste('entrenarIgual') === fecha;
+  if (planBruto.tipo === 'descanso' && !enCurso && !mostrarHecho && !eleccion && !diaMaloActivo && !igual) return hoyDescanso(planBruto, fecha, nav);
   const plan = planBruto.tipo === 'descanso' ? { ...planBruto.propuesta, razon: planBruto.razon, motivo: planBruto.motivo, descanso: true } : planBruto;
   const plantilla = ajuste('plantilla');
 
@@ -102,6 +106,7 @@ export function hoyPantalla(params = {}, nav) {
   let etiqueta = 'La molienda de hoy';
   if (enCurso) { porque = `<b>Molienda a medias.</b>Llevas ${hechasTotal} de ${totalSeries} granos. Sigue donde lo dejaste.`; etiqueta = 'La molienda de ahora'; }
   else if (diaMaloActivo) { porque = 'Día malo: un fisco de lo importante. Cuenta igual.'; etiqueta += ', día malo'; }
+  else if (topeActivo() && vuelta.tipo !== 'larga') { porque = '<b>Semana a tope.</b>La última serie de cada ejercicio, al fallo. Si algo molesta, para.'; etiqueta += ', a tope'; }
   else if (descargaActiva() && vuelta.tipo !== 'larga') { porque = '<b>Semana de descarga.</b>La mitad de series, un 10 % menos y más margen.'; etiqueta += ', descarga'; }
   else if (vuelta.tipo === 'larga' && vuelta.inicio) { porque = `<b>${sesionesHechas().length ? 'Tu primera semana.' : 'Tu primera molienda.'}</b>Empiezas suave: dos tercios de las series y guardándote repes.`; etiqueta += ', primera semana'; }
   else if (vuelta.tipo === 'larga') { porque = `<b>${vuelta.desde ? 'Semana de vuelta.' : '¡Ños, cuánto tiempo!'}</b>Hoy, suave: un 10 % menos y con margen.`; etiqueta += ', vuelta'; }
@@ -129,7 +134,7 @@ export function hoyPantalla(params = {}, nav) {
       <span class="der">${granos(Math.min(hechasHueco[i], p.series), p.series, -1, { clase: 'millo' })}<span class="rango">${rep}</span><b class="carga cifra num${p.peso == null ? ' vacia' : ''}">${p.accion === 'subir' && !p.descarga && p.vuelta !== 'larga' ? `<i class="sube-peso" title="Hoy sube">${icono('sube')}</i>` : ''}${p.peso == null ? '—' : kg(p.peso)}</b></span></div></li>`;
   }).join('');
 
-  let cabezaTexto, cuerpo;
+  let cabezaTexto, cuerpo, idea = null;
   if (mostrarHecho) {
     // G145 · La molienda hecha: una tarjeta con los granos, el tiempo y la marca, el sello estampado encima y, debajo,
     // lo que moliste. (Antes, G110: un papel con dientes de sierra.)
@@ -174,7 +179,13 @@ export function hoyPantalla(params = {}, nav) {
         ${ayudaReserva}
       </div>`;
     }
-    cuerpo = `${primero}
+    // v1.1 (tablero 52) · Una idea de Gofio, como tarjeta sobre la molienda: la semana a tope o cambiar un ejercicio.
+    idea = enCurso || diaMaloActivo || mostrarHecho ? null : (() => { const t = ideaTopeHoy(); if (t) return { tipo: 'tope', ...t }; const c = ideaCambioHoy(ejercicios.map((e) => e.ej)); return c ? { tipo: 'cambio', ...c } : null; })();
+    const tarjetaIdea = !idea ? '' : idea.tipo === 'tope'
+      ? `<div class="rd-tarjeta idea-gofio" data-idea><span class="rd-sobre">Una idea de Gofio</span><b class="titular idea-tit">¿Una semana a tope?</b><p>${idea.desde === fecha ? 'Desde hoy' : 'Desde el lunes'}, la última serie de cada ejercicio, <b>al fallo</b>. La siguiente semana, suave, para recuperar.</p><p class="idea-nota">No da más músculo que dejar 1 o 2: es para variar y medirte. Si algo molesta, para.</p><div class="idea-botones"><button class="boton plano" type="button" data-idea-no>Ahora no</button><button class="boton millo" type="button" data-idea-si>${idea.desde === fecha ? 'Desde hoy' : 'Desde el lunes'}</button></div></div>`
+      : (() => { const v = G.ejercicio(idea.viejo), nu = G.ejercicio(idea.nuevo);
+        return `<div class="rd-tarjeta idea-gofio" data-idea><span class="rd-sobre">Una idea de Gofio</span><p>Llevas ${idea.semanas} semanas haciendo ${esc(nombreCorto(v).toLowerCase())}. ¿Pruebas con <b>${esc(nombreCorto(nu).toLowerCase())}</b>? ${idea.distinto ? 'Trabaja el mismo músculo.' : 'Es el mismo movimiento, con otro material.'}</p><div class="idea-botones"><button class="boton plano" type="button" data-idea-no>Ahora no</button><button class="boton millo" type="button" data-idea-si>Cambiar</button></div></div>`; })();
+    cuerpo = `${tarjetaIdea}${primero}
       <div class="fila-titulo"><h2>${resto.length ? (enCurso ? 'Lo demás' : 'Después') : ''}</h2>${enCurso ? '' : '<button class="enlace" data-otro type="button">Otro día</button>'}</div>
       ${resto.length ? `<ul class="lista-hoy">${filas}</ul>` : ''}
       <button class="hoy-anadir" type="button" data-anadir data-son="0">${icono('mas')}Añadir ejercicio</button>
@@ -276,10 +287,24 @@ export function hoyPantalla(params = {}, nav) {
   } }));
   nodo.querySelector('[data-resumen]')?.addEventListener('click', () => nav.ir('hecho', { sesionId: hechaHoy.id, soloVer: true }));
   nodo.querySelectorAll('[data-otro]').forEach((b) => b.addEventListener('click', () => otroDia(plan, nav)));
+  // v1.1 (tablero 52) · La idea: «Cambiar» (o «Desde el lunes») la acepta; «Ahora no» la aparta hasta dentro de unas semanas.
+  nodo.querySelector('[data-idea-si]')?.addEventListener('click', async () => {
+    vibrar(); S.suena('guardar');
+    if (idea.tipo === 'tope') { await aceptarTope(idea); avisar(idea.desde === fecha ? 'Semana a tope, desde hoy. La siguiente, suave.' : 'Semana a tope desde el lunes. La siguiente, suave.'); }
+    else { await aceptarCambio(idea); avisar(`${nombreCorto(G.ejercicio(idea.nuevo))}, en tu rutina.`); }
+    nav.refrescar();
+  });
+  nodo.querySelector('[data-idea-no]')?.addEventListener('click', async () => {
+    vibrar(); if (idea.tipo === 'tope') await apartarTope(); else await apartarCambio();
+    const t = nodo.querySelector('[data-idea]');
+    if (t && !reduceMovimiento()) await t.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px) scale(.98)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished;
+    nav.refrescar();
+  });
   nodo.querySelector('[data-empezar]')?.addEventListener('click', async (e) => {
     const boton = e.currentTarget; if (boton.dataset.va) return; boton.dataset.va = '1';
     vibrar();
     let s = enCurso;
+    if (enCurso?.libre) { nav.ir('libre', { sesionId: enCurso.id }); return; }   // tablero 51
     const enOrden = [...(i0 >= 0 ? [ejercicios[i0]] : []), ...(ulHoy ? [...ulHoy.querySelectorAll('li[data-i]')].map((li) => ejercicios[Number(li.dataset.i)]) : resto.map((i) => ejercicios[i]))];
     if (!s && !enOrden.length) { delete boton.dataset.va; return; }   // sin ejercicios no hay molienda (G136)
     if (!s) s = await empezarSesion({ diaId: sesion.diaId, nombre: sesion.nombre + (diaMaloActivo ? ' (día malo)' : ''), ejercicios: enOrden, modo: diaMaloActivo ? 'dia-malo' : sesion.tipo === 'combinada' ? 'combinada' : 'normal' });
@@ -646,13 +671,78 @@ function otroDia(plan, nav) {
   });
   if (plan.tipo === 'combinada') opciones.unshift(`<li><button type="button" data-dia="combinada"><span class="que"><b>Combinada</b><span>${plan.razon === 'recuperacion' ? 'Lo que falta, con lo que está fresco' : 'Lo que más falta, en una'}</span></span><span class="marca">Toca hoy</span></button></li>`);
   const malo = `<li><button type="button" data-malo><span class="icono-fila">${icono('malo')}</span><span class="que"><b>${diaMaloActivo ? 'Volver a lo normal' : 'Día malo'}</b><span>${diaMaloActivo ? 'La molienda entera' : 'Un fisco de lo importante. Cuenta igual.'}</span></span></button></li>`;
-  const { nodo, cerrar } = hoja(`<h2>Otro día</h2><p class="sub">Elige tú.</p><ul class="opciones">${malo}${opciones.join('')}</ul>`);
+  // v1.1 (tablero 51) · Arriba, lo nuevo: la molienda libre y apuntar un entreno de otro día. Debajo, tu rutina como siempre.
+  const nuevo = `<li><button type="button" data-libre><span class="icono-fila">${icono('mas')}</span><span class="que"><b>Molienda libre</b><span>Empiezas en blanco y apuntas lo que hagas</span></span></button></li>
+    <li><button type="button" data-apuntar><span class="icono-fila">${icono('nota')}</span><span class="que"><b>Apuntar un entreno de otro día</b><span>Lo que hiciste y no apuntaste</span></span></button></li>`;
+  const { nodo, cerrar } = hoja(`<h2>Otro día</h2><p class="sub">Elige tú.</p><ul class="opciones">${nuevo}</ul><h3 class="hoja-grupo">De tu rutina</h3><ul class="opciones">${opciones.join('')}${malo}</ul>`);
   escalonar(nodo.querySelectorAll('.opciones li'), { desde: 120, retraso: 35 });
+  nodo.querySelector('[data-libre]').addEventListener('click', async () => {
+    cerrar(); vibrar();
+    const s = await empezarLibre();
+    setTimeout(() => nav.ir('libre', { sesionId: s.id }), 200);
+  });
+  nodo.querySelector('[data-apuntar]').addEventListener('click', () => { cerrar(); setTimeout(() => hojaApuntar({ alGuardar: () => nav.refrescar() }), 220); });
   nodo.querySelector('[data-malo]').addEventListener('click', () => { diaMaloActivo = !diaMaloActivo; guardarEleccion(); cerrar(); vibrar(); nav.refrescar(); });
   nodo.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => {
     eleccion = { fecha: hoy(), diaId: b.dataset.dia }; diaMaloActivo = false; guardarEleccion();
     cerrar(); vibrar(); nav.refrescar();
   }));
+}
+
+/** v1.1 (tablero 51) · «Hoy, descanso»: hasta cuándo se recupera cada cosa, qué toca mañana y «Entrenar igual». */
+function hoyDescanso(plan, fecha, nav) {
+  const rec = plan.recuperacion ?? G.recuperacion(seriesHechas(), Date.now());
+  const PIERNA = ['cuadriceps', 'isquios', 'gluteo'];
+  const cuando = (ts) => { const f = G.hoyLocal(new Date(ts)); const d = G.diasEntre(fecha, f); return d <= 1 ? 'mañana' : d === 2 ? 'pasado mañana' : `el ${G.NOMBRE_DIA[G.diaSemana(f)]}`; };
+  // Lo que se recupera, agrupado como se dice en casa: la pierna junta; el resto, por su nombre corto.
+  const grupos = new Map();
+  for (const [m, r] of Object.entries(rec)) {
+    if (!r.recuperando) continue;
+    const k = PIERNA.includes(m) ? 'la pierna' : ({ dorsal: 'la espalda', gemelos: 'los gemelos', lumbares: 'los lumbares', aductores: 'los aductores' })[m] ?? `el ${musculoCorto(m)}`;
+    grupos.set(k, Math.max(grupos.get(k) ?? 0, r.hasta));
+  }
+  // Lo que se recupera a la vez va junto: «la pierna, hasta el sábado; el pecho y la espalda, hasta mañana».
+  const porDia = new Map();
+  for (const [k, h] of grupos) { const c = cuando(h); porDia.set(c, { h: Math.max(porDia.get(c)?.h ?? 0, h), ks: [...(porDia.get(c)?.ks ?? []), k] }); }
+  const y = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
+  const lista = [...porDia.entries()].sort((a, b) => b[1].h - a[1].h).slice(0, 3).map(([c, x]) => `${y(x.ks.slice(0, 3))}, hasta ${c}`);
+  const porque = plan.razon === 'semana-hecha' ? 'Semana hecha: ya fuiste los días que tocaban y le falta poco.' : lista.length ? `Todo se recupera aún: ${lista.join('; ')}.` : 'Todo se recupera aún.';
+  let manana = '';
+  try { const m = G.sumarDias(fecha, 1); const pm = planDeHoy(m, Date.parse(m + 'T18:00:00')); manana = pm.tipo === 'descanso' ? (pm.propuesta?.diaId ? G.diaDe(ajuste('plantilla'), pm.propuesta.diaId)?.nombre ?? '' : '') : pm.nombre; } catch { /* sin plan */ }
+  const lunes = G.lunesDe(fecha);
+  const semana = sesionesHechas().filter((s) => s.fecha >= lunes && s.fecha <= fecha);
+  const dias = new Set(semana.map((s) => s.fecha)).size, series = semana.reduce((n, s) => n + seriesDe(s.id).length, 0);
+  const nombreDia = G.NOMBRE_DIA[G.diaSemana(fecha)];
+  const nodo = el(`<section class="hoy rd-hoy hoy-descanso" aria-labelledby="titulo-hoy">
+    <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
+    <header class="hoy-cabeza">
+      <div class="hoy-arriba"><b class="rd-fecha">${nombreDia[0].toUpperCase() + nombreDia.slice(1)} ${Number(fecha.slice(8))}</b></div>
+      <h1 class="titulo-gigante hoy-titulo" id="titulo-hoy">Hoy, descanso.</h1>
+      <p class="hoy-por-que">${esc(porque)}</p>
+    </header>
+    <div class="hoy-cuerpo">
+      <div class="rd-tarjeta descanso-tarjeta"><span class="rd-sobre">Descansar también es moler</span>
+        <p>El músculo crece mientras descansas.${manana ? ` Mañana, si vienes: <b class="millo">${esc(manana)}</b>.` : ''}</p>
+        <div class="descanso-cifras"><span><b class="cifra num">${dias}</b><small>${dias === 1 ? 'día esta semana' : 'días esta semana'}</small></span><span><b class="cifra num">${series}</b><small>series hechas</small></span></div></div>
+      <p class="descanso-vienes">${plan.razon === 'semana-hecha' ? '¿Vienes igual? Lo de hoy, de regalo.' : '¿Vienes igual? Con lo que está fresco sale una corta.'} <button class="enlace" type="button" data-otro-d>O elige otro día</button></p>
+      <div class="relleno"></div>
+      <div class="hoy-pie hoy-pie-descanso"><button class="boton oscuro" type="button" data-igual>Entrenar igual</button></div>
+    </div>
+  </section>`);
+  nodo.querySelector('[data-igual]').onclick = async () => { vibrar(); await ponerAjuste('entrenarIgual', fecha); nav.refrescar(); };
+  nodo.querySelector('[data-otro-d]').onclick = async () => { await ponerAjuste('entrenarIgual', fecha); otroDia({ ...plan.propuesta, recuperacion: rec }, nav); };
+  return {
+    nodo, pestana: 'hoy', cinta: false, clara: true,
+    alEntrar({ refresco } = {}) {
+      requestAnimationFrame(() => { ajustarTitulo(nodo.querySelector('.hoy-titulo'), window.innerHeight < 700 ? { max: 64, min: 36, lineas: 2, alto: 0.9 } : { max: 92, min: 56, lineas: 2, alto: 0.9 }); colocarGrano(nodo); });
+      if (refresco || reduceMovimiento()) return;
+      cuandoRevelada(() => {
+        nodo.querySelector('.rd-grano').animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
+        nodo.querySelectorAll('.hoy-titulo, .hoy-por-que').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80 + k * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+        escalonar(nodo.querySelectorAll('.descanso-tarjeta, .descanso-vienes, .hoy-pie > *'), { desde: 320, retraso: 50 });
+      });
+    },
+  };
 }
 
 export { estado };

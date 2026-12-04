@@ -63,6 +63,12 @@ export function ejerciciosDeGrupo(grupo, excluir = [], lista = EJERCICIOS) {
   return lista.filter((e) => !excluir.includes(e.id) && Object.entries(tabla(e)).some(([m, f]) => f === 1 && g[2].includes(m)));
 }
 
+/** v1.1 (tablero 49) · Los ejercicios de un músculo para «A la tolva, por el cuerpo»: los que lo tienen de principal. */
+export function ejerciciosDeMusculo(m, excluir = [], lista = EJERCICIOS) {
+  const tabla = (e) => (Object.values(e.musculos).some((f) => f === 1) ? e.musculos : lista.find((x) => x.id === e.parecidoA)?.musculos ?? {});
+  return lista.filter((e) => !e.oculto && !excluir.includes(e.id) && tabla(e)[m] === 1);
+}
+
 /**
  * R10 · Si añadir `nuevo` (un slot {ej, series}) a la sesión hace que algún músculo principal suyo pase del tope útil
  * (~11 fraccionales), devuelve cuánto llevaba y cuánto llevaría. Gofio lo dice, no lo impide.

@@ -21,4 +21,5 @@ export function diaMalo(ejercicios, catalogo = CATALOGO, { maxEjercicios = 3, se
  * R21 · Minutos aproximados de una lista de ejercicios (≈ 3 min por serie con descanso, R15.7). G187 (⚪): a una mano (o pierna)
  * la serie son los dos lados, así que su trabajo dura el doble: 4 min por serie en vez de 3.
  */
-export const minutosDe = (ejercicios, catalogo = CATALOGO) => ejercicios.reduce((s, e) => s + e.series * (catalogo[e.ej]?.unilateral ? 4 : 3), 0);
+// v1.1 (G214, ⚪) · En superserie, el segundo del par va sin descanso propio (el descanso es tras el par): cuenta la mitad.
+export const minutosDe = (ejercicios, catalogo = CATALOGO) => ejercicios.reduce((s, e, k) => s + e.series * (catalogo[e.ej]?.unilateral ? 4 : 3) * (ejercicios[k - 1]?.conSiguiente ? 0.5 : 1), 0);

@@ -1,7 +1,7 @@
 // Ajustes: copia de seguridad (exportar e importar), escalones de carga, cómo entreno, mis datos, rutina y créditos.
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
-import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas } from '../logica.js';
+import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas, propuestas, ideasCambio, ideasTope, topeActivo } from '../logica.js';
 import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as P from '../pasos.js';
 import { cambiarMeta, hojaAtajo } from './pasos.js';
@@ -11,7 +11,7 @@ import { hojaPalabras } from './palabras.js';
 import { fuentes } from './comida.js';
 import { hojaEsfuerzo, nombreModo, hojaMisEjercicios, hojaCuidar, textoCuidar } from './ejercicio.js';
 
-export const VERSION = '1.0.3';
+export const VERSION = '1.1.0';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -95,6 +95,7 @@ export function ajustesPantalla(_, nav) {
   const conMedidas = /prueba/.test(location.search) || sessionStorage.getItem('gofio-medidas') === '1';
   if (/prueba/.test(location.search)) sessionStorage.setItem('gofio-medidas', '1');
   const cargasN = Object.keys(ajuste('cargasIniciales')).length;
+  const nProps = propuestas(plantilla).length;   // v1.1 (tablero 49): cuántas propuestas hay para tu rutina
 
   const nodo = el(`<section class="ajustes rd-casa rd-ajustes" aria-labelledby="titulo-ajustes">
     ${GRANO_GRANDE}
@@ -112,8 +113,16 @@ ${instalacionVieja() ? `
 
     <h2 class="a-h2">Tu plan</h2>
     <ul class="a-lista">
-      <li><button class="a-fila" type="button" data-plan>${txt(esc(plantilla.propuesta ? 'La rutina de Gofio' : 'Tu rutina'), `${esc(objetivo)}. ${plantilla.dias.length} ${plantilla.dias.length === 1 ? 'día' : 'días'} de ${ajuste('minutos')} minutos: ${esc(lista(plantilla.dias.map((d) => d.nombre)))}.`)}<span class="a-enlace">Cambiar</span></button></li>
+      <li><button class="a-fila" type="button" data-plan>${txt(esc(plantilla.propuesta ? 'La rutina de Gofio' : 'Tu rutina'), `${esc(objetivo)}. ${plantilla.dias.length} ${plantilla.dias.length === 1 ? 'día' : 'días'} de ${ajuste('minutos')} minutos: ${esc(lista(plantilla.dias.map((d) => d.nombre)))}.`)}${nProps ? `<b class="r-insignia" aria-label="${nProps} propuestas de Gofio">${nProps}</b>` : CHEV}</button></li>
     </ul>
+
+    <h2 class="a-h2">Ideas de Gofio</h2>
+    <p class="a-intro">De vez en cuando, Gofio te propone algo distinto. Siempre lo decides tú.</p>
+    <ul class="a-lista">
+      <li><label class="a-fila">${txt('Cambiar algún ejercicio', 'Cada 6 semanas, cambiar 1 o 2 de los pequeños por otro que trabaje lo mismo: una variante o un ejercicio distinto. Variar un poco ayuda; variar mucho, no.')}${interruptor('data-idea-cambio', ideasCambio())}</label></li>
+      <li><label class="a-fila">${txt('Una semana a tope', `Cada 8 semanas, una semana con la última serie de cada ejercicio al fallo. Después, una semana suave.${topeActivo() ? ' Ahora estás en ella.' : ''}`)}${interruptor('data-idea-tope', ideasTope())}</label></li>
+    </ul>
+    <p class="a-intro a-intro-pie">Lo grande (sentadilla, press, peso muerto) no se cambia: ahí cuenta repetir para ver si progresas.</p>
 
     <h2 class="a-h2">Sonidos</h2>
     <ul class="a-lista">
@@ -247,7 +256,14 @@ ${instalacionVieja() ? `
     const hay = await window.gofioBuscarVersion?.();
     b.textContent = hay ? 'Actualizando…' : 'Ya tienes la última';
   };
-  $('[data-plan]').onclick = () => nav.ir('bienvenida', { paso: 'objetivo', desdeAjustes: true });
+  // v1.1 (tablero 49) · «Tu rutina»: tus días y las dos formas de ajustarla («Que la arme Gofio» vive ahí dentro).
+  $('[data-plan]').onclick = () => { vibrar(); nav.ir('rutina', { vista: 'dias', desde: 'ajustes', hub: true, vez: Date.now() }); };
+  // v1.1 (tablero 52) · Ideas de Gofio: dos interruptores.
+  $('[data-idea-cambio]').onchange = async (e) => { vibrar(); await ponerAjuste('ideaCambio', e.target.checked); };
+  $('[data-idea-tope]').onchange = async (e) => {
+    vibrar(); await ponerAjuste('ideaTope', e.target.checked);
+    if (!e.target.checked && topeActivo()) { await ponerAjuste('tope', null); avisar('Semana a tope parada. La de descarga sigue, por si la quieres.'); }
+  };
   // Al encender o apagar, la fila da un bote corto: se nota qué ha cambiado.
   nodo.querySelectorAll('.interruptor input').forEach((i) => i.addEventListener('change', () => pop(i.closest('.interruptor'), 1.08)));
   $('[data-borrar]').onclick = async () => {

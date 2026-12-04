@@ -27,8 +27,9 @@ export function volumen(items, catalogo = CATALOGO) {
   const v = vacio();
   for (const it of items) {
     const id = it.ej ?? it.ejercicioId;
-    // v1.13 (G215) · Una serie suelta ligera (4 o más en reserva) suma media; la bajada de una descendente, también media.
-    const n = (it.series ?? 1) * (it.rir != null && it.rir >= 4 ? 0.5 : 1) * (it.bajada ? 0.5 : 1);
+    // v1.13 (G215) · Una serie suelta ligera (4 o más en reserva) suma media. v1.1 (G214) · Una serie con bajadas (descendente)
+    // suma media serie más, tenga una bajada o varias (Sødal y cols. 2023; el «media» es criterio de Gofio).
+    const n = (it.series ?? 1) * (it.rir != null && it.rir >= 4 ? 0.5 : 1) + (it.bajadas?.length ? 0.5 : 0);
     for (const [m, f] of Object.entries(ejercicio(id, catalogo).musculos)) v[m] += f * n;
   }
   for (const m of IDS_MUSCULOS) v[m] = redondeo(v[m]);
