@@ -1,8 +1,8 @@
 // Service worker de Gofio: guarda la app para que funcione sin conexión (en el sótano del gimnasio).
 // Al publicar una versión nueva se cambia VERSION; la app avisa y el usuario decide cuándo actualizar.
-const VERSION = 'gofio-1.0.0';
+const VERSION = 'gofio-1.0.1';
 const ARCHIVOS = [
-  './', 'index.html', 'manifest.webmanifest',
+  './', 'index.html', 'legal.html', 'manifest.webmanifest',
   'css/variables.css', 'css/app.css',
   'letras/bricolage-grotesque-latin.woff2', 'letras/hanken-grotesk-latin.woff2',
   'iconos/apple-touch-icon.png', 'iconos/favicon-32.png', 'iconos/icono.svg', 'iconos/icono-192.png', 'iconos/icono-512.png',
@@ -44,6 +44,11 @@ self.addEventListener('fetch', (e) => {
   // llegar se ve en negro (con la barra millo arriba). Así que sale al momento la guardada, que ya trae la cortinilla, y
   // la de la red se guarda para la próxima vez. Si no hay guardada (la primera vez), de la red. Las versiones nuevas
   // siguen poniéndose solas al abrir (G93): la página nueva llega con su service worker nuevo.
+  // v1.0.1: «Lo legal» es otra página; se pide a la red (siempre la última) y, sin conexión, la guardada.
+  if (e.request.mode === 'navigate' && url.pathname.endsWith('/legal.html')) {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match('legal.html')));
+    return;
+  }
   if (e.request.mode === 'navigate') {
     const red = fetch(e.request, { cache: 'no-cache' }).then((r) => {
       if (r.ok) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put('index.html', copia)); }

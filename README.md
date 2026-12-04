@@ -2,7 +2,7 @@
 
 **Gofio** es una app de entrenamiento (y, más adelante, de comida) con base científica, hecha en Canarias. Dice qué toca hoy en el gimnasio, con cuánto peso y cuántas repeticiones, y lo recalcula con lo que pasa de verdad: si una semana solo vas dos días, te arma esos dos días lo mejor posible.
 
-Es un **proyecto personal** de [Sergio Learns](https://sergiolearns.com), hecho para su propio uso y documentado como una serie de artículos. Sergio dirige y es el sujeto de prueba; el código lo escribe Claude (Anthropic) con él.
+Es un **proyecto personal** de [SergioLearns](https://sergiolearns.com), hecho para su propio uso y documentado como una serie de artículos. Sergio dirige y es el sujeto de prueba; el código lo escribe Claude (Anthropic) con él.
 
 > **No es una app médica.** Gofio es una herramienta de bienestar: no diagnostica ni trata nada. Ante dolor en el pecho, mareo fuerte o dolor articular agudo, para y consulta a un profesional.
 

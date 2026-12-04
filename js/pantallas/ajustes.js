@@ -11,7 +11,7 @@ import { hojaPalabras } from './palabras.js';
 import { fuentes } from './comida.js';
 import { hojaEsfuerzo, nombreModo, hojaMisEjercicios, hojaCuidar, textoCuidar } from './ejercicio.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -173,7 +173,7 @@ ${instalacionVieja() ? `
       <p>Gofio ${VERSION}. Hecho en Canarias.</p>
       <button class="a-enlace" type="button" data-version>Buscar versión nueva</button>
     </div>
-    <p class="legal">App de bienestar, no médica. Si notas dolor en el pecho, mareo fuerte o dolor en una articulación, para y consulta. Letras: Bricolage Grotesque y Hanken Grotesk (licencia OFL). <a href="https://sergiolearns.com" target="_blank" rel="noopener">Hecho por Sergio Learns</a>.</p>
+    <p class="legal">App de bienestar, no médica. Si notas dolor en el pecho, mareo fuerte o dolor en una articulación, para y consulta. Letras: Bricolage Grotesque y Hanken Grotesk (licencia OFL). <a href="https://sergiolearns.com" target="_blank" rel="noopener">Hecho por SergioLearns</a>.</p>
   </section>`);
 
   const $ = (q) => nodo.querySelector(q);

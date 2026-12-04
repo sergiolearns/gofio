@@ -144,48 +144,60 @@ html.web #web{display:block}
 <nav id="pestanas" class="pestanas" aria-label="Secciones" hidden></nav>
 <div id="capa-hojas"></div>
 <div id="aviso" class="aviso" role="status" hidden></div>
-<!-- v1.0 · La puerta de entrada (G197, G201; tableros 42-43). En el navegador se ve esta página; instalada (o con «Pruébala
-     aquí»), la app. Sin nada de fuera: ni analíticas, ni cookies, ni letras de Google. -->
+<!-- v1.0 · La puerta de entrada (G197, G201-G204; tableros 42-43). En el navegador se ve esta página; instalada (o con
+     «Pruébala aquí»), la app. Sin nada de fuera: ni analíticas, ni cookies, ni letras de Google. -->
 <main id="web" class="web" hidden>
+  <div class="w-progreso" aria-hidden="true"><i data-progreso></i></div>
   <header class="w-barra" data-barra>
-    <a class="w-logo" href="#arriba" aria-label="Gofio, arriba"><img src="iconos/gofio-logo-claro.svg" alt="Gofio" width="110" height="45"></a>
-    <nav class="w-anclas" aria-label="Partes de la página"><a href="#que-hace">Qué hace</a><a href="#ciencia">La ciencia</a><a href="#como-se-hizo">Cómo se hizo</a></nav>
-    <a class="w-pild" href="#instalar" data-instalar>Instálala</a>
+    <a class="w-logo" href="#arriba" data-ancla aria-label="Gofio, arriba"><img src="iconos/gofio-logo-claro.svg" alt="Gofio" width="110" height="45"></a>
+    <nav class="w-anclas" aria-label="Partes de la página">
+      <span class="w-anclas-ficha" aria-hidden="true" data-ficha-ancla></span>
+      <a href="#que-hace" data-ancla>Qué hace</a><a href="#ciencia" data-ancla>La ciencia</a><a href="#como-se-hizo" data-ancla>Cómo se hizo</a>
+    </nav>
+    <a class="w-pild" href="#instalar" data-ancla data-instalar>Instálala</a>
   </header>
 
   <section class="w-hero" id="arriba">
     <div class="w-grano" aria-hidden="true"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div>
     <div class="w-hero-txt">
-      <h1 class="w-titular"><span class="w-linea">La fuerza</span><span class="w-linea">se muele.</span></h1>
-      <p class="w-lema">Tu entreno, tu comida y tus pasos, con ciencia detrás. Gratis, sin cuenta y sin anuncios.</p>
-      <div class="w-acciones">
-        <a class="w-boton" href="#instalar" data-instalar>Instálala gratis</a>
+      <p class="w-sello" data-entra><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(-14 12 12)" d="M12 3c4.2 0 6 3.6 6 7.6S15.6 21 12 21s-6-6.4-6-10.4S7.8 3 12 3z"/></svg>Hecha en Canarias. Gratis.</p>
+      <h1 class="w-titular"><span class="w-mascara"><span class="w-linea">La fuerza</span></span><span class="w-mascara"><span class="w-linea">se muele.</span></span></h1>
+      <p class="w-lema" data-entra>Tu entreno, tu comida y tus pasos, con ciencia detrás. Gratis, sin cuenta y sin anuncios.</p>
+      <div class="w-acciones" data-entra>
+        <a class="w-boton" href="#instalar" data-ancla data-instalar><span>Instálala gratis</span></a>
         <button class="w-enlace" type="button" data-probar>Pruébala aquí sin instalar</button>
       </div>
     </div>
     <div class="w-telefonos" data-inclina aria-hidden="true">
       <img class="w-muela" src="iconos/disco-millo.svg" alt="" width="520" height="520">
-      <figure class="w-tel w-tel-2" data-tel><img data-src="presentacion/semana.webp" alt="" width="720" height="1453"></figure>
-      <figure class="w-tel w-tel-1" data-tel><img data-src="presentacion/hoy.webp" alt="" width="720" height="1453"></figure>
+      <div class="w-escena" data-escena>
+        <figure class="w-tel w-tel-2"><img data-src="presentacion/semana.webp" alt="" width="720" height="1453"></figure>
+        <figure class="w-tel w-tel-1"><img data-src="presentacion/hoy.webp" alt="" width="720" height="1453"></figure>
+      </div>
+      <span class="w-sombra"></span>
     </div>
   </section>
 
+  <div class="w-cinta" aria-hidden="true"><div class="w-cinta-pista" data-cinta></div></div>
+
   <section class="w-sec" id="que-hace">
-    <p class="w-antetitulo" data-aparece>Qué hace</p>
-    <h2 class="w-tit" data-aparece>Te dice qué toca hoy. Y se adapta.</h2>
+    <header class="w-cab">
+      <p class="w-antetitulo" data-aparece>Qué hace</p>
+      <h2 class="w-tit"><span class="w-mascara"><span class="w-linea" data-linea>Te dice qué toca hoy.</span></span><span class="w-mascara"><span class="w-linea" data-linea>Y se adapta.</span></span></h2>
+    </header>
     <ul class="w-cosas">
-      <li data-aparece><span class="w-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6zM17.4 13.4a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0-3z"/></svg></span><h3>Lo de hoy, con su peso</h3><p>Qué ejercicios, cuántas series, con cuánto peso y cuántas repes. Si una semana vas menos, te la rearma.</p></li>
-      <li data-aparece><span class="w-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9.5L12 3l9 6.5v2.6L12 5.6l-9 6.5zM3 14.7l9-6.5l9 6.5v2.6l-9-6.5l-9 6.5zM3 19.9l9-6.5l9 6.5V22.5l-9-6.5l-9 6.5z"/></svg></span><h3>La siguiente serie, con lo que hiciste</h3><p>Si te sobraron repes, sube. Si fallaste, baja lo justo. No es una tabla fija.</p></li>
-      <li data-aparece><span class="w-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 5h19v2.2h-19zM4 8.4h16c0 4.2-3.6 7.4-8 7.4s-8-3.2-8-7.4zM6 17.5a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 1 1 0-4.4zM12 17.5a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 1 1 0-4.4zM18 17.5a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 1 1 0-4.4z"/></svg></span><h3>Tu comida y tu peso</h3><p>Aprende cuánto gastas de verdad con tu peso y lo que comes. Sin IMC.</p></li>
-      <li data-aparece><span class="w-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 2.5c2 0 3 2.2 3 4.6s-1 5-3 5s-3-2.6-3-5s1-4.6 3-4.6zM6.8 13.6c1.6 0 2.4 1.1 2.4 2.5s-.8 2.9-2.4 2.9s-2.4-1.5-2.4-2.9s.8-2.5 2.4-2.5zM16.8 5.5c2 0 3 2.2 3 4.6s-1 5-3 5s-3-2.6-3-5s1-4.6 3-4.6zM17.2 16.6c1.6 0 2.4 1.1 2.4 2.5s-.8 2.9-2.4 2.9s-2.4-1.5-2.4-2.9s.8-2.5 2.4-2.5z"/></svg></span><h3>Hacia dónde vas</h3><p>Tu peso y tu fuerza en unas semanas, siempre con su margen. Si aún no se puede decir, lo dice.</p></li>
+      <li class="w-carta" data-aparece><span class="w-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6zM17.4 13.4a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0-3z"/></svg></span><h3>Lo de hoy, con su peso</h3><p>Qué ejercicios, cuántas series, con cuánto peso y cuántas repes. Si una semana vas menos, te la rearma.</p></li>
+      <li class="w-carta" data-aparece><span class="w-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9.5L12 3l9 6.5v2.6L12 5.6l-9 6.5zM3 14.7l9-6.5l9 6.5v2.6l-9-6.5l-9 6.5zM3 19.9l9-6.5l9 6.5V22.5l-9-6.5l-9 6.5z"/></svg></span><h3>La siguiente serie, con lo que hiciste</h3><p>Si te sobraron repes, sube. Si fallaste, baja lo justo. No es una tabla fija.</p></li>
+      <li class="w-carta" data-aparece><span class="w-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 5h19v2.2h-19zM4 8.4h16c0 4.2-3.6 7.4-8 7.4s-8-3.2-8-7.4zM6 17.5a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 1 1 0-4.4zM12 17.5a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 1 1 0-4.4zM18 17.5a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 1 1 0-4.4z"/></svg></span><h3>Tu comida y tu peso</h3><p>Aprende cuánto gastas de verdad con tu peso y lo que comes. Sin IMC.</p></li>
+      <li class="w-carta" data-aparece><span class="w-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 2.5c2 0 3 2.2 3 4.6s-1 5-3 5s-3-2.6-3-5s1-4.6 3-4.6zM6.8 13.6c1.6 0 2.4 1.1 2.4 2.5s-.8 2.9-2.4 2.9s-2.4-1.5-2.4-2.9s.8-2.5 2.4-2.5zM16.8 5.5c2 0 3 2.2 3 4.6s-1 5-3 5s-3-2.6-3-5s1-4.6 3-4.6zM17.2 16.6c1.6 0 2.4 1.1 2.4 2.5s-.8 2.9-2.4 2.9s-2.4-1.5-2.4-2.9s.8-2.5 2.4-2.5z"/></svg></span><h3>Hacia dónde vas</h3><p>Tu peso y tu fuerza en unas semanas, siempre con su margen. Si aún no se puede decir, lo dice.</p></li>
     </ul>
-    <div class="w-galeria" data-aparece aria-label="Capturas de Gofio">
-      <figure class="w-tel w-mini" data-tel><img data-src="presentacion/progreso.webp" alt="Progreso: la fuerza de cada ejercicio, con su estado" width="720" height="1453"></figure>
-      <figure class="w-tel w-mini" data-tel><img data-src="presentacion/comida.webp" alt="Comida: la proteína que falta y lo apuntado" width="720" height="1453"></figure>
-      <figure class="w-tel w-mini" data-tel><img data-src="presentacion/peso.webp" alt="Tu peso: la tendencia y su margen" width="720" height="1453"></figure>
+    <div class="w-abanico" data-abanico aria-label="Capturas de Gofio">
+      <figure class="w-tel w-mini" style="--k:-1"><img data-src="presentacion/progreso.webp" alt="Progreso: la fuerza de cada ejercicio, con su estado" width="720" height="1453"></figure>
+      <figure class="w-tel w-mini" style="--k:0"><img data-src="presentacion/comida.webp" alt="Comida: la proteína que falta y lo apuntado" width="720" height="1453"></figure>
+      <figure class="w-tel w-mini" style="--k:1"><img data-src="presentacion/peso.webp" alt="Tu peso: la tendencia y su margen" width="720" height="1453"></figure>
     </div>
     <h3 class="w-subtit" data-aparece>Cómo funciona</h3>
-    <ol class="w-pasos">
+    <ol class="w-pasos w-pasos-tres">
       <li data-aparece><b aria-hidden="true">1</b><span>Le dices a qué vienes y cuántos días puedes venir.</span></li>
       <li data-aparece><b aria-hidden="true">2</b><span>Gofio te arma la semana, o metes tu rutina.</span></li>
       <li data-aparece><b aria-hidden="true">3</b><span>Apuntas cada serie. Gofio recalcula lo que queda.</span></li>
@@ -201,10 +213,11 @@ html.web #web{display:block}
         <li><h3>Tu copia, donde quieras</h3><p>Cada domingo te recuerda guardarla en iCloud, en Archivos o donde elijas.</p></li>
         <li><h3>Dos cosas sí salen, y se dicen</h3><p>La hora del aviso del descanso, si lo activas. Y el código de barras de un envasado, para buscarlo en Open Food Facts.</p></li>
       </ul>
+      <a class="w-mas" href="legal.html#privacidad">Todo, con detalle, en Privacidad <span aria-hidden="true">›</span></a>
     </div>
-    <div>
+    <div class="w-ciencia-col">
       <p class="w-antetitulo" data-aparece>La ciencia</p>
-      <h2 class="w-tit" data-aparece>Cada número sale de un estudio.</h2>
+      <h2 class="w-tit"><span class="w-mascara"><span class="w-linea" data-linea>Cada número sale</span></span><span class="w-mascara"><span class="w-linea" data-linea>de un estudio.</span></span></h2>
       <ul class="w-filas w-ciencia">
         <li data-aparece><h3>De 10 a 20 series por músculo a la semana</h3><p>Lo que hace crecer es el total de la semana, no el día.</p><small><i class="w-cert verde" aria-hidden="true"></i>Pelland y cols., 2026 · metaanálisis</small></li>
         <li data-aparece><h3>Tu gasto, con tu peso de verdad</h3><p>No con una fórmula: con lo que comes y cómo cambia tu peso.</p><small><i class="w-cert azul" aria-hidden="true"></i>Hall y Chow, 2011 · validado en ensayo</small></li>
@@ -215,44 +228,68 @@ html.web #web{display:block}
   </section>
 
   <section class="w-sec" id="instalar">
-    <p class="w-antetitulo" data-aparece>Instálala</p>
-    <h2 class="w-tit" data-aparece>En tres toques. Gratis.</h2>
-    <div class="w-pestanas" role="tablist" aria-label="Tu aparato" data-aparece>
-      <span class="w-ficha" aria-hidden="true"></span>
-      <button type="button" role="tab" id="t-iphone" aria-controls="p-iphone" aria-selected="true" data-plat="iphone">iPhone</button>
-      <button type="button" role="tab" id="t-android" aria-controls="p-android" aria-selected="false" data-plat="android">Android</button>
-      <button type="button" role="tab" id="t-ordenador" aria-controls="p-ordenador" aria-selected="false" data-plat="ordenador">Ordenador</button>
-    </div>
-    <div class="w-paneles">
-      <ol class="w-pasos w-panel" role="tabpanel" id="p-iphone" aria-labelledby="t-iphone">
-        <li><b aria-hidden="true">1</b><span>Ábrela en <strong>Safari</strong>.</span></li>
-        <li><b aria-hidden="true">2</b><span>Toca <svg class="w-comp" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l4.6 4.6l-1.4 1.4L13 5.8V15h-2V5.8L8.8 8L7.4 6.6zM5 10h3v2H7v8h10v-8h-1v-2h3v12H5z"/></svg><strong>Compartir</strong> y luego <strong>Añadir a pantalla de inicio</strong>.</span></li>
-        <li><b aria-hidden="true">3</b><span>Ábrela siempre desde el icono: ahí viven tus datos.</span></li>
-      </ol>
-      <ol class="w-pasos w-panel" role="tabpanel" id="p-android" aria-labelledby="t-android" hidden>
-        <li><b aria-hidden="true">1</b><span>Ábrela en <strong>Chrome</strong>.</span></li>
-        <li><b aria-hidden="true">2</b><span>Toca <strong>⋮</strong> y luego <strong>Instalar aplicación</strong>. Si sale el aviso de instalar, tócalo.</span></li>
-        <li><b aria-hidden="true">3</b><span>Ábrela desde el icono. Gratis y sin Google Play.</span></li>
-      </ol>
-      <div class="w-panel w-qr" role="tabpanel" id="p-ordenador" aria-labelledby="t-ordenador" hidden>
-        <img data-src="presentacion/qr.svg" alt="Código QR de gofio.sergiolearns.com" width="160" height="160">
-        <p>Gofio está hecha para el móvil, que es lo que llevas al gimnasio. Apunta la cámara a este código y ábrela allí.</p>
+    <header class="w-cab">
+      <p class="w-antetitulo" data-aparece>Instálala</p>
+      <h2 class="w-tit"><span class="w-mascara"><span class="w-linea" data-linea>En tres toques.</span></span><span class="w-mascara"><span class="w-linea" data-linea>Gratis.</span></span></h2>
+    </header>
+    <div class="w-instalar" data-aparece>
+      <div class="w-pestanas" role="tablist" aria-label="Tu aparato">
+        <span class="w-ficha" aria-hidden="true"></span>
+        <button type="button" role="tab" id="t-iphone" aria-controls="p-iphone" aria-selected="true" data-plat="iphone">iPhone</button>
+        <button type="button" role="tab" id="t-android" aria-controls="p-android" aria-selected="false" data-plat="android">Android</button>
+        <button type="button" role="tab" id="t-ordenador" aria-controls="p-ordenador" aria-selected="false" data-plat="ordenador">Ordenador</button>
       </div>
+      <div class="w-paneles" data-paneles>
+        <ol class="w-pasos w-panel" role="tabpanel" id="p-iphone" aria-labelledby="t-iphone">
+          <li><b aria-hidden="true">1</b><span>Ábrela en <strong>Safari</strong>.</span></li>
+          <li><b aria-hidden="true">2</b><span>Toca <svg class="w-comp" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l4.6 4.6l-1.4 1.4L13 5.8V15h-2V5.8L8.8 8L7.4 6.6zM5 10h3v2H7v8h10v-8h-1v-2h3v12H5z"/></svg><strong>Compartir</strong> y luego <strong>Añadir a pantalla de inicio</strong>.</span></li>
+          <li><b aria-hidden="true">3</b><span>Ábrela siempre desde el icono: ahí viven tus datos.</span></li>
+        </ol>
+        <ol class="w-pasos w-panel" role="tabpanel" id="p-android" aria-labelledby="t-android">
+          <li><b aria-hidden="true">1</b><span>Ábrela en <strong>Chrome</strong>.</span></li>
+          <li><b aria-hidden="true">2</b><span>Toca <strong>⋮</strong> y luego <strong>Instalar aplicación</strong>. Si sale el aviso de instalar, tócalo.</span></li>
+          <li><b aria-hidden="true">3</b><span>Ábrela desde el icono. Gratis y sin Google Play.</span></li>
+        </ol>
+        <div class="w-panel w-qr" role="tabpanel" id="p-ordenador" aria-labelledby="t-ordenador">
+          <span class="w-qr-marco"><img data-src="presentacion/qr.svg" alt="Código QR de gofio.sergiolearns.com" width="168" height="168"></span>
+          <div><h3>Mejor en el móvil</h3><p>Gofio está hecha para lo que llevas al gimnasio. Apunta la cámara del teléfono a este código y ábrela allí.</p></div>
+        </div>
+      </div>
+      <p class="w-pista">¿Ya la tienes? Ábrela desde el icono: esta página solo sale en el navegador.</p>
     </div>
-    <p class="w-pista" data-aparece>¿Ya la tienes? Ábrela desde el icono: esta página solo sale en el navegador.</p>
   </section>
 
   <section class="w-sec w-dos w-hizo" id="como-se-hizo">
-    <div><p class="w-antetitulo" data-aparece>Cómo se hizo</p><h2 class="w-tit" data-aparece>Hecha en Canarias, contada paso a paso.</h2></div>
-    <div data-aparece>
-      <p class="w-texto">Gofio es un proyecto de Sergio Learns. Cada versión, con sus decisiones y sus errores, está en su devlog. El nombre, los sonidos y las palabras salen del gofio, el molino y la lucha canaria.</p>
-      <p class="w-enlaces"><a class="w-mas" href="https://sergiolearns.com" target="_blank" rel="noopener">El devlog, en Sergio Learns <span aria-hidden="true">›</span></a><a class="w-mas" href="https://github.com/sergiolearns/gofio" target="_blank" rel="noopener">El código, en GitHub <span aria-hidden="true">›</span></a></p>
+    <div><p class="w-antetitulo" data-aparece>Cómo se hizo</p><h2 class="w-tit"><span class="w-mascara"><span class="w-linea" data-linea>Hecha en Canarias,</span></span><span class="w-mascara"><span class="w-linea" data-linea>contada paso a paso.</span></span></h2></div>
+    <div data-aparece class="w-hizo-txt">
+      <p class="w-texto">Gofio es un proyecto de SergioLearns. Cada versión, con sus decisiones y sus errores, está en su devlog. El nombre, los sonidos y las palabras salen del gofio, el molino y la lucha canaria.</p>
+      <p class="w-enlaces"><a class="w-mas" href="https://sergiolearns.com" target="_blank" rel="noopener">El devlog, en SergioLearns <span aria-hidden="true">›</span></a><a class="w-mas" href="https://github.com/sergiolearns/gofio" target="_blank" rel="noopener">El código, en GitHub <span aria-hidden="true">›</span></a></p>
     </div>
   </section>
 
   <footer class="w-pie">
-    <img src="iconos/gofio-logo-oscuro.svg" alt="Gofio" width="90" height="37">
-    <p>App de bienestar, no médica. Gofio 1.0.0. Letras: Bricolage Grotesque y Hanken Grotesk (OFL).</p>
+    <div class="w-pie-arriba">
+      <div class="w-pie-marca" data-aparece>
+        <img class="w-pie-logo" src="iconos/gofio-logo-oscuro.svg" alt="Gofio" width="260" height="107">
+        <p>La fuerza se muele. Tu entreno, tu comida y tus pasos, con ciencia detrás.</p>
+      </div>
+      <nav class="w-pie-cols" aria-label="Pie de página">
+        <div data-aparece><h2>La app</h2><ul>
+          <li><a href="#que-hace" data-ancla>Qué hace</a></li><li><a href="#ciencia" data-ancla>La ciencia</a></li>
+          <li><a href="#instalar" data-ancla>Instálala</a></li><li><button type="button" data-probar>Pruébala aquí</button></li></ul></div>
+        <div data-aparece><h2>El proyecto</h2><ul>
+          <li><a href="https://sergiolearns.com" target="_blank" rel="noopener">El devlog</a></li><li><a href="https://github.com/sergiolearns/gofio" target="_blank" rel="noopener">El código</a></li>
+          <li><a href="https://sergiolearns.com" target="_blank" rel="noopener">SergioLearns</a></li></ul></div>
+        <div data-aparece><h2>Lo legal</h2><ul>
+          <li><a href="legal.html#privacidad">Privacidad</a></li><li><a href="legal.html#condiciones">Condiciones de uso</a></li>
+          <li><a href="legal.html#cookies">Cookies</a></li></ul></div>
+      </nav>
+    </div>
+    <div class="w-pie-fila">
+      <p>© 2026 Sergio Alejandro Medina Ospina · Un proyecto de SergioLearns · Gofio 1.0.1</p>
+      <p>App de bienestar, no médica. Sin cookies, sin analíticas y sin anuncios.</p>
+    </div>
+    <p class="w-firma" aria-label="Hecho por SergioLearns"><b>sergio@learns</b>:~$ <i>gofio --version</i> 1.0.1<span class="w-cursor" aria-hidden="true"></span></p>
   </footer>
 
   <div class="w-velo" data-velo hidden></div>
@@ -260,7 +297,7 @@ html.web #web{display:block}
     <span class="w-asa" aria-hidden="true"></span>
     <h2 id="w-hoja-tit">Sin instalar</h2>
     <p>Lo que apuntes se queda en este navegador, no en la app. Para el gimnasio, mejor instálala.</p>
-    <div class="w-hoja-botones"><button class="w-boton oscuro" type="button" data-probar-si>Probarla</button><a class="w-boton" href="#instalar" data-instalar data-cerrar>Instalarla</a></div>
+    <div class="w-hoja-botones"><button class="w-boton oscuro" type="button" data-probar-si><span>Probarla</span></button><a class="w-boton" href="#instalar" data-ancla data-instalar data-cerrar><span>Instalarla</span></a></div>
   </section>
 </main>
 <noscript><p style="padding:24px">Gofio necesita JavaScript para funcionar.</p></noscript>

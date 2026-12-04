@@ -1,6 +1,7 @@
-// Gofio v1.0 · La puerta de entrada (G197, G201; tableros 42-43). Solo en el navegador: instalada, se abre la app.
-// Movimiento al entrar y al bajar, y todo reacciona al ratón (Sergio, 4 dic): los teléfonos se inclinan hacia él, los
-// botones brillan donde está, las tarjetas suben. Solo transform y opacity; con «Reducir movimiento», nada se mueve.
+// Gofio v1.0.1 · La puerta de entrada (G197, G201-G204; tableros 42-43). Solo en el navegador: instalada, se abre la app.
+// Que se sienta cuidada (Sergio, 4 dic): los titulares salen de su máscara, los teléfonos se inclinan juntos como una
+// sola pieza (no se cruzan nunca), la navegación se desliza hasta su parte y la cinta corre más si bajas rápido. Lo que se
+// pulsa sube con su sombra dura, como en SergioLearns (sin brillos que siguen al ratón). Solo transform y opacity; con «Reducir movimiento», nada se mueve.
 const web = document.getElementById('web');
 web.hidden = false;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,68 +10,162 @@ const sal = 'cubic-bezier(.22,1,.36,1)', muelle = 'cubic-bezier(.34,1.56,.64,1)'
 const $ = (q, n = web) => n.querySelector(q);
 const $$ = (q, n = web) => [...n.querySelectorAll(q)];
 
-// Las capturas se piden ahora (no antes): en la app esta parte no se ve y no debe gastar nada.
-$$('img[data-src]').forEach((img, k) => { if (k > 1) img.loading = 'lazy'; img.src = img.dataset.src; });
+// Las capturas se piden ahora (no antes: en la app esta parte no se ve) y entran fundidas al llegar.
+$$('img[data-src]').forEach((img, k) => {
+  if (k > 1) img.loading = 'lazy';
+  const lista = () => img.classList.add('cargada');
+  img.addEventListener('load', lista, { once: true });
+  img.src = img.dataset.src;
+  if (img.complete) lista();
+});
 
-// ── Al entrar: el grano baja y se posa, el titular sube línea a línea, los teléfonos llegan girando ──
+// ── La cinta: las palabras de Gofio, separadas por granos ──
+const GRANO = '<svg class="w-c-grano" viewBox="0 0 24 28" aria-hidden="true"><path transform="rotate(-14 12 14)" d="M12 2c5 0 7.5 4.4 7.5 9.4S16.6 26 12 26s-7.5-9.6-7.5-14.6S7 2 12 2z"/></svg>';
+const PALABRAS = ['Molienda', '<em>Grano</em>', 'Tostar', 'Arrimar', '<em>A moler</em>', 'Otra maña', 'El zurrón', '<em>Jeito</em>', 'Sin cuenta', 'Sin anuncios'];
+const pista = $('[data-cinta]');
+const tira = PALABRAS.map((p) => `<span>${p}</span>${GRANO}`).join('');
+pista.innerHTML = tira + tira;
+let cinta = null;
+if (!quieto) cinta = pista.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-50%)' }], { duration: 38000, iterations: Infinity });
+
+// ── Al entrar: el grano baja y se posa, el titular sube de su máscara, los teléfonos llegan ──
 if (!quieto) {
-  $('.w-grano').animate([{ transform: 'translateY(-160px) rotate(-6deg)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 1100, easing: sal });
-  $$('.w-linea').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(40px) skewY(4deg)' }, { opacity: 1, transform: 'none' }], { duration: 800, delay: 150 + k * 110, easing: sal, fill: 'backwards' }));
-  [$('.w-lema'), $('.w-acciones')].forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 420 + k * 110, easing: sal, fill: 'backwards' }));
-  $$('.w-telefonos .w-tel').forEach((t, k) => t.animate([{ opacity: 0, transform: `translateY(160px) rotate(${k ? -2 : -14}deg) scale(.9)` }, { opacity: 1, transform: `rotate(${getComputedStyle(t).getPropertyValue('--giro')})` }], { duration: 1100, delay: 380 + k * 160, easing: muelle, fill: 'backwards' }));
-  $('.w-muela').animate([{ transform: 'rotate(-120deg) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 0.9 }], { duration: 1400, delay: 200, easing: sal, fill: 'backwards' });
+  $('.w-grano').animate([{ transform: 'translateY(-160px) rotate(-6deg) scale(.92)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 1300, easing: sal });
+  $$('.w-hero .w-linea').forEach((x, k) => x.animate([{ transform: 'translateY(105%) rotate(3deg)' }, { transform: 'none' }], { duration: 1100, delay: 120 + k * 120, easing: sal, fill: 'backwards' }));
+  $$('[data-entra]').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: (k ? 420 : 40) + k * 110, easing: sal, fill: 'backwards' }));
+  $$('.w-escena .w-tel').forEach((t, k) => t.animate([{ opacity: 0, translate: '0 140px', scale: '.9' }, { opacity: 1, translate: '0 0', scale: '1' }], { duration: 1300, delay: 380 + k * 170, easing: sal, fill: 'backwards' }));
+  $('.w-sombra').animate([{ opacity: 0, scale: '.6' }, { opacity: 1, scale: '1' }], { duration: 1300, delay: 500, easing: sal, fill: 'backwards' });
+  $('.w-muela').animate([{ transform: 'rotate(-120deg) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 0.9 }], { duration: 1600, delay: 200, easing: sal, fill: 'backwards' });
   // La muela no para de girar, despacio, y los teléfonos flotan.
   setTimeout(() => {
-    $('.w-muela').animate([{ rotate: '0deg' }, { rotate: '360deg' }], { duration: 60000, iterations: Infinity });
-    $('.w-telefonos').animate([{ translate: '0 0' }, { translate: '0 -10px' }], { duration: 3200, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-  }, 1500);
+    $('.w-muela').animate([{ rotate: '0deg' }, { rotate: '360deg' }], { duration: 70000, iterations: Infinity });
+    $('[data-escena]').animate([{ translate: '0 0' }, { translate: '0 -12px' }], { duration: 3400, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+  }, 1700);
 }
 
-// ── Al bajar: la barra se vuelve sólida y el grano se queda un poco atrás ──
-const barra = $('[data-barra]'), grano = $('.w-grano');
-let pendiente = false;
+// ── Al bajar: cuánto llevas, la barra (sólida solo cuando ya pasaste lo de arriba), el grano, el abanico y la cinta ──
+const barra = $('[data-barra]'), grano = $('.w-grano'), hero = $('.w-hero'), progreso = $('[data-progreso]');
+const abanico = $('[data-abanico]');
+let pendiente = false, ultimaY = scrollY, prisa = 0;
 const alBajar = () => {
   pendiente = false;
-  const y = scrollY;
-  barra.classList.toggle('solida', y > 24);
-  if (!quieto && y < 1200) grano.style.translate = `0 ${Math.round(y * 0.28)}px`;
+  const y = scrollY, alto = document.documentElement.scrollHeight - innerHeight;
+  progreso.style.transform = `scaleX(${alto > 0 ? Math.min(1, y / alto) : 0})`;
+  // Antes se ponía clara en cuanto bajabas un poco, encima del grano: parecía un fogonazo blanco. Ahora espera.
+  barra.classList.toggle('solida', y > hero.offsetHeight - barra.offsetHeight);
+  if (!quieto && y < 1400) grano.style.translate = `0 ${Math.round(y * 0.3)}px`;
+  if (!quieto) {
+    const r = abanico.getBoundingClientRect();
+    const t = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * 0.75)));
+    abanico.style.setProperty('--abre', (1 - (1 - t) ** 3).toFixed(3));
+    prisa = Math.min(5, prisa + Math.abs(y - ultimaY) / 40);
+  }
+  ultimaY = y;
 };
 addEventListener('scroll', () => { if (!pendiente) { pendiente = true; requestAnimationFrame(alBajar); } }, { passive: true });
+addEventListener('resize', alBajar, { passive: true });
 alBajar();
+if (cinta) {
+  // La cinta acelera con el scroll y vuelve poco a poco a su paso.
+  const latir = () => { prisa *= 0.92; cinta.playbackRate = 1 + prisa; requestAnimationFrame(latir); };
+  requestAnimationFrame(latir);
+}
 
-// ── Cada cosa aparece al llegar a ella, una detrás de otra dentro de su grupo ──
-const ver = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('visto'); ver.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+// ── Cada cosa aparece al llegar a ella, una detrás de otra dentro de su grupo; los títulos salen de su máscara ──
+const ver = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('visto'); ver.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
 $$('[data-aparece]').forEach((x) => {
   const hermanos = [...x.parentElement.children].filter((h) => h.hasAttribute('data-aparece'));
   x.style.setProperty('--retraso', `${Math.min(hermanos.indexOf(x), 6) * 0.09}s`);
   if (quieto) x.classList.add('visto'); else ver.observe(x);
 });
+$$('[data-linea]').forEach((l) => {
+  const m = l.closest('.w-mascara');
+  const hermanas = [...m.parentElement.querySelectorAll('.w-mascara')];
+  l.style.setProperty('--retraso', `${hermanas.indexOf(m) * 0.1}s`);
+  if (quieto) m.classList.add('visto'); else ver.observe(m);
+});
 
-// ── El ratón: los teléfonos se inclinan hacia él; los botones brillan donde está ──
+// ── Navegar: los enlaces de arriba se deslizan hasta su parte (no saltan) y la ficha va con la parte que lees ──
+const anclas = $$('.w-anclas a'), ficha = $('[data-ficha-ancla]');
+let moviendo = 0;
+const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+function irA(destino) {
+  const hasta = destino.id === 'arriba' ? 0 : Math.max(0, Math.round(destino.getBoundingClientRect().top + scrollY - 76));
+  const desde = scrollY, d = hasta - desde;
+  cancelAnimationFrame(moviendo);
+  if (quieto || Math.abs(d) < 4) { scrollTo(0, hasta); return; }
+  const dura = Math.min(1300, 600 + Math.abs(d) * 0.12), t0 = performance.now();
+  const paso = (ahora) => {
+    const t = Math.min(1, (ahora - t0) / dura);
+    scrollTo(0, desde + d * suave(t));
+    if (t < 1) moviendo = requestAnimationFrame(paso);
+  };
+  moviendo = requestAnimationFrame(paso);
+  const tit = destino.querySelector('.w-tit, .w-instalar');
+  if (tit) setTimeout(() => { tit.classList.remove('w-llega'); void tit.offsetWidth; tit.classList.add('w-llega'); }, dura * 0.55);
+}
+// Si tocas la rueda o la pantalla mientras se desliza, mandas tú.
+['wheel', 'touchstart', 'keydown'].forEach((ev) => addEventListener(ev, () => cancelAnimationFrame(moviendo), { passive: true }));
+$$('[data-ancla]').forEach((a) => a.addEventListener('click', (e) => {
+  if (a.hasAttribute('data-instalar') && aviso) return;   // lo maneja el aviso de instalar
+  const id = a.getAttribute('href');
+  const destino = id && id.startsWith('#') && document.querySelector(id);
+  if (!destino) return;
+  e.preventDefault();
+  if (a.hasAttribute('data-cerrar')) cerrarHoja();
+  irA(destino);
+  history.replaceState(null, '', id === '#arriba' ? location.pathname + location.search : id);
+  destino.setAttribute('tabindex', '-1'); destino.focus({ preventScroll: true });
+}));
+
+let activa = null;
+function marcar(a) {
+  if (a === activa) return;
+  const antes = activa; activa = a;
+  anclas.forEach((x) => x.classList.toggle('activa', x === a));
+  if (!a) { ficha.style.opacity = '0'; return; }
+  // La ficha se pone en su sitio y llega estirándose desde la anterior (FLIP: solo transform).
+  const x = a.offsetLeft, w = a.offsetWidth;
+  ficha.style.width = `${w}px`; ficha.style.transform = `translateX(${x}px)`; ficha.style.opacity = '1';
+  if (antes && !quieto) {
+    const x0 = antes.offsetLeft, w0 = antes.offsetWidth;
+    ficha.animate([{ transform: `translateX(${x0}px) scaleX(${w0 / w})`, transformOrigin: 'left' }, { transform: `translateX(${x}px) scaleX(1)`, transformOrigin: 'left' }], { duration: 560, easing: muelle });
+  }
+}
+const partes = anclas.map((a) => document.querySelector(a.getAttribute('href')));
+const espiar = () => {
+  const linea = innerHeight * 0.35;
+  let cual = null;
+  partes.forEach((p, i) => { const r = p.getBoundingClientRect(); if (r.top < linea && r.bottom > linea) cual = anclas[i]; });
+  marcar(cual);
+};
+addEventListener('scroll', () => requestAnimationFrame(espiar), { passive: true });
+espiar();
+
+// ── El ratón ──
 if (conRaton && !quieto) {
-  const caja = $('[data-inclina]'), tels = $$('.w-tel', caja);
+  // Los teléfonos: se inclina la escena entera (los dos a la vez, en el mismo plano), y cada uno se desliza un poco.
+  const caja = $('[data-inclina]'), escena = $('[data-escena]');
   let raf = 0;
   caja.addEventListener('pointermove', (e) => {
     const r = caja.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => tels.forEach((t, k) => {
-      const f = k ? 0.7 : 1;   // el de detrás se mueve menos: parece que está más lejos
-      t.style.transform = `translate(${x * 16 * f}px, ${y * 12 * f}px) rotateY(${x * 18 * f}deg) rotateX(${-y * 14 * f}deg) rotate(${t.style.getPropertyValue('--giro') || getComputedStyle(t).getPropertyValue('--giro')})`;
-    }));
+    raf = requestAnimationFrame(() => {
+      escena.style.transform = `rotateY(${(x * 16).toFixed(2)}deg) rotateX(${(-y * 12).toFixed(2)}deg)`;
+      escena.style.setProperty('--px', `${(x * 22).toFixed(1)}px`);
+      escena.style.setProperty('--py', `${(y * 14).toFixed(1)}px`);
+    });
   });
-  caja.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); tels.forEach((t) => { t.style.transform = ''; }); });
-  tels.forEach((t) => {
-    t.addEventListener('pointerenter', () => t.animate([{ scale: 1 }, { scale: 1.04 }], { duration: 300, easing: muelle, fill: 'forwards' }));
-    t.addEventListener('pointerleave', () => t.animate([{ scale: 1.04 }, { scale: 1 }], { duration: 300, easing: sal, fill: 'forwards' }));
+  caja.addEventListener('pointerleave', () => {
+    cancelAnimationFrame(raf);
+    escena.style.transform = ''; escena.style.setProperty('--px', '0px'); escena.style.setProperty('--py', '0px');
   });
-  $$('.w-boton').forEach((b) => b.addEventListener('pointermove', (e) => {
-    const r = b.getBoundingClientRect();
-    b.style.setProperty('--mx', `${e.clientX - r.left}px`); b.style.setProperty('--my', `${e.clientY - r.top}px`);
-  }));
+
 }
 
-// ── Instálala: la pestaña de tu aparato va marcada; al cambiar, la ficha se desliza y los pasos entran ──
+// ── Instálala: la pestaña de tu aparato va marcada; al cambiar, la ficha se desliza y el panel se funde ──
+// Los tres paneles ocupan la misma celda: la tarjeta tiene siempre el alto del mayor y no da saltos.
 const ua = navigator.userAgent;
 const tuyo = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iphone' : /Android/.test(ua) ? 'android' : 'ordenador';
 const pestanas = $$('[data-plat]');
@@ -80,8 +175,11 @@ function elegir(plat, animar = true) {
     b.setAttribute('aria-selected', String(si)); b.tabIndex = si ? 0 : -1;
     if (si) $('.w-ficha').style.setProperty('--i', i);
     const panel = document.getElementById(b.getAttribute('aria-controls'));
-    panel.hidden = !si;
-    if (si && animar && !quieto) [...panel.children].forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: k * 70, easing: sal, fill: 'backwards' }));
+    panel.hidden = false;
+    panel.classList.toggle('activo', si);
+    panel.inert = !si;
+    panel.setAttribute('aria-hidden', String(!si));
+    if (si && animar && !quieto) [...panel.children].forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 80 + k * 70, easing: sal, fill: 'backwards' }));
   });
 }
 elegir(tuyo, false);
@@ -97,9 +195,11 @@ pestanas.forEach((b, i) => {
 let aviso = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); aviso = e; });
 $$('[data-instalar]').forEach((a) => a.addEventListener('click', async (e) => {
+  if (!aviso) { elegir(tuyo); return; }
   if (a.hasAttribute('data-cerrar')) cerrarHoja();
-  if (aviso) { e.preventDefault(); aviso.prompt(); try { await aviso.userChoice; } catch { /* */ } aviso = null; return; }
-  elegir(tuyo);
+  e.preventDefault(); aviso.prompt();
+  try { await aviso.userChoice; } catch { /* */ }
+  aviso = null;
 }));
 
 // «Pruébala aquí sin instalar»: primero se dice dónde quedan los datos.
@@ -110,9 +210,9 @@ function abrirHoja() {
 }
 function cerrarHoja() {
   velo.classList.remove('visible'); hojaP.classList.remove('visible');
-  setTimeout(() => { velo.hidden = true; hojaP.hidden = true; }, quieto ? 0 : 420);
+  setTimeout(() => { velo.hidden = true; hojaP.hidden = true; }, quieto ? 0 : 520);
 }
-$('[data-probar]').addEventListener('click', abrirHoja);
+$$('[data-probar]').forEach((b) => b.addEventListener('click', abrirHoja));
 velo.addEventListener('click', cerrarHoja);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !hojaP.hidden) cerrarHoja(); });
 $('[data-probar-si]').addEventListener('click', () => {
@@ -122,8 +222,12 @@ $('[data-probar-si]').addEventListener('click', () => {
 
 // Abierta desde la app instalada (Ajustes, «Qué es Gofio»): en vez de instalar, volver a ella.
 if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
-  $$('[data-instalar]').forEach((a) => { a.removeAttribute('data-instalar'); a.href = './'; a.textContent = a.classList.contains('w-pild') ? 'Volver' : 'Volver a la app'; });
-  $('[data-probar]').hidden = true;
+  $$('[data-instalar]').forEach((a) => {
+    a.removeAttribute('data-instalar'); a.removeAttribute('data-ancla'); a.href = './';
+    const t = a.classList.contains('w-pild') ? 'Volver' : 'Volver a la app';
+    if (a.firstElementChild) a.firstElementChild.textContent = t; else a.textContent = t;
+  });
+  $$('[data-probar]').forEach((b) => { b.hidden = true; });
 }
 
 // La app se guarda ya para que, al instalarla, abra al momento y funcione sin conexión.
