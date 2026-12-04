@@ -1,0 +1,107 @@
+/* Gofio v1.0 · Pulir (tableros 44-47, G199-G201): el primer arranque para cualquiera, tu rutina a mano, copias y
+   exportar, y lo que salió del recorrido. Mismas variables y escala que el rediseño (rediseno.css). */
+
+/* ── El primer arranque (tablero 44) ── */
+.rd-paso .boton.apagado { background: var(--harina-2); color: #8A7D6D; box-shadow: none; }
+.rd-paso .boton.apagado::before { display: none; }
+.rd-paso .b-etiqueta { display: inline-flex; align-items: center; height: 22px; margin-left: 8px; padding: 0 9px; border-radius: var(--r-redondo); background: var(--millo); color: var(--basalto); font-size: var(--t13); font-weight: 700; vertical-align: 2px; }
+.rd-paso .b-seg { flex: none; display: flex; padding: 4px; gap: 2px; border-radius: var(--r-redondo); background: var(--harina-2); }
+.rd-paso .b-seg button { min-width: 88px; height: 40px; padding: 0 14px; border-radius: var(--r-redondo); font-size: var(--t15); font-weight: 600; color: var(--tierra-tinta); transition: transform .14s var(--curva-salida), background-color .2s, color .2s; }
+.rd-paso .b-seg button:active { transform: scale(.94); }
+.rd-paso .b-seg button[aria-checked="true"] { background: var(--basalto); color: var(--harina-texto); font-weight: 700; }
+.rd-paso .b-cuidar, .rd-paso .b-saltar { align-self: flex-start; min-height: 44px; margin-top: 10px; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); }
+.rd-paso .b-saltar { align-self: center; }
+.rd-paso .b-esperar { list-style: none; margin: var(--bajo-grano, 88px) 0 0; padding: 0; }
+.rd-paso .b-esperar li { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; }
+.rd-paso .b-esperar i { flex: none; margin-top: 2px; }
+.rd-paso .b-esperar .grano { width: 14px; height: 17px; }
+.rd-paso .b-esperar .lleno { fill: var(--millo); }
+.rd-paso .b-esperar b { display: block; font-size: var(--t17); font-weight: 700; line-height: 1.25; }
+.rd-paso .b-esperar small { display: block; margin-top: 2px; font-size: var(--t15); line-height: 1.4; color: var(--tierra-tinta); text-wrap: pretty; }
+
+/* ── Las palabras de Gofio (tablero 47) ── */
+.hoja .palabras { margin: 8px 0 0; }
+.hoja .palabras > div { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--basalto-3); }
+.hoja .palabras dt { flex: none; width: 104px; font-size: var(--t15); font-weight: 700; color: var(--millo); }
+.hoja .palabras dd { margin: 0; font-size: var(--t15); line-height: 1.4; color: var(--harina-texto); text-wrap: pretty; }
+
+/* ── Hoy, la primera vez: la reserva explicada (tablero 47) ── */
+.rd-primero-ayuda { margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--basalto-3); font-size: var(--t15); line-height: 1.4; color: var(--harina-texto); text-wrap: pretty; }
+.rd-primero-ayuda b { color: var(--millo); }
+
+/* ── Progreso vacío, en claro (tablero 47) ── */
+.rd-progreso-vacio .pv-asi { pointer-events: none; }
+.rd-progreso-vacio .rd-tarjeta.pv-asi > * { opacity: .45; }
+.rd-progreso-vacio .lista-fuerza { opacity: .4; }
+.rd-progreso-vacio .fila-fuerza { display: flex; align-items: center; gap: 12px; min-height: 60px; }
+.rd-progreso-vacio .fila-fuerza .nombre b { display: block; font-size: var(--t17); font-weight: 600; }
+.rd-progreso-vacio .fila-fuerza .nombre small { display: block; font-size: var(--t13); color: var(--tierra-tinta); }
+
+/* ── Tu rutina a mano (tablero 45) ── */
+.rd-rutina .r-lista { list-style: none; margin: 4px 0 0; padding: 0; }
+.rd-rutina .r-lista li + li { border-top: 1px solid var(--harina-2); }
+.rd-rutina .r-ejercicios.primero { margin-top: 16px; }
+.rd-rutina .r-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 0; text-align: left; color: var(--basalto); transition: transform .14s var(--curva-salida); }
+.rd-rutina .r-fila:active { transform: scale(.985); }
+.rd-rutina .r-fila .ej-mat { width: 40px; height: 40px; border-radius: 50%; background: var(--basalto); }
+.rd-rutina .r-txt { flex: 1; min-width: 0; }
+.rd-rutina .r-txt b { display: block; font-size: var(--t17); font-weight: 600; line-height: 1.2; }
+.rd-rutina .r-txt small { display: block; margin-top: 2px; font-size: var(--t13); line-height: 1.35; color: var(--tierra-tinta); text-wrap: pretty; }
+.rd-rutina .r-sr { flex: none; font-size: var(--t21); white-space: nowrap; }
+.rd-rutina .a-chev { flex: none; width: 20px; height: 20px; color: var(--tierra-tinta); }
+.rd-rutina .r-nombre { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: var(--bajo-grano, 88px) 0 0; padding: 0 18px; border-radius: var(--r-redondo); background: var(--harina-2); }
+.rd-rutina .r-nombre:focus-within { box-shadow: 0 0 0 3px var(--millo); }
+.rd-rutina .r-nombre-et { flex: none; font-size: var(--t13); color: var(--tierra-tinta); }
+.rd-rutina .r-nombre .campo { flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; background: none; font-size: var(--t17); font-weight: 600; color: var(--basalto); text-align: right; }
+.rd-rutina .r-anadir { display: flex; align-items: center; gap: 10px; min-height: 52px; margin-top: 4px; font-size: var(--t15); font-weight: 700; color: var(--almagre-tinta); transition: transform .14s var(--curva-salida); }
+.rd-rutina .r-anadir svg { width: 18px; height: 18px; }
+.rd-rutina .r-anadir:active { transform: scale(.97); }
+.rd-rutina .r-suma { margin: var(--bajo-grano, 88px) -8px 0; }
+.rd-rutina .r-suma ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.rd-rutina .r-m { display: flex; align-items: center; gap: 10px; min-height: 30px; font-size: var(--t15); }
+.rd-rutina .r-m > span:first-child { flex: none; width: 104px; }
+.rd-rutina .r-barra { position: relative; flex: 1; height: 10px; border-radius: 5px; background: var(--basalto-3); }
+.rd-rutina .r-franja { position: absolute; top: -4px; bottom: -4px; border: 1px dashed #7A7066; border-radius: 4px; }
+.rd-rutina .r-lleno { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--millo); transform-origin: left center; }
+.rd-rutina .r-m.corto .r-lleno { background: #8A6830; }
+.rd-rutina .r-m.pasa .r-lleno { background: #C86A45; }
+.rd-rutina .r-m b { flex: none; width: 34px; text-align: right; font-size: var(--t17); }
+.rd-rutina .r-menores { margin-top: 10px; font-size: var(--t13); color: var(--piedra); }
+.rd-rutina .r-menores summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.rd-rutina .r-menores .r-m { color: var(--harina-texto); }
+.rd-rutina .r-dice b { color: var(--basalto); }
+.hoja .r-hoja .r-paso { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--basalto-3); }
+.hoja .r-hoja .que { font-size: var(--t17); font-weight: 600; }
+.hoja .r-hoja .a-paso { display: flex; align-items: center; gap: 4px; }
+.hoja .r-hoja .a-paso button { width: 44px; height: 44px; border-radius: 50%; background: var(--basalto-3); color: var(--harina-texto); display: grid; place-items: center; transition: transform .14s var(--curva-salida); }
+.hoja .r-hoja .a-paso button:active { transform: scale(.88); }
+.hoja .r-hoja .a-paso button[disabled] { opacity: .35; }
+.hoja .r-hoja .a-paso svg { width: 20px; height: 20px; }
+.hoja .r-hoja .a-paso b { min-width: 48px; text-align: center; font-size: var(--t28); line-height: 1; }
+.hoja .r-hoja .par-chips button { background: var(--basalto-3); color: var(--harina-texto); }
+.hoja .r-hoja .par-chips button[aria-checked="true"] { background: var(--harina); color: var(--basalto); }
+.hoja .r-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hoja .r-botones .boton { min-height: 56px; font-size: 22px; }
+.hoja .r-quitar { display: block; margin: 12px auto 0; min-height: 44px; font-size: var(--t15); font-weight: 700; color: #E86A52; }
+
+/* ── Copias y exportar (tablero 46) ── */
+.rd-ajustes a.a-fila { text-decoration: none; transition: transform .14s var(--curva-salida); }
+.rd-ajustes a.a-fila:active { transform: scale(.985); }
+.rd-ajustes .a-zurron button.a-fila { min-height: 56px; box-shadow: 0 -1px 0 var(--basalto-3); color: var(--harina-texto); }
+.rd-ajustes .a-zurron button.a-fila .a-chev { color: var(--piedra); }
+.hoja .csv-lista button { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; }
+.hoja .csv-chk { flex: none; width: 26px; height: 26px; border-radius: 8px; box-shadow: inset 0 0 0 2px #6B6157; display: grid; place-items: center; color: transparent; transition: background-color .2s, color .2s, transform .2s var(--curva-muelle); }
+.hoja .csv-chk svg { width: 18px; height: 18px; }
+.hoja .csv-lista button[aria-checked="true"] .csv-chk { background: var(--millo); color: var(--basalto); box-shadow: none; }
+.hoja .csv-desde { margin-top: 8px; }
+.hoja .csv-desde button { background: var(--basalto-3); color: var(--harina-texto); }
+.hoja .csv-desde button[aria-checked="true"] { background: var(--harina); color: var(--basalto); }
+.rd-revision .rv-copia { display: flex; gap: 14px; align-items: center; margin: var(--bajo-grano, 88px) -8px 0; }
+.rd-revision .rv-copia-ic { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--basalto-3); color: var(--millo); display: grid; place-items: center; }
+.rd-revision .rv-copia-ic svg { width: 28px; height: 28px; }
+.rd-revision .rv-copia b { display: block; font-size: var(--t17); font-weight: 700; color: var(--harina-texto); overflow-wrap: anywhere; }
+.rd-revision .rv-copia small { display: block; margin-top: 3px; font-size: var(--t13); line-height: 1.4; color: var(--piedra); }
+.rd-revision .rv-ahora-no { flex: none; width: auto; min-width: 116px; padding: 0 18px; }
+.hoja .r-botones .boton.piedra { background: var(--basalto-3); color: var(--harina-texto); }
+.rd-revision .c-pie:has(.rv-ahora-no) .boton { white-space: nowrap; font-size: 26px; }
+.rd-revision .c-pie .rv-ahora-no { width: auto; min-width: 0; padding: 0 18px; flex: none; font-size: 22px; }

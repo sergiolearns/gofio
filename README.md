@@ -8,11 +8,15 @@ Es un **proyecto personal** de [Sergio Learns](https://sergiolearns.com), hecho 
 
 ## Dónde se abre
 
-**https://gofio.sergiolearns.com** · en el iPhone: ábrela en Safari → Compartir → «Añadir a pantalla de inicio», y úsala desde el icono.
+**https://gofio.sergiolearns.com** · en el navegador sale la página de presentación; instalada, la app. En el iPhone: Safari → Compartir → «Añadir a pantalla de inicio». En Android: Chrome → ⋮ → «Instalar aplicación». Gratis y sin tiendas.
 
 - Sin cuenta ni contraseña. **Los datos se quedan en el móvil** (IndexedDB); este repositorio solo tiene código.
 - Funciona **sin conexión** (service worker).
 - La copia de seguridad es un archivo JSON que exportas tú desde Ajustes.
+
+## v1.0 · «Pulir»
+
+Para cualquiera, no solo para Sergio: un primer arranque con tu nivel (empiezo, vuelvo o llevo tiempo), la rutina que te arma Gofio o **la tuya metida a mano**, el sexo para la fórmula y el dibujo del cuerpo, y una pantalla de «qué esperar». **Exportar a CSV** (series, comidas, peso y pasos, listos para Excel), la copia del zurrón con **aviso los domingos** y **«Las palabras de Gofio»**. Y una **página de presentación** en la misma dirección, con movimiento, que no rompe las instalaciones que ya hay.
 
 ## Qué hace la v0.1 · «Retomar»
 

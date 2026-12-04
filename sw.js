@@ -1,6 +1,6 @@
 // Service worker de Gofio: guarda la app para que funcione sin conexión (en el sótano del gimnasio).
 // Al publicar una versión nueva se cambia VERSION; la app avisa y el usuario decide cuándo actualizar.
-const VERSION = 'gofio-0.4.0';
+const VERSION = 'gofio-1.0.0';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest',
   'css/variables.css', 'css/app.css',
@@ -22,6 +22,8 @@ const ARCHIVOS = [
   // v0.4 · Pasos y predicciones
   'css/pasos.css', 'js/pasos.js', 'js/cerebro/pasos.js', 'js/cerebro/predicciones.js', 'js/cerebro/revision.js',
   'js/pantallas/pasos.js', 'js/pantallas/futuro.js', 'js/pantallas/revision.js',
+  // v1.0 · Pulir
+  'css/pulir.css', 'css/presentacion.css', 'js/presentacion.js', 'presentacion/qr.svg', 'js/cerebro/nivel.js', 'js/cerebro/csv.js', 'js/pantallas/rutina.js', 'js/pantallas/palabras.js',
 ];
 // Lo pesado (el lector de códigos, el de etiquetas y los productos del súper) no va en la instalación: se guarda la
 // primera vez que se usa, en una caché que no se borra al cambiar de versión (el nombre del archivo lleva la fecha).
@@ -67,14 +69,14 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { titulo: e.data?.text?.() }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Gofio', {
-    body: d.cuerpo || '', tag: 'gofio-descanso', renotify: true,
+    body: d.cuerpo || '', tag: d.ir === 'revision' ? 'gofio-semana' : 'gofio-descanso', renotify: true,
     icon: 'iconos/icono-192.png', badge: 'iconos/icono-192.png', data: { url: './', ir: d.ir ?? null },
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  // G117 · El aviso abre el paso exacto: «¿Hecha?» → «¿Cómo fue?». Con la app abierta se le dice por mensaje; si no, por la URL.
-  const ir = ['como', 'serie'].includes(e.notification.data?.ir) ? e.notification.data.ir : null;
+  // G117 · El aviso abre el paso exacto: «¿Hecha?» → «¿Cómo fue?»; v1.0: el del domingo, la revisión de la semana. Con la app abierta se le dice por mensaje; si no, por la URL.
+  const ir = ['como', 'serie', 'revision'].includes(e.notification.data?.ir) ? e.notification.data.ir : null;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
     const w = ws.find((c) => 'focus' in c);
     if (w) { if (ir) w.postMessage({ gofioIr: ir }); return w.focus(); }

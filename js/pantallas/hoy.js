@@ -101,6 +101,7 @@ export function hoyPantalla(params = {}, nav) {
   if (enCurso) { porque = `<b>Molienda a medias.</b>Llevas ${hechasTotal} de ${totalSeries} granos. Sigue donde lo dejaste.`; etiqueta = 'La molienda de ahora'; }
   else if (diaMaloActivo) { porque = 'Día malo: un fisco de lo importante. Cuenta igual.'; etiqueta += ', día malo'; }
   else if (descargaActiva() && vuelta.tipo !== 'larga') { porque = '<b>Semana de descarga.</b>La mitad de series, un 10 % menos y más margen.'; etiqueta += ', descarga'; }
+  else if (vuelta.tipo === 'larga' && vuelta.inicio) { porque = `<b>${sesionesHechas().length ? 'Tu primera semana.' : 'Tu primera molienda.'}</b>Empiezas suave: dos tercios de las series y guardándote repes.`; etiqueta += ', primera semana'; }
   else if (vuelta.tipo === 'larga') { porque = `<b>${vuelta.desde ? 'Semana de vuelta.' : '¡Ños, cuánto tiempo!'}</b>Hoy, suave: un 10 % menos y con margen.`; etiqueta += ', vuelta'; }
   else if (vuelta.tipo === 'media') { porque = '<b>¡Ños, cuánto tiempo!</b>Hoy, tu peso de siempre y algo más de margen.'; etiqueta += ', vuelta'; }
   else if (vuelta.tipo === 'primera') porque = '<b>Primera molienda.</b>Lo que no sepas, lo apuntas en la primera serie.';
@@ -156,6 +157,10 @@ export function hoyPantalla(params = {}, nav) {
       const deja = modo === 'tope' ? (G.alFalloPorModo('tope', hechas, p.series) ? ' La primera, al fallo.' : dejaRir) : modo === 'ultima' ? (p.series - hechas <= 1 ? ' Al fallo.' : ' La última, al fallo.') : dejaRir;
       const sube = p.accion === 'subir' && !p.descarga && p.vuelta !== 'larga' ? ' Hoy sube.' : '';
       const frase = `${enCurso && hechas ? `Serie ${Math.min(hechas + 1, p.series)} de ${p.series}, ${rep}.` : `${nSer(p.series)} ${rep}.`}${deja}${p.peso == null ? ' El peso, en la primera.' : sube}`;
+      // G200 · La reserva se explica en la tarjeta hasta que acabas tu primera molienda (ayudas de primera vez, G116).
+      const nr = !rr ? '' : rr.min === rr.max ? `${rr.min}` : rr.max - rr.min === 1 ? `${rr.min} o ${rr.max}` : `de ${rr.min} a ${rr.max}`;
+      const ayudaReserva = !enCurso && dejaRir && deja === dejaRir && !sesionesHechas().length
+        ? `<p class="rd-primero-ayuda"><b>Deja ${nr}:</b> para cuando te queden ${nr} repes que aún podrías hacer. No hace falta llegar al fallo.</p>` : '';
       const unidad = ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? 'kg cada mancuerna' : 'kg';
       primero = `<div class="rd-tarjeta rd-primero" data-primero role="button" tabindex="0" aria-label="${enCurso ? 'Sigues por' : 'Empiezas por'} ${esc(ej.nombre)}: ${esc(frase)} Ver ficha">
         <span class="rd-sobre">${enCurso ? 'Sigues por' : 'Empiezas por'}</span>
@@ -164,6 +169,7 @@ export function hoyPantalla(params = {}, nav) {
           ${p.peso == null ? '' : `<div class="rd-primero-kg"><b class="cifra num">${kg(p.peso)}</b><span>${unidad}</span></div>`}
         </div>
         <div class="rd-primero-pie">${granos(hechas, p.series, -1, { clase: 'millo' })}<span>${esc(frase)}</span></div>
+        ${ayudaReserva}
       </div>`;
     }
     cuerpo = `${primero}

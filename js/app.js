@@ -1,5 +1,6 @@
 // Gofio v0.1 · arranque, navegación entre pantallas (con gesto de volver desde el borde) y pestañas.
 import { estado, arrancar, ajuste, sesionEnCurso } from './logica.js';
+import * as G from './cerebro/index.js';
 import { pedirPersistencia } from './datos.js';
 import { icono, el, avisar, reduceMovimiento, pop, TOCABLES } from './ui.js';
 import * as S from './sonidos.js';
@@ -232,6 +233,13 @@ function irAlPaso(paso) {
   window.gofioIr = paso;
   const ev = new CustomEvent('gofio:ir', { detail: paso, cancelable: true });
   if (!dispatchEvent(ev)) return;                       // una pantalla ya lo ha atendido
+  // v1.0 · El aviso del domingo abre la revisión de la semana (si ya la viste, Hoy).
+  if (paso === 'revision') {
+    const ahora = new Date();
+    const lunes = G.semanaARevisar(G.hoyLocal(ahora), ahora.getHours(), estado.revisiones.map((r) => r.lunes));
+    if (lunes) ir('revision', { lunes }, { duracion: 240 }); else window.gofioIr = null;
+    return;
+  }
   const s = sesionEnCurso();
   if (paso === 'como' && s?.moliendo) ir('serie', { sesionId: s.id, i: s.moliendo.i, momento: 'como' }, { duracion: 240 });
   else if (paso === 'serie' && s?.descanso) ir('descanso', { sesionId: s.id }, { duracion: 240 });
@@ -356,7 +364,10 @@ async function inicio() {
   registrarSW();
   iniciarAvisos();
   const forzar = new URLSearchParams(location.search).get('pantalla'); // solo para pruebas
-  if (esIOS && !instalada && !sessionStorage.getItem('gofio-seguir-safari') && !forzar) ir('instalar', {}, { modo: 'pestana' });
+  // v1.0 · Desde la página de presentación con «Pruébala aquí» (?app): ya sabe dónde quedan los datos; la dirección se limpia.
+  const probar = (() => { try { return !!localStorage.getItem('gofio-probar'); } catch { return false; } })();
+  if (/[?&]app(=|&|$)/.test(location.search)) history.replaceState(null, '', location.pathname);
+  if (esIOS && !instalada && !sessionStorage.getItem('gofio-seguir-safari') && !probar && !forzar) ir('instalar', {}, { modo: 'pestana' });
   else if (!ajuste('inicioHecho') && !forzar) ir('bienvenida', {}, { modo: 'pestana' });
   else {
     pedirPersistencia(); ir(forzar && PANTALLAS[forzar] ? forzar : 'hoy', {}, { modo: 'pestana' });

@@ -1,16 +1,17 @@
 // Ajustes: copia de seguridad (exportar e importar), escalones de carga, cómo entreno, mis datos, rutina y créditos.
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
-import { estado, ajuste, ponerAjuste, arrancar, misEjercicios } from '../logica.js';
+import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas } from '../logica.js';
 import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as P from '../pasos.js';
 import { cambiarMeta, hojaAtajo } from './pasos.js';
 import * as S from '../sonidos.js';
-import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos } from '../avisos.js';
+import { SERVIDOR, avisosPosibles, avisosActivos, encenderAvisos, apagarAvisos, domingoActivo, encenderDomingo, apagarDomingo, programarDomingo } from '../avisos.js';
+import { hojaPalabras } from './palabras.js';
 import { fuentes } from './comida.js';
 import { hojaEsfuerzo, nombreModo, hojaMisEjercicios, hojaCuidar, textoCuidar } from './ejercicio.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '1.0.0';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -28,6 +29,7 @@ export async function exportarCopia() {
   }
   await ponerAjuste('ultimaCopia', new Date().toISOString());
   avisar('Al zurrón.');
+  programarDomingo();   // el aviso del domingo ya no pide copia
   return true;
 }
 
@@ -70,8 +72,12 @@ export function ajustesPantalla(_, nav) {
   const plantilla = ajuste('plantilla');
   const nSes = estado.sesiones.filter((s) => s.estado === 'hecha').length;
   const objetivo = G.OBJETIVOS[ajuste('objetivo')]?.nombre ?? 'Recomposición';
-  const haceCopia = ultima ? G.diasEntre(ultima.slice(0, 10), G.hoyLocal()) : null;
-  const copiaTxt = haceCopia == null ? 'sin copia aún' : haceCopia === 0 ? 'copia de hoy' : haceCopia === 1 ? 'copia de ayer' : `copia hace ${haceCopia} días`;
+  const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const fCopia = ultima ? G.hoyLocal(new Date(ultima)) : null;
+  const haceCopia = fCopia ? G.diasEntre(fCopia, G.hoyLocal()) : null;
+  // Tablero 46 · De cuándo es tu última copia.
+  const copiaTxt = haceCopia == null ? 'Aún no tienes ninguna copia.' : haceCopia === 0 ? 'Tu última copia es de hoy.' : haceCopia === 1 ? 'Tu última copia es de ayer.' : `Tu última copia es del ${Number(fCopia.slice(8))} de ${MES[Number(fCopia.slice(5, 7)) - 1]}.`;
+  const domingoSub = avisosPosibles() ? 'A las 20:00, con tu semana.' : 'Con la app instalada, un aviso a las 20:00. Si no, sale en Mi semana.';
   const sonidos = ajuste('sonidos') !== false, tictac = ajuste('tictac') !== false;
   const avisosOn = avisosActivos();
   const avisosSub = !SERVIDOR ? 'Pronto: falta montar el servidor' : !avisosPosibles() ? 'Solo con la app instalada en el iPhone' : 'Al acabar el descanso y, si sales a mitad de una serie, «¿Hecha?»';
@@ -84,6 +90,10 @@ export function ajustesPantalla(_, nav) {
   const txt = (t, sub = '', dato = '') => `<span class="a-txt"><b>${t}</b>${sub ? `<small ${dato}>${sub}</small>` : ''}</span>`;
   const paso = (k, v, etiqueta) => `<span class="a-paso"><button type="button" data-paso="${k}" data-d="-1" data-son="-1" aria-label="Menos ${etiqueta}">${icono('menos')}</button><b class="cifra num" data-v="${k}">${v}</b><button type="button" data-paso="${k}" data-d="1" data-son="1" aria-label="Más ${etiqueta}">${icono('mas')}</button></span>`;
   const p = ajuste('perfil');
+  const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs.join(''));
+  // G200 · «Medidas» era para nuestras pruebas: solo sale con ?prueba en la dirección (o si ya la habías pedido así).
+  const conMedidas = /prueba/.test(location.search) || sessionStorage.getItem('gofio-medidas') === '1';
+  if (/prueba/.test(location.search)) sessionStorage.setItem('gofio-medidas', '1');
   const cargasN = Object.keys(ajuste('cargasIniciales')).length;
 
   const nodo = el(`<section class="ajustes rd-casa rd-ajustes" aria-labelledby="titulo-ajustes">
@@ -91,9 +101,10 @@ export function ajustesPantalla(_, nav) {
     <div class="rd-cab"><h1 class="titular grande" id="titulo-ajustes">Ajustes</h1></div>
 
     <div class="rd-tarjeta a-zurron">
-      <div class="a-z-cab"><span class="a-z-ic" aria-hidden="true">${icono('zurron')}</span><span class="a-txt"><b>Todo vive solo en este móvil</b><small>${nSes} ${nSes === 1 ? 'molienda' : 'moliendas'}, ${copiaTxt}.</small></span></div>
+      <div class="a-z-cab"><span class="a-z-ic" aria-hidden="true">${icono('zurron')}</span><span class="a-txt"><b>Todo vive solo en este móvil</b><small data-copia-txt>${copiaTxt}</small></span></div>
       <div class="a-z-botones"><button class="a-pil millo" type="button" data-exportar>Guardar copia</button><button class="a-pil hueco" type="button" data-importar>Importar</button></div>
-      <label class="a-fila"><span class="a-txt"><b>Recuérdamelo los domingos</b></span>${interruptor('data-recordatorio', ajuste('recordatorio'))}</label>
+      <label class="a-fila"><span class="a-txt"><b>Avísame los domingos</b><small>${esc(domingoSub)}</small></span>${interruptor('data-recordatorio', ajuste('recordatorio') && (!avisosPosibles() || domingoActivo()))}</label>
+      <button class="a-fila" type="button" data-csv><span class="a-txt"><b>Exportar a una tabla</b><small>Para Excel o Google Sheets.</small></span>${CHEV}</button>
     </div>
 ${instalacionVieja() ? `
     <h2 class="a-h2">Falta un paso</h2>
@@ -101,7 +112,7 @@ ${instalacionVieja() ? `
 
     <h2 class="a-h2">Tu plan</h2>
     <ul class="a-lista">
-      <li><button class="a-fila" type="button" data-plan>${txt(esc(plantilla.propuesta ? 'La rutina de Gofio' : 'Tu rutina'), `${esc(objetivo)}, ${plantilla.dias.length} días. ${plantilla.dias.map((d) => esc(d.nombre)).join(', ')}.`)}<span class="a-enlace">Cambiar</span></button></li>
+      <li><button class="a-fila" type="button" data-plan>${txt(esc(plantilla.propuesta ? 'La rutina de Gofio' : 'Tu rutina'), `${esc(objetivo)}. ${plantilla.dias.length} ${plantilla.dias.length === 1 ? 'día' : 'días'} de ${ajuste('minutos')} minutos: ${esc(lista(plantilla.dias.map((d) => d.nombre)))}.`)}<span class="a-enlace">Cambiar</span></button></li>
     </ul>
 
     <h2 class="a-h2">Sonidos</h2>
@@ -113,8 +124,8 @@ ${instalacionVieja() ? `
 
     <h2 class="a-h2">Entreno</h2>
     <ul class="a-lista">
-      <li><div class="a-fila en-columna">${txt('Días por semana', 'En Auto, tu media.')}
-        <div class="a-dias" role="radiogroup" aria-label="Días por semana">${['auto', 1, 2, 3, 4, 5, 6].map((v) => `<button type="button" role="radio" data-dps="${v}" data-son="pop" aria-checked="${String(dps ?? 'auto') === String(v)}">${v === 'auto' ? 'Auto' : v}</button>`).join('')}</div></div></li>
+      <li><div class="a-fila en-columna">${txt('Cuántos días vas de verdad', 'Con eso reparte Gofio la semana. En Auto, tu media de las últimas 4 semanas.')}
+        <div class="a-dias" role="radiogroup" aria-label="Cuántos días vas de verdad">${['auto', 1, 2, 3, 4, 5, 6].map((v) => `<button type="button" role="radio" data-dps="${v}" data-son="pop" aria-checked="${String(dps ?? 'auto') === String(v)}">${v === 'auto' ? 'Auto' : v}</button>`).join('')}</div></div></li>
       <li><div class="a-fila">${txt('Minutos por sesión')}${paso('min', ajuste('minutos'), 'minutos')}</div></li>
       <li><div class="a-fila">${txt('Descanso largo', 'Ejercicios grandes.')}${paso('multi', mmss(desc.multi), 'descanso largo')}</div></li>
       <li><div class="a-fila">${txt('Descanso corto', 'Ejercicios pequeños.')}${paso('aislamiento', mmss(desc.aislamiento), 'descanso corto')}</div></li>
@@ -138,13 +149,19 @@ ${instalacionVieja() ? `
 
     <h2 class="a-h2">Sobre ti</h2>
     <ul class="a-lista">
-      <li><button class="a-fila" type="button" data-perfil>${txt('Peso, altura y edad', perfilTxt())}<span class="a-enlace">${p.altura && p.edad ? 'Editar' : 'Poner'}</span></button></li>
+      <li><button class="a-fila" type="button" data-perfil>${txt('Peso, altura, edad y sexo', perfilTxt())}<span class="a-enlace">${p.altura && p.edad ? 'Editar' : 'Poner'}</span></button></li>
     </ul>
 
     <h2 class="a-h2">Pantalla</h2>
     <ul class="a-lista">
       <li><div class="a-fila">${txt('Reducir movimiento', `Lo decide tu iPhone.${matchMedia('(prefers-reduced-motion: reduce)').matches ? ' Ahora, sí.' : ''}`)}</div></li>
-      <li><div class="a-fila">${txt('Medidas', ' ', 'data-medidas')}</div></li>
+      ${conMedidas ? `<li><div class="a-fila">${txt('Medidas', ' ', 'data-medidas')}</div></li>` : ''}
+    </ul>
+
+    <h2 class="a-h2">Gofio</h2>
+    <ul class="a-lista">
+      <li><a class="a-fila" href="./?web">${txt('Qué es Gofio', 'La página de presentación, con la ciencia.')}${CHEV}</a></li>
+      <li><button class="a-fila" type="button" data-palabras>${txt('Las palabras de Gofio', 'Molienda, grano, tostar, arrimar…')}${CHEV}</button></li>
     </ul>
 
     <h2 class="a-h2">Tus datos</h2>
@@ -162,7 +179,16 @@ ${instalacionVieja() ? `
   const $ = (q) => nodo.querySelector(q);
   $('[data-exportar]').onclick = async () => { vibrar(); await exportarCopia(); nav.refrescar(); };
   $('[data-importar]').onclick = () => importarCopia(() => nav.ir('hoy', {}, { modo: 'pestana' }));
-  $('[data-recordatorio]').onchange = (e) => { vibrar(); ponerAjuste('recordatorio', e.target.checked); };
+  // Tablero 46 · «Avísame los domingos»: el recordatorio de Mi semana y, con la app instalada, el aviso del domingo.
+  $('[data-recordatorio]').onchange = async (e) => {
+    vibrar(); const on = e.target.checked;
+    await ponerAjuste('recordatorio', on);
+    if (!avisosPosibles()) return;
+    if (on) { const fallo = await encenderDomingo(); if (fallo) { e.target.checked = false; avisar(fallo); } else avisar('Te aviso los domingos a las 20:00.'); }
+    else await apagarDomingo();
+  };
+  $('[data-csv]').onclick = () => hojaCsv();
+  $('[data-palabras]').onclick = () => hojaPalabras();
   $('[data-sonidos]').onchange = async (e) => {
     vibrar(); await ponerAjuste('sonidos', e.target.checked);
     S.configurar({ sonidos: e.target.checked, tictacDescanso: ajuste('tictac') !== false });
@@ -221,7 +247,7 @@ ${instalacionVieja() ? `
     const hay = await window.gofioBuscarVersion?.();
     b.textContent = hay ? 'Actualizando…' : 'Ya tienes la última';
   };
-  $('[data-plan]').onclick = () => nav.ir('bienvenida', { paso: 1, desdeAjustes: true });
+  $('[data-plan]').onclick = () => nav.ir('bienvenida', { paso: 'objetivo', desdeAjustes: true });
   // Al encender o apagar, la fila da un bote corto: se nota qué ha cambiado.
   nodo.querySelectorAll('.interruptor input').forEach((i) => i.addEventListener('change', () => pop(i.closest('.interruptor'), 1.08)));
   $('[data-borrar]').onclick = async () => {
@@ -230,7 +256,7 @@ ${instalacionVieja() ? `
     await D.borrarTodo(); await arrancar(); nav.ir('bienvenida', {}, { modo: 'pestana' });
   };
   // G61 · Medidas de la pantalla, por si algo no encaja: con una captura de esta línea se ve qué hace iOS.
-  const med = nodo.querySelector('[data-medidas]');
+  const med = nodo.querySelector('[data-medidas]') ?? document.createElement('i');
   const cs = getComputedStyle(document.documentElement);
   const ar = window.gofioPantalla?.arriba;
   const barra = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content;
@@ -252,6 +278,45 @@ ${instalacionVieja() ? `
       nodo.querySelector('.a-z-ic svg')?.animate([{ transform: 'translateY(-10px) rotate(-12deg)' }, { transform: 'translateY(2px) rotate(4deg)', offset: 0.6 }, { transform: 'none' }], { duration: 520, delay: 360, easing: 'ease-out', fill: 'backwards' });
       escalonar([...nodo.querySelectorAll('.a-h2, .a-lista > li')].slice(0, 10), { desde: 260, retraso: 36 });
     },
+  };
+}
+
+/** v1.0 (tablero 46) · Exportar a una tabla: un CSV por cosa, para Excel o Google Sheets. Salen juntos por Compartir. */
+function hojaCsv() {
+  const datos = { series: estado.series, comidas: estado.comidas, pesos: estado.pesos, pasos: estado.pasos };
+  const hoyF = G.hoyLocal();
+  const DESDE = { siempre: null, ano: `${hoyF.slice(0, 4)}-01-01`, mes: G.sumarDias(hoyF, -30) };
+  let desde = 'siempre';
+  const elegidas = { series: true, comidas: true, peso: true, pasos: true };
+  const INFO = [['series', 'Series', 'Fecha, ejercicio, peso, repes y las que te quedaban.'], ['comidas', 'Comidas', 'Fecha, momento, alimento, gramos, kcal, proteína, hidratos y grasa.'], ['peso', 'Peso', 'Fecha, pesaje y tendencia.'], ['pasos', 'Pasos', 'Fecha y pasos.']];
+  const { nodo, cerrar } = hoja(`<h2>Exportar a una tabla</h2><p class="sub">Un archivo por cosa, para abrirlo en Excel o en Google Sheets.</p>
+    <ul class="opciones csv-lista">${INFO.map(([k, t, d]) => `<li><button type="button" role="checkbox" aria-checked="true" data-csv-k="${k}" data-son="pop"><i class="csv-chk" aria-hidden="true">${icono('check')}</i><span class="que"><b>${t}</b><span>${d} <span data-filas="${k}"></span></span></span></button></li>`).join('')}</ul>
+    <h3 class="mat-titulo">Desde</h3>
+    <div class="par-chips csv-desde" role="radiogroup" aria-label="Desde">${[['siempre', 'Siempre'], ['ano', 'Este año'], ['mes', 'Último mes']].map(([v, t]) => `<button type="button" role="radio" data-desde="${v}" data-son="pop" aria-checked="${v === desde}">${t}</button>`).join('')}</div>
+    <div class="botones"><button class="boton" type="button" data-exportar-csv>Exportar</button></div>`);
+  const pintar = () => {
+    const f = G.filasDe(datos, DESDE[desde]);
+    for (const [k] of INFO) { const x = f[k]; nodo.querySelector(`[data-filas="${k}"]`).textContent = `${x.toLocaleString('es-ES')} ${x === 1 ? 'fila' : 'filas'}.`; }
+    nodo.querySelector('[data-exportar-csv]').disabled = !INFO.some(([k]) => elegidas[k] && f[k] > 0);
+  };
+  pintar();
+  nodo.querySelectorAll('[data-csv-k]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.csvK; elegidas[k] = !elegidas[k]; b.setAttribute('aria-checked', String(elegidas[k])); pop(b, 1.02); vibrar(); pintar(); }));
+  nodo.querySelectorAll('[data-desde]').forEach((b) => b.addEventListener('click', () => { desde = b.dataset.desde; nodo.querySelectorAll('[data-desde]').forEach((x) => x.setAttribute('aria-checked', String(x === b))); vibrar(); pintar(); }));
+  nodo.querySelector('[data-exportar-csv]').onclick = async () => {
+    const d = DESDE[desde];
+    const info = (id) => { try { const e = G.ejercicio(id); return { nombre: nombreCorto(e), material: materialDe(e) }; } catch { return { nombre: id }; } };
+    const hechos = new Set(sesionesHechas().map((x) => x.id));
+    const f = G.filasDe(datos, d);
+    const textos = {
+      series: () => G.csvSeries(estado.series.filter((x) => hechos.has(x.sesionId)), info, { desde: d }),
+      comidas: () => G.csvComidas(estado.comidas, { desde: d }), peso: () => G.csvPeso(estado.pesos, { desde: d }), pasos: () => G.csvPasos(estado.pasos, { desde: d }),
+    };
+    const archivos = INFO.filter(([k]) => elegidas[k] && f[k] > 0).map(([k]) => new File([textos[k]()], `gofio-${k}-${hoyF}.csv`, { type: 'text/csv' }));
+    if (!archivos.length) return;
+    let hecho = false;
+    try { if (navigator.canShare?.({ files: archivos })) { await navigator.share({ files: archivos, title: 'Gofio en tablas' }); hecho = true; } } catch (e) { if (e?.name === 'AbortError') return; }
+    if (!hecho) archivos.forEach((a, k) => setTimeout(() => { const l = document.createElement('a'); l.href = URL.createObjectURL(a); l.download = a.name; document.body.append(l); l.click(); setTimeout(() => { URL.revokeObjectURL(l.href); l.remove(); }, 1000); }, k * 300));
+    cerrar(); avisar(archivos.length === 1 ? 'Tabla lista.' : `${archivos.length} tablas listas.`);
   };
 }
 
@@ -336,13 +401,14 @@ function editarObjetivo(alTerminar) {
 }
 
 /** Editor de cargas de partida (también lo usa la bienvenida). */
-export function formularioCargas() {
+export function formularioCargas({ soloPrimerDia = false } = {}) {
   const cargas = ajuste('cargasIniciales');
   const plantilla = ajuste('plantilla');
   const vistos = new Set();
-  return plantilla.dias.map((d) => `<h3 class="mat-titulo">${esc(d.nombre)}</h3>` + d.ejercicios.filter((e) => !vistos.has(e.ej) && vistos.add(e.ej)).map((e) => {
+  // G200 · En el primer arranque, solo los del primer día: una pared de 26 casillas no la rellena nadie.
+  return (soloPrimerDia ? plantilla.dias.slice(0, 1) : plantilla.dias).map((d) => `<h3 class="mat-titulo">${esc(d.nombre)}</h3>` + d.ejercicios.filter((e) => !vistos.has(e.ej) && vistos.add(e.ej)).map((e) => {
     const ej = G.ejercicio(e.ej);
-    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'Lo que te cuelgas.' : ej.equipo === 'mancuernas' ? 'Mancuernas, cada una.' : `${materialDe(ej)}.`}</small></span><span class="campo-u"><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}" aria-label="${esc(nombreCorto(ej))}, en kilos"><small>kg</small></span></label>`;
+    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'El lastre que te cuelgas.' : ej.equipo === 'mancuernas' ? 'Mancuernas, cada una.' : `${materialDe(ej)}.`}</small></span><span class="campo-u"><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}" aria-label="${esc(nombreCorto(ej))}, en kilos"><small>kg</small></span></label>`;
   }).join('')).join('');
 }
 export async function guardarCargas(nodo) {

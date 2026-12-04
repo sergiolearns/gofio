@@ -8,9 +8,15 @@ import { redondearAEscalon } from './progresion.js';
  *  dos tercios de las series y RIR 2-3; la segunda semana, normal.
  * @param {string[]} fechas fechas de las sesiones ya hechas ('AAAA-MM-DD'), sin la de hoy.
  * @param {string} hoy
+ * @param {{inicioSuave?: boolean}} [o] G201 · empieza suave (nivel «Empiezo» o «Vuelvo»)
  */
-export function vuelta(fechas, hoy) {
+export function vuelta(fechas, hoy, { inicioSuave = false } = {}) {
   const f = [...new Set(fechas)].filter((x) => x < hoy).sort();
+  // G201 · Con «Empiezo» o «Vuelvo», la primera semana desde la primera molienda es como una vuelta larga (inicio: true).
+  if (inicioSuave && (!f.length || diasEntre(f[0], hoy) <= 6)) {
+    const desde = f[0] ?? hoy;
+    return { tipo: 'larga', inicio: true, dias: null, desde, factorCarga: 0.9, factorSeries: 2 / 3, rir: { min: 2, max: 3 }, hasta: sumarDias(desde, 6) };
+  }
   if (!f.length) return { tipo: 'primera', dias: null };
   const dias = diasEntre(f[f.length - 1], hoy);
   if (dias >= 21) return { tipo: 'larga', dias, factorCarga: 0.9, factorSeries: 2 / 3, rir: { min: 2, max: 3 }, hasta: sumarDias(hoy, 6) };

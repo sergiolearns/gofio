@@ -2,6 +2,7 @@
 import { IDS_MUSCULOS, MENORES } from './musculos.js';
 import { CATALOGO, ejercicio } from './ejercicios.js';
 import { volumen, TOPE_SESION } from './volumen.js';
+import { sustitutos } from './sustituciones.js';
 
 export const OBJETIVOS = {
   recomposicion: { nombre: 'Recomposición', texto: 'Ganar músculo y perder grasa a la vez, sin prisa' },
@@ -14,9 +15,9 @@ export const OBJETIVOS = {
 // Las series base están pensadas para ~75 min (≈ 25 series) y se escalan con los minutos.
 const D = (nombre, items) => ({ nombre, items });
 const DIAS = {
-  fbA: D('Cuerpo completo A', [['sentadilla-hack', 3], ['press-banca', 3], ['remo-maquina-pecho', 3], ['peso-muerto-rumano', 3], ['press-militar-maquina', 2], ['laterales-mancuernas', 3], ['curl-alterno', 2], ['extension-triceps-cuerda', 2], ['gemelos-prensa', 2]]),
-  fbB: D('Cuerpo completo B', [['prensa', 3], ['press-inclinado-mancuernas', 3], ['jalon-pecho', 3], ['curl-femoral-sentado', 3], ['extension-cuadriceps', 2], ['laterales-polea', 3], ['pajaros-mancuernas', 2], ['curl-predicador', 2], ['crunch-polea', 2]]),
-  fbC: D('Cuerpo completo C', [['sentadilla-bulgara', 3], ['press-convergente', 3], ['remo-barra', 3], ['curl-femoral-tumbado', 3], ['fondos-lastrados', 2], ['laterales-mancuernas', 3], ['press-frances-polea', 2], ['curl-declinado', 2], ['gemelos-de-pie', 2]]),
+  fbA: D('Cuerpo entero A', [['sentadilla-hack', 3], ['press-banca', 3], ['remo-maquina-pecho', 3], ['peso-muerto-rumano', 3], ['press-militar-maquina', 2], ['laterales-mancuernas', 3], ['curl-alterno', 2], ['extension-triceps-cuerda', 2], ['gemelos-prensa', 2]]),
+  fbB: D('Cuerpo entero B', [['prensa', 3], ['press-inclinado-mancuernas', 3], ['jalon-pecho', 3], ['curl-femoral-sentado', 3], ['extension-cuadriceps', 2], ['laterales-polea', 3], ['pajaros-mancuernas', 2], ['curl-predicador', 2], ['crunch-polea', 2]]),
+  fbC: D('Cuerpo entero C', [['sentadilla-bulgara', 3], ['press-convergente', 3], ['remo-barra', 3], ['curl-femoral-tumbado', 3], ['fondos-lastrados', 2], ['laterales-mancuernas', 3], ['press-frances-polea', 2], ['curl-declinado', 2], ['gemelos-de-pie', 2]]),
   torsoA: D('Torso A', [['dominadas-lastradas', 3], ['press-inclinado-mancuernas', 4], ['remo-maquina-pecho', 3], ['laterales-polea', 4], ['curl-alterno', 3], ['extension-triceps-cuerda', 3]]),
   piernaA: D('Pierna A', [['sentadilla-hack', 4], ['peso-muerto-rumano', 3], ['prensa', 3], ['curl-femoral-tumbado', 3], ['gemelos-prensa', 4], ['crunch-polea', 2]]),
   torsoB: D('Torso B', [['press-convergente', 4], ['remo-barra', 3], ['jalon-pecho', 3], ['press-militar-maquina', 3], ['pajaros-mancuernas', 3], ['press-frances-polea', 3], ['curl-predicador', 3]]),
@@ -29,9 +30,9 @@ const DIAS = {
 };
 // R25 · El reparto según los días (a igual volumen la frecuencia apenas importa: Pelland y cols. 2026).
 export const REPARTOS = {
-  1: { nombre: 'Cuerpo completo', dias: ['fbA'] },
-  2: { nombre: 'Cuerpo completo A/B', dias: ['fbA', 'fbB'] },
-  3: { nombre: 'Cuerpo completo A/B/C', dias: ['fbA', 'fbB', 'fbC'] },
+  1: { nombre: 'Cuerpo entero', dias: ['fbA'] },
+  2: { nombre: 'Cuerpo entero, dos días distintos (A y B)', dias: ['fbA', 'fbB'] },
+  3: { nombre: 'Cuerpo entero, tres días distintos (A, B y C)', dias: ['fbA', 'fbB', 'fbC'] },
   4: { nombre: 'Torso y pierna', dias: ['torsoA', 'piernaA', 'torsoB', 'piernaB'] },
   5: { nombre: 'Torso y pierna + brazos', dias: ['torsoA', 'piernaA', 'torsoB', 'piernaB', 'brazos'] },
   6: { nombre: 'Empujes, jalones y pierna', dias: ['empujesA', 'jalonesA', 'piernaA', 'empujesB', 'jalonesB', 'piernaB'] },
@@ -53,7 +54,7 @@ function rangos(ej, posicion, objetivo) {
  * entre 2 y 5 por ejercicio. 3) Ningún músculo pasa de ~11 fraccionales por sesión (R10).
  * 4) Repeticiones según el objetivo. El objetivo de comida (R3-R6) no cambia el entreno.
  */
-export function proponerRutina({ dias = 3, minutos = 75, objetivo = 'recomposicion' } = {}, catalogo = CATALOGO) {
+export function proponerRutina({ dias = 3, minutos = 75, objetivo = 'recomposicion', nivel = null } = {}, catalogo = CATALOGO) {
   const d = Math.max(1, Math.min(6, Math.round(dias)));
   const reparto = REPARTOS[d];
   const tope = Math.max(8, Math.floor(minutos / 3));
@@ -66,6 +67,25 @@ export function proponerRutina({ dias = 3, minutos = 75, objetivo = 'recomposici
       ejercicios: items.map(([ej, n], pos) => { const [a, b] = rangos(ej, pos, objetivo); return { ej, series: n, repMin: a, repMax: b }; }),
     })),
   };
+  if (nivel === 'empiezo') sinLastre(plantilla, catalogo);
+  return plantilla;
+}
+
+/**
+ * G201 · Con «Empiezo», lo que pide lastre (dominadas, fondos…) se cambia por su versión sin lastre o en máquina:
+ * lo más parecido del mismo patrón (R22) que no lleve lastre ni esté ya en ese día, a dos manos si lo hay. Las series y repes se quedan.
+ * ⚪ criterio de Gofio: no hay estudio que lo pida; con poca fuerza, colgarse el propio peso ya es demasiado.
+ */
+export function sinLastre(plantilla, catalogo = CATALOGO) {
+  for (const d of plantilla.dias) {
+    for (const e of d.ejercicios) {
+      if (!ejercicio(e.ej, catalogo).lastre) continue;
+      const enDia = new Set(d.ejercicios.map((x) => x.ej));
+      const otros = sustitutos(e.ej).filter((x) => !x.lastre && !enDia.has(x.id));
+      const nuevo = otros.find((x) => x.mismoPatron && !x.unilateral && !x.alterno) ?? otros.find((x) => x.mismoPatron) ?? otros[0];
+      if (nuevo) e.ej = nuevo.id;
+    }
+  }
   return plantilla;
 }
 

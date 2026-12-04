@@ -275,7 +275,7 @@ test('Fechas · la semana va de lunes a domingo', () => {
 
 // ── R25 · Proponer rutina ──────────────────────────────────────────────────
 test('R25 · el reparto sigue a los días: 3 = cuerpo completo, 4 = torso y pierna, 6 = empujes, jalones y pierna', () => {
-  assert.deepEqual(G.proponerRutina({ dias: 3 }).dias.map((d) => d.nombre), ['Cuerpo completo A', 'Cuerpo completo B', 'Cuerpo completo C']);
+  assert.deepEqual(G.proponerRutina({ dias: 3 }).dias.map((d) => d.nombre), ['Cuerpo entero A', 'Cuerpo entero B', 'Cuerpo entero C']);
   assert.deepEqual(G.proponerRutina({ dias: 4 }).dias.map((d) => d.nombre), ['Torso A', 'Pierna A', 'Torso B', 'Pierna B']);
   assert.equal(G.proponerRutina({ dias: 6 }).dias.length, 6);
 });

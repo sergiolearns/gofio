@@ -133,12 +133,30 @@ function otraMana(ej, nav) {
   }));
 }
 
-/** El hueco honesto mientras no hay datos (G86). */
+/** El hueco honesto mientras no hay datos (G86), en claro como el resto de la casa (G148, G200; tablero 47). */
 function vacio() {
-  const nodo = el(`<section class="hueco-pantalla"><h1 class="titular grande">Progreso</h1>
-    <div class="hueco-dibujo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3A3531" d="M3 9.5L12 3l9 6.5v2.6L12 5.6l-9 6.5zM3 14.7l9-6.5l9 6.5v2.6l-9-6.5l-9 6.5z"/><path class="sube" fill="#D4922B" d="M3 19.9l9-6.5l9 6.5V22.5l-9-6.5l-9 6.5z"/></svg></div>
-    <div class="hueco-texto"><h2 class="titular" style="color:var(--millo)">Aún moliendo.</h2><p>Aquí verás cómo le coges el jeito a cada ejercicio: tu fuerza, con su gráfica. Con tu primera molienda ya sale.</p></div></section>`);
-  return { nodo, pestana: 'progreso', alEntrar() { escalonar(nodo.querySelectorAll('.hueco-texto > *'), { desde: 120, retraso: 80 }); } };
+  const plantilla = ajuste('plantilla');
+  const primeros = [...new Set(plantilla.dias.flatMap((d) => d.ejercicios.map((e) => e.ej)))].slice(0, 3);
+  const nodo = el(`<section class="progreso rd-casa rd-progreso rd-progreso-vacio" aria-labelledby="titulo-progreso">
+    <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
+    <div class="rd-cab">
+      <h1 class="titular grande" id="titulo-progreso">Progreso</h1>
+      <p class="subtitulo-progreso">Aún moliendo.</p>
+      <p class="etiqueta">Con tu primera molienda sale aquí tu fuerza en cada ejercicio, con su gráfica.</p>
+    </div>
+    <div class="rd-tarjeta pv-asi" aria-hidden="true"><span class="rd-sobre">Así se verá</span><div class="cuentas">${['suben', 'siguen igual', 'se atascan'].map((t) => `<div class="chip-cuenta"><b class="cifra">—</b><small>${t}</small></div>`).join('')}</div></div>
+    <ul class="lista-fuerza pv-asi" aria-hidden="true">${primeros.map((id) => `<li><div class="fila-fuerza">${iconoMaterial(G.ejercicio(id))}<span class="nombre"><b>${esc(nombreCorto(G.ejercicio(id)))}</b><small>sin historia aún</small></span></div></li>`).join('')}</ul>
+  </section>`);
+  return {
+    nodo, pestana: 'progreso', clara: true, cinta: false,
+    alEntrar({ refresco } = {}) {
+      requestAnimationFrame(() => colocarGrano(nodo, '.rd-cab'));
+      if (refresco || reduceMovimiento()) return;
+      nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
+      nodo.querySelectorAll('.rd-cab > *').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 60 + k * 60, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+      escalonar(nodo.querySelectorAll('.rd-tarjeta, .lista-fuerza li'), { desde: 160, retraso: 50 });
+    },
+  };
 }
 
 /** «Un ejercicio»: su fuerza en grande, cuánto ha subido, la gráfica, la próxima carga (R12) y las últimas moliendas. */

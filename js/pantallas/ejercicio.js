@@ -1,6 +1,6 @@
 // G178 · Los ejercicios y el esfuerzo (tablero 35): el cuerpo, «Cómo lo haces», «Tu ejercicio» y «Cómo aprietas».
 import * as G from '../cerebro/index.js';
-import { ponerAjuste, ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo, estado, ultimaVez } from '../logica.js';
+import { ponerAjuste, ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo, estado, ultimaVez, esfuerzoFijo } from '../logica.js';
 import { hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe, icono, kg, reduceMovimiento } from '../ui.js';
 import * as S from '../sonidos.js';
 
@@ -179,6 +179,16 @@ export async function hojaCrear({ alCrear = null, parecidoA = null, editar = nul
 
 /** «Cómo aprietas» (R27): con margen, a tope y bajando, o la última a tope. Para todos, o para un ejercicio desde su ficha. */
 export function hojaEsfuerzo({ ejId = null, alCambiar = null } = {}) {
+  // G201 · Con «Empiezo», el primer mes va con margen: se ve por qué y desde cuándo eliges tú.
+  if (esfuerzoFijo()) {
+    const d = G.libreDesde(ajuste('inicioFecha'));
+    const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const { nodo, cerrar } = hoja(`<h2>Cómo aprietas</h2><p class="sub">Tu primer mes, con margen: acabas cada serie cuando te quedan 1 o 2 repes. Así aprendes cada ejercicio sin llegar al fallo.</p>
+      <p class="sub nota-hoja">Desde el ${Number(d.slice(8))} de ${MES[Number(d.slice(5, 7)) - 1]} puedes elegir otra forma de apretar.</p>
+      <div class="botones"><button class="boton" type="button" data-listo>Vale</button></div>`);
+    nodo.querySelector('[data-listo]').onclick = () => cerrar();
+    return;
+  }
   const suyo = ejId ? ajuste('esfuerzoPor')[ejId] ?? null : null, modo = ejId ? suyo : ajuste('esfuerzo');
   const general = G.MODOS_ESFUERZO.find(([k]) => k === ajuste('esfuerzo'))[1];
   const fila = (k, t, d) => `<li><button type="button" role="radio" data-modo="${k}" aria-checked="${k === (modo ?? '')}" data-son="pop"><i class="ob-radio"></i><span class="que"><b>${t}</b><span>${d}</span></span></button></li>`;
@@ -193,7 +203,7 @@ export function hojaEsfuerzo({ ejId = null, alCambiar = null } = {}) {
   }; });
   nodo.querySelector('[data-listo]').onclick = () => cerrar();
 }
-export const nombreModo = (ejId = null) => G.MODOS_ESFUERZO.find(([k]) => k === (ejId ? modoEsfuerzo(ejId) : ajuste('esfuerzo')))?.[1] ?? 'Con margen';
+export const nombreModo = (ejId = null) => (esfuerzoFijo() ? 'Con margen, tu primer mes' : G.MODOS_ESFUERZO.find(([k]) => k === (ejId ? modoEsfuerzo(ejId) : ajuste('esfuerzo')))?.[1] ?? 'Con margen');
 
 /** «Tus ejercicios» (Ajustes): los que creaste. Se toca uno para cambiarlo o borrarlo. */
 export function hojaMisEjercicios({ alCambiar = null } = {}) {

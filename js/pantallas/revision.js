@@ -1,7 +1,9 @@
 // v0.4 · La revisión del domingo (tablero 41, G193): tu semana de un vistazo, lo que cambia para la siguiente y las
 // predicciones que vencían. Sin juicio: solo lo que pasó, y lo que Gofio mueve con su porqué en una línea.
 import * as G from '../cerebro/index.js';
-import { sesionesHechas } from '../logica.js';
+import { sesionesHechas, ajuste, estado } from '../logica.js';
+import { exportarCopia } from './ajustes.js';
+import { programarDomingo } from '../avisos.js';
 import { el, esc, num, icono, vibrar, pop, reduceMovimiento, ajustarTitulo, colocarGrano, nombreCorto, GRANO_GRANDE, VOLVER_ABAJO } from '../ui.js';
 import * as S from '../sonidos.js';
 import * as P from '../pasos.js';
@@ -22,10 +24,14 @@ const antes = (x) => `<span class="rv-antes">${x}</span>`;
 const sello = (x, ok = false) => `<span class="rv-sello${ok ? ' ok' : ''}">${x}</span>`;
 
 export function revisionPantalla({ lunes }, nav) {
+  lunes = lunes ?? G.sumarDias(G.lunesDe(G.hoyLocal()), -7);   // sin semana (solo en las pruebas, ?pantalla=revision): la pasada
   const r = P.revision(lunes);
   const nodo = el('<section class="comida rd-casa rd-peso rd-revision col" aria-labelledby="titulo-revision"></section>');
   const conDatos = r.semana.entrenos.hechos + r.semana.comida.apuntados + (r.semana.pasos.dias ?? 0) + (r.semana.peso.pesajes ?? 0) > 0;
-  const pasos = ['semana', 'cambia', ...(r.vencidas.length ? ['dijimos'] : [])];
+  // v1.0 (tablero 46) · Al final, «¿Guardamos copia?» si la última tiene más de 7 días (o no hay ninguna).
+  const ultima = ajuste('ultimaCopia');
+  const diasCopia = ultima ? G.diasEntre(G.hoyLocal(new Date(ultima)), G.hoyLocal()) : null;
+  const pasos = ['semana', 'cambia', ...(r.vencidas.length ? ['dijimos'] : []), ...(diasCopia == null || diasCopia > 7 ? ['copia'] : [])];
   let paso = 0;
   const medir = () => { if (!nodo.isConnected) return; ajustarTitulo(nodo.querySelector('.c-tit'), { max: innerHeight < 700 ? 40 : 64, min: 32, lineas: 2, alto: 0.92 }); colocarGrano(nodo, '.rd-cab', { lista: true }); };
 
@@ -68,14 +74,29 @@ export function revisionPantalla({ lunes }, nav) {
     return { tit: 'Lo que dijimos.', lema: 'Predicciones que vencían.', cuerpo: `<ul class="rv-lista">${xs}</ul><p class="ps-nota">Cuando no se cumple, la próxima predicción ya cuenta con lo que pasó.${a.de >= 3 ? ` De las que han vencido, Gofio acertó ${a.dentro} de ${a.de}.` : ''}</p>`, boton: 'Listo' };
   }
 
+  function copia() {
+    const c = D_resumen();
+    const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const f = ultima ? G.hoyLocal(new Date(ultima)) : null;
+    return { tit: '¿Guardamos copia?', lema: f ? `Tu última es del ${Number(f.slice(8))} de ${MES[Number(f.slice(5, 7)) - 1]}. Si el móvil se rompe o lo cambias, con la copia lo recuperas todo.` : 'Aún no tienes ninguna. Si el móvil se rompe o lo cambias, con la copia lo recuperas todo.',
+      cuerpo: `<div class="rd-tarjeta rv-copia"><span class="rv-copia-ic" aria-hidden="true">${icono('zurron')}</span><span><b>gofio-${G.hoyLocal()}.json</b><small>${c}. Se guarda donde elijas: iCloud Drive, Archivos o tu correo.</small></span></div>`,
+      boton: 'Guardar copia', otro: 'Ahora no' };
+  }
+  const D_resumen = () => {
+    const ses = sesionesHechas().length, pes = estado.pesos.length, com = estado.comidas.length;
+    const t = (x, u, us) => `${x} ${x === 1 ? u : us}`;
+    return `${t(ses, 'molienda', 'moliendas')}, ${t(pes, 'pesaje', 'pesajes')} y ${t(com, 'comida', 'comidas')}`;
+  };
+
   function pintar(animar) {
-    const v = { semana, cambia, dijimos }[pasos[paso]]();
+    const v = { semana, cambia, dijimos, copia }[pasos[paso]]();
     nodo.innerHTML = `${GRANO_GRANDE}<div class="rd-cab"><div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}${paso ? 'Tu semana' : 'Hoy'}</button></div>
       <h1 class="titular c-tit" id="titulo-revision">${v.tit}</h1><p class="ps-lema">${esc(v.lema)}</p></div>
       <div class="rv-cuerpo">${v.cuerpo}</div>
-      <div class="c-pie sin-pestanas con-atras">${VOLVER_ABAJO}<button class="boton" type="button" data-sigue data-son="none">${v.boton}</button></div>`;
+      <div class="c-pie sin-pestanas con-atras">${v.otro ? `<button class="boton plano rv-ahora-no" type="button" data-ahora-no>${v.otro}</button>` : VOLVER_ABAJO}<button class="boton" type="button" data-sigue data-son="none">${v.boton}</button></div>`;
     nodo.querySelector('[data-volver]').addEventListener('click', atras);
     nodo.querySelector('[data-sigue]').addEventListener('click', sigue);
+    nodo.querySelector('[data-ahora-no]')?.addEventListener('click', () => { vibrar(); nav.volver(); });
     medir();
     if (animar) entrar(true);
   }
@@ -91,10 +112,11 @@ export function revisionPantalla({ lunes }, nav) {
     nodo.querySelectorAll('.rv-sello.ok').forEach((x, k) => { x.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 480, delay: 500 + k * 90, fill: 'backwards' }); S.suena('dentro', (500 + k * 90) / 1000); });
     nodo.querySelector('.c-pie .boton')?.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });
   }
-  const atras = () => { if (paso === 0 || pasos[paso] === 'dijimos') { nav.volver(); return; } paso -= 1; S.toque('barrido'); pintar(true); };
+  const atras = () => { if (paso === 0 || pasos[paso] === 'dijimos' || pasos[paso] === 'copia') { nav.volver(); return; } paso -= 1; S.toque('barrido'); pintar(true); };
   async function sigue(e) {
     pop(e.currentTarget, 1.04); vibrar();
     if (pasos[paso] === 'cambia') { await P.cerrarRevision(r); S.suena('guardar'); }
+    if (pasos[paso] === 'copia') { const ok = await exportarCopia(); if (ok) programarDomingo(); if (ok) nav.volver(); return; }
     if (paso === pasos.length - 1) { nav.volver(); return; }
     S.toque(0); paso += 1; pintar(true); nodo.scrollTo({ top: 0 });
   }

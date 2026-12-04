@@ -43,3 +43,28 @@ test('la firma VAPID se verifica con la clave pública', async () => {
   assert.ok(carga.exp > Date.now() / 1000);
   assert.equal(deB64url(c.publica).length, 65);
 });
+
+// v1.0 · El aviso del domingo convive con los del descanso (src/agenda.js).
+import { avisosDelDescanso, avisoSemanal, repartir } from './src/agenda.js';
+test('el descanso: dos avisos como mucho, en los próximos 20 minutos', () => {
+  const t = 1_000_000_000;
+  const xs = avisosDelDescanso([{ en: t, titulo: 'Respira.' }, { en: t + 90e3, titulo: 'Embúllate.', ir: 'serie' }, { en: t + 100e3 }], t);
+  assert.equal(xs.length, 2);
+  assert.equal(avisosDelDescanso([{ en: t + 30 * 60e3 }], t).length, 0, 'a 30 minutos no es un descanso');
+  assert.equal(avisosDelDescanso([{ en: t, ir: 'otra-cosa' }], t)[0].ir, undefined, 'solo los pasos conocidos');
+});
+test('el domingo: uno, en el futuro y a 8 días como mucho', () => {
+  const t = 1_000_000_000;
+  assert.equal(avisoSemanal({ en: t + 2 * 86400e3, titulo: 'Tu semana, en un vistazo.', ir: 'revision' }, t).ir, 'revision');
+  assert.equal(avisoSemanal({ en: t - 1 }, t), null);
+  assert.equal(avisoSemanal({ en: t + 9 * 86400e3 }, t), null);
+});
+test('al sonar la alarma: lo que toca sale y lo demás se queda', () => {
+  const t = 1_000_000_000;
+  const semanal = { en: t + 3 * 86400e3, titulo: 'Tu semana' };
+  let r = repartir({ avisos: [{ en: t }, { en: t + 60e3 }], semanal }, t);
+  assert.equal(r.toca.length, 1); assert.equal(r.avisos.length, 1); assert.equal(r.alarma, t + 60e3);
+  r = repartir({ avisos: [], semanal }, t + 3 * 86400e3);
+  assert.equal(r.toca.length, 1); assert.equal(r.semanal, null); assert.equal(r.alarma, null, 'nada guardado');
+  assert.equal(repartir({ avisos: [], semanal }, -Infinity).alarma, semanal.en, 'al volver a la app, sigue la del domingo');
+});

@@ -562,7 +562,7 @@ export function seriePantalla(params, nav) {
       nav.reemplazar('hecho', { sesionId: s.id }, { duracion: 380 });
       return;
     }
-    s.descanso = { hasta: Date.now() + descansoDe(slot.ej) * 1000, total: descansoDe(slot.ej), siguiente: sig, desde: i, marca: fueMarca };
+    s.descanso = { hasta: Date.now() + descansoDe(slot.ej, slot) * 1000, total: descansoDe(slot.ej, slot), siguiente: sig, desde: i, marca: fueMarca };
     await guardarSesion(s);
     nav.reemplazar('descanso', { sesionId: s.id, entrada: true }, { duracion: 240 });
   }
@@ -751,7 +751,7 @@ function aLaTolva(s, nav) {
   } });
 }
 /** La hoja «A la tolva», para la molienda en marcha y para Hoy (G166): `plan` es lo que ya hay hoy; `alElegir` recibe el hueco nuevo. */
-export function hojaTolva({ plan, alElegir, grupo = 'pecho' }) {
+export function hojaTolva({ plan, alElegir, grupo = 'pecho', sub = 'Va al final de hoy.' }) {
   const enPlan = plan.map((x) => x.ej);
   const g = (id) => G.GRUPOS.find(([x]) => x === id);
   const v = G.volumen(plan);
@@ -762,7 +762,7 @@ export function hojaTolva({ plan, alElegir, grupo = 'pecho' }) {
     const m = g(gr)[2].reduce((x, y) => (v[y] > v[x] ? y : x), g(gr)[2][0]);
     return v[m] + 3 > G.TOPE_SESION ? `${esc(musculoCorto(m).replace(/^./, (c) => c.toUpperCase()))} ya lleva ${String(v[m]).replace('.', ',')} hoy. Pasado de ${G.TOPE_SESION}, lo que sobra muele poco ese día.` : '';
   };
-  const { nodo: h, cerrar } = hoja(`<h2>A la tolva</h2><p class="sub">Va al final de hoy.</p>
+  const { nodo: h, cerrar } = hoja(`<h2>A la tolva</h2><p class="sub">${esc(sub)}</p>
     <div class="fila-chips grupos-tolva" role="tablist">${G.GRUPOS.map(([id, nombre]) => `<button class="chip" type="button" role="tab" data-g="${id}" aria-pressed="${id === grupo}" aria-selected="${id === grupo}" data-son="pop">${nombre}</button>`).join('')}</div>
     <ul data-tolva></ul><p class="sub nota-hoja" data-tolva-nota hidden></p>
     <button class="tolva-crear" type="button" data-crear><span>¿No está?</span><b>Crea el tuyo</b></button>`);

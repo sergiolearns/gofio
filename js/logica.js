@@ -50,7 +50,9 @@ export const comoElegido = (ejId, hueco = null) => ({ ...(hueco?.como && !hueco.
 export const comoHago = (ejId, hueco = null) => G.comoTexto(G.ejercicio(ejId), comoElegido(ejId, hueco));
 export async function ponerComo(ejId, clave, valor) { const t = { ...ajuste('comoLoHago') }; t[ejId] = { ...(t[ejId] ?? {}), [clave]: valor }; await ponerAjuste('comoLoHago', t); }
 /** G178 · Cómo aprietas en un ejercicio: lo suyo si lo cambiaste en su ficha; si no, lo de todos. */
-export const modoEsfuerzo = (ejId) => ajuste('esfuerzoPor')[ejId] ?? ajuste('esfuerzo');
+/** G201 · Con «Empiezo», el primer mes es «con margen» (⚪). */
+export const esfuerzoFijo = () => G.esfuerzoFijo(ajuste('nivel'), ajuste('inicioFecha'), hoy());
+export const modoEsfuerzo = (ejId) => (esfuerzoFijo() ? 'margen' : ajuste('esfuerzoPor')[ejId] ?? ajuste('esfuerzo'));
 export async function ponerEsfuerzo(modo, ejId = null) {
   if (!ejId) return ponerAjuste('esfuerzo', modo);
   const t = { ...ajuste('esfuerzoPor') }; if (modo == null) delete t[ejId]; else t[ejId] = modo;
@@ -81,7 +83,8 @@ export const seriesHechas = () => { const ids = idsHechas(); return estado.serie
 export const escalonDe = (ejId) => G.escalonDeEjercicio(G.ejercicio(ejId), ajuste('material'), ajuste('cargas')[ejId]);
 /** G123 · Cómo se carga un ejercicio ('discos', 'placas' o null si no es una máquina). */
 export const cargaDe = (ejId) => { const e = G.ejercicio(ejId); return e.equipo === 'maquina' ? (ajuste('cargas')[ejId] ?? e.carga ?? 'placas') : null; };
-export const descansoDe = (ejId) => ajuste('descanso')[G.ejercicio(ejId).tipo === 'multi' ? 'multi' : 'aislamiento'];
+// G201 · En tu rutina hecha a mano, cada ejercicio puede llevar su descanso: «largo» o «corto» (los dos de Ajustes).
+export const descansoDe = (ejId, slot = null) => ajuste('descanso')[slot?.descanso ? (slot.descanso === 'largo' ? 'multi' : 'aislamiento') : G.ejercicio(ejId).tipo === 'multi' ? 'multi' : 'aislamiento'];
 
 /**
  * La última vez que se hizo un ejercicio (en una sesión terminada): sus series en orden.
@@ -117,7 +120,7 @@ function ultimaVezDe(ejId, antesDe, sinDiaMalo, vale) {
 }
 
 /** R14 · La vuelta según las fechas de sesiones terminadas. */
-export const vueltaHoy = () => G.vuelta(sesionesHechas().map((s) => s.fecha), hoy());
+export const vueltaHoy = () => G.vuelta(sesionesHechas().map((s) => s.fecha), hoy(), { inicioSuave: G.empiezaSuave(ajuste('nivel')) });
 
 /**
  * La prescripción de un ejercicio: peso, repeticiones de cada serie y RIR objetivo.
@@ -216,7 +219,7 @@ export async function empezarSesion({ diaId, nombre, ejercicios, modo = 'normal'
   const vuelta = vueltaHoy();
   const s = {
     id: D.id(), fecha: hoy(), diaId, nombre, modo, vuelta: vuelta.tipo, inicio: Date.now(), fin: null, estado: 'en-curso',
-    plan: ejercicios.map((e) => ({ ej: e.ej, series: e.series, repMin: e.repMin, repMax: e.repMax, ...(e.original ? { original: e.original } : {}), ...(e.como ? { como: e.como } : {}), ...(e.anadido ? { anadido: true } : {}), ...(e.diaMalo ? { diaMalo: true, rir: e.rir } : {}) })),
+    plan: ejercicios.map((e) => ({ ej: e.ej, series: e.series, repMin: e.repMin, repMax: e.repMax, ...(e.original ? { original: e.original } : {}), ...(e.como ? { como: e.como } : {}), ...(e.descanso ? { descanso: e.descanso } : {}), ...(e.anadido ? { anadido: true } : {}), ...(e.diaMalo ? { diaMalo: true, rir: e.rir } : {}) })),
   };
   // La vuelta larga recorta series desde el principio (R14); la descarga, a la mitad (R13).
   if (vuelta.tipo === 'larga') s.plan = s.plan.map((p) => ({ ...p, series: Math.max(1, Math.round(p.series * vuelta.factorSeries)) }));
