@@ -280,6 +280,38 @@ export function escalonar(nodos, { retraso = 40, desde = 60 } = {}) {
     { duration: 420, delay: desde + i * retraso, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
 }
 
+/**
+ * FLIP (v1.1.1): lo que se mueve al abrir o cerrar algo no salta, se desliza. Mide `nodos`, hace `cambio()` y anima cada
+ * uno desde donde estaba (solo transform). Devuelve lo que devuelva `cambio`.
+ */
+export function deslizar(nodos, cambio, { duracion = 280 } = {}) {
+  const lista = [...nodos].filter(Boolean);
+  if (reduceMovimiento()) return cambio();
+  const antes = new Map(lista.map((n) => [n, n.getBoundingClientRect()]));
+  const r = cambio();
+  for (const [n, a] of antes) {
+    if (!n.isConnected) continue;
+    const b = n.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+    n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: duracion, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }
+  return r;
+}
+/** Lo que aparece entra (sube y se ve); lo que se va, sale. Solo transform y opacidad. */
+export function aparecer(n, { y = -8, duracion = 260, retraso = 0 } = {}) {
+  if (reduceMovimiento() || !n) return;
+  n.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: duracion, delay: retraso, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+}
+export function desaparecer(n, { y = -6, duracion = 160 } = {}) {
+  if (reduceMovimiento() || !n) return Promise.resolve();
+  return n.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${y}px)` }], { duration: duracion, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+}
+/** Una cifra que cambia: la nueva entra desde arriba o desde abajo. */
+export function cambiaCifra(n, dir = 1) {
+  if (reduceMovimiento() || !n) return;
+  n.animate([{ transform: `translateY(${dir * 10}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' });
+}
+
 /** Un «pop» corto (selección, pestaña nueva). */
 export function pop(n, escala = 1.14) {
   if (reduceMovimiento() || !n) return;

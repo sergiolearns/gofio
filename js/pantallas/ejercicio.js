@@ -1,7 +1,7 @@
 // G178 · Los ejercicios y el esfuerzo (tablero 35): el cuerpo, «Cómo lo haces», «Tu ejercicio» y «Cómo aprietas».
 import * as G from '../cerebro/index.js';
 import { ponerAjuste, ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo, estado, ultimaVez, esfuerzoFijo } from '../logica.js';
-import { hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe, icono, kg, reduceMovimiento } from '../ui.js';
+import { hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe, icono, kg, reduceMovimiento, deslizar, aparecer, desaparecer, cambiaCifra, pop } from '../ui.js';
 import * as S from '../sonidos.js';
 
 const sexo = () => (ajuste('perfil')?.sexo === 'mujer' ? 'mujer' : 'hombre');
@@ -80,14 +80,21 @@ export function htmlComo(ej, { titulo = true, hueco = null, variante = true } = 
 }
 /** `alMaterial(id)`: cambiar a otra variante (si no viene, se dice cómo). `alCambiar()`: cada vez que cambia una etiqueta. */
 export function activaComo(nodo, ej, { alMaterial = null, alCambiar = null } = {}) {
-  const otro = (id) => {
+  // v1.1.1 · Al tocar otra variante, el chip se marca y hace «pop» antes de que cambie la ficha (no salta de golpe).
+  const otro = (id, b) => {
     if (id === ej.id) return;
     if (!alMaterial) { avisar('Eso se cambia antes de empezar, o con «Otra maña».'); return; }
-    vibrar(); alMaterial(id);
+    vibrar();
+    if (b) {
+      const at = b.hasAttribute('aria-pressed') ? 'aria-pressed' : 'aria-checked';
+      b.parentElement.querySelectorAll(`[${at}]`).forEach((x) => x.setAttribute(at, String(x === b)));
+      pop(b, 1.08);
+    }
+    setTimeout(() => alMaterial(id), reduceMovimiento() ? 0 : 160);
   };
-  nodo.querySelectorAll('[data-equipo]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: b.dataset.equipo }).id)));
-  nodo.querySelectorAll('[data-lado]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: ej.equipo, lado: b.dataset.lado }).id)));
-  nodo.querySelectorAll('[data-postura]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: ej.equipo, lado: G.ladoDe(ej), postura: b.dataset.postura }).id)));
+  nodo.querySelectorAll('[data-equipo]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: b.dataset.equipo }).id, b)));
+  nodo.querySelectorAll('[data-lado]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: ej.equipo, lado: b.dataset.lado }).id, b)));
+  nodo.querySelectorAll('[data-postura]').forEach((b) => b.addEventListener('click', () => otro(G.varianteCon(ej.id, { equipo: ej.equipo, lado: G.ladoDe(ej), postura: b.dataset.postura }).id, b)));
   nodo.querySelectorAll('[data-op]').forEach((b) => b.addEventListener('click', async () => {
     b.parentElement.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     vibrar(); await ponerComo(ej.id, b.dataset.op, b.dataset.v); alCambiar?.();
@@ -276,12 +283,23 @@ export function listaMovimientos(ul, movs, { alElegir, conSeries = false, textoB
           <div class="mov-rep"><p class="como-et">Repes</p><div class="fila-chips como-chips mov-chips">${rangos.map(([a, b]) => `<button class="chip" type="button" data-rango="${a}-${b}" aria-pressed="${a === rango[0] && b === rango[1]}" data-son="pop">${rangoTxt(a, b)}</button>`).join('')}</div></div></div>` : ''}
         <p class="sub mov-ultima">${uv ? `La última vez así: ${uv.peso ? `${kg(uv.peso)} kg × ` : ''}${uv.series.map((x) => x.reps).join(', ')}.` : 'Primera vez así.'}</p>
         <button class="boton mov-boton" type="button" data-elegir data-son="barrido">${esc(textoBoton(v))}</button>`;
-      caja.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { v = G.varianteCon(v.id, { equipo: b.dataset.eq }); vibrar(); pinta(); }; });
-      caja.querySelectorAll('[data-lado]').forEach((b) => { b.onclick = () => { v = G.varianteCon(v.id, { equipo: v.equipo, lado: b.dataset.lado }); vibrar(); pinta(); }; });
-      caja.querySelectorAll('[data-postura]').forEach((b) => { b.onclick = () => { v = G.varianteCon(v.id, { equipo: v.equipo, lado: G.ladoDe(v), postura: b.dataset.postura }); vibrar(); pinta(); }; });
-      caja.querySelectorAll('[data-series]').forEach((b) => { b.onclick = () => { series = Math.max(1, Math.min(6, series + Number(b.dataset.series))); caja.querySelector('[data-series-v]').textContent = series; vibrar(); }; });
+      caja.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { if (b.dataset.eq === v.equipo) return; v = G.varianteCon(v.id, { equipo: b.dataset.eq }); vibrar(); repinta('data-eq'); }; });
+      caja.querySelectorAll('[data-lado]').forEach((b) => { b.onclick = () => { if (b.dataset.lado === G.ladoDe(v)) return; v = G.varianteCon(v.id, { equipo: v.equipo, lado: b.dataset.lado }); vibrar(); repinta('data-lado'); }; });
+      caja.querySelectorAll('[data-postura]').forEach((b) => { b.onclick = () => { if (b.dataset.postura === v.postura) return; v = G.varianteCon(v.id, { equipo: v.equipo, lado: G.ladoDe(v), postura: b.dataset.postura }); vibrar(); repinta('data-postura'); }; });
+      caja.querySelectorAll('[data-series]').forEach((b) => { b.onclick = () => { const antes = series; series = Math.max(1, Math.min(6, series + Number(b.dataset.series))); if (series === antes) return; const c = caja.querySelector('[data-series-v]'); c.textContent = series; cambiaCifra(c, Number(b.dataset.series)); vibrar(); }; });
       caja.querySelectorAll('[data-rango]').forEach((b) => { b.onclick = () => { rango = b.dataset.rango.split('-').map(Number); caja.querySelectorAll('[data-rango]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); }; });
       caja.querySelector('[data-elegir]').onclick = () => { vibrar(); alElegir(v.id, { series, repMin: rango[0], repMax: rango[1] }); };
+    };
+    // v1.1.1 · Al elegir material, lado o postura no salta nada: lo nuevo entra, lo de debajo se desliza y el chip hace «pop».
+    const repinta = (attr) => {
+      const etiquetas = new Set([...caja.querySelectorAll('.como-et')].map((x) => x.textContent));
+      const ultimaAntes = caja.querySelector('.mov-ultima')?.textContent;
+      const scroll = [...caja.querySelectorAll('.mov-chips')].map((x) => x.scrollLeft);
+      deslizar([...ul.children].filter((x) => x !== li && x.offsetTop > li.offsetTop), () => pinta());
+      caja.querySelectorAll('.mov-chips').forEach((x, k) => { x.scrollLeft = scroll[k] ?? 0; });
+      caja.querySelectorAll('.como-et').forEach((et) => { if (!etiquetas.has(et.textContent)) { aparecer(et); aparecer(et.nextElementSibling, { retraso: 30 }); } });
+      pop(caja.querySelector(`[${attr}][aria-pressed="true"], [${attr}][aria-checked="true"]`), 1.08);
+      const ult = caja.querySelector('.mov-ultima'); if (ult && ult.textContent !== ultimaAntes) aparecer(ult, { y: 4 });
     };
     pinta();
   };
@@ -292,14 +310,22 @@ export function listaMovimientos(ul, movs, { alElegir, conSeries = false, textoB
       // Un movimiento con una sola variante y sin series que elegir: se elige al tocar.
       if (!conSeries && m.variantes.length === 1) { vibrar(); alElegir(m.variantes[0].id, {}); return; }
       const abierta = cab.getAttribute('aria-expanded') === 'true';
-      ul.querySelectorAll('.mov-cab[aria-expanded="true"]').forEach((c) => { if (c !== cab) { c.setAttribute('aria-expanded', 'false'); c.parentElement.querySelector('.mov-abre').hidden = true; } });
-      cab.setAttribute('aria-expanded', String(!abierta));
-      caja.hidden = abierta;
-      if (!abierta) {
-        abre(li);
-        if (!reduceMovimiento()) caja.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
-        setTimeout(() => li.scrollIntoView({ block: 'nearest', behavior: reduceMovimiento() ? 'auto' : 'smooth' }), 60);
+      const filas = () => [...ul.children];
+      // v1.1.1 · Abrir y cerrar sin saltos: lo que se cierra se desvanece y las filas de debajo se deslizan a su sitio.
+      if (abierta) {
+        cab.setAttribute('aria-expanded', 'false');
+        desaparecer(caja).then(() => { deslizar(filas(), () => { caja.hidden = true; }); caja.getAnimations().forEach((a) => a.cancel()); });
+        return;
       }
+      deslizar(filas(), () => {
+        ul.querySelectorAll('.mov-cab[aria-expanded="true"]').forEach((c) => { if (c !== cab) { c.setAttribute('aria-expanded', 'false'); c.parentElement.querySelector('.mov-abre').hidden = true; } });
+        cab.setAttribute('aria-expanded', 'true');
+        caja.hidden = false;
+        abre(li);
+      });
+      aparecer(caja);
+      escalonar(caja.children, { desde: 40, retraso: 22 });
+      setTimeout(() => li.scrollIntoView({ block: 'nearest', behavior: reduceMovimiento() ? 'auto' : 'smooth' }), 60);
     };
   });
 }

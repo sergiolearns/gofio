@@ -146,29 +146,55 @@ function historial() {
   return { ses, ser };
 }
 
-test('R15 · ejemplo del libro: tras el torso del lunes y con 3 días de media, el martes toca Pierna', () => {
+test('R15 (v1.15, G219) · la semana rodante: tras el torso del lunes, el martes no repite lo de estos 7 días; toca lo que más falta', () => {
   const { ses, ser } = historial();
   ses.push({ fecha: '2026-11-16', diaId: 'd1' }); ser.push(...hacer('d1', '2026-11-16'));
   const r = G.planificar({ plantilla: P, series: ser, sesiones: ses, hoy: '2026-11-17', ahora: Date.parse('2026-11-17T18:00:00') });
-  assert.equal(r.quedan, 2);
-  assert.equal(r.tipo, 'dia'); assert.equal(r.diaId, 'd2');
-  assert.equal(r.motivo.musculo, 'cuadriceps'); assert.equal(r.motivo.faltan, 13);
+  assert.equal(r.tipo, 'dia');
+  assert.ok(!['d1', 'd2'].includes(r.diaId), `no repite lo hecho estos 7 días (${r.diaId})`);
+  assert.equal(r.motivo.musculo, 'cuadriceps');
   assert.equal(r.ayer, 'd1');
+  assert.equal(r.ventana, '2026-11-11');
 });
 
-test('R15 · ejemplo del libro: si el miércoles es la última sesión, combinada de torso sin pasar de 11 por músculo', () => {
-  const { ses, ser } = historial();
-  for (const [f, d] of [['2026-11-16', 'd1'], ['2026-11-17', 'd2']]) { ses.push({ fecha: f, diaId: d }); ser.push(...hacer(d, f)); }
-  const r = G.planificar({ plantilla: P, series: ser, sesiones: ses, hoy: '2026-11-18', ahora: Date.parse('2026-11-18T18:00:00') });
-  assert.equal(r.tipo, 'combinada');
-  const total = r.ejercicios.reduce((s, e) => s + e.series, 0);
-  assert.ok(total <= 25, `series: ${total}`);              // 75 min ≈ 25 series
-  assert.deepEqual(G.excesosSesion(r.ejercicios), []);      // R10
-  const v = G.volumen(r.ejercicios);
-  assert.equal(v.cuadriceps, 0);                            // la pierna está cansada (ayer)
-  assert.ok(v.pecho >= 6 && v.dorsal >= 6);                 // lo más atrasado
-  const patrones = r.ejercicios.map((e) => G.ejercicio(e.ej).patron);
-  assert.equal(new Set(patrones).size, patrones.length);    // sin dos del mismo patrón
+test('R15 (v1.15, G219) · no hay «último día»: el sábado, con días de tu rutina sin hacer, toca uno de ellos y sin repetir prensa ni rumano', () => {
+  const ses = [], ser = [];
+  const P5 = G.PLANTILLA_SERGIO;
+  const de = (nombre) => P5.dias.find((d) => d.nombre === nombre);
+  for (const [f, n] of [['2026-11-30', 'Torso'], ['2026-12-03', 'Pierna']]) {
+    ses.push({ fecha: f, diaId: de(n).id });
+    de(n).ejercicios.forEach((e, k) => { for (let j = 0; j < e.series; j++) ser.push({ ejercicioId: e.ej, fecha: f, ts: Date.parse(`${f}T18:00:00`) + k * 6e5 + j * 1e5, rir: 2 }); });
+  }
+  const r = G.planificar({ plantilla: P5, series: ser, sesiones: ses, hoy: '2026-12-05', ahora: Date.parse('2026-12-05T12:00:00'), minutos: 75 });
+  assert.equal(r.tipo, 'dia');
+  const ejs = G.diaDe(P5, r.diaId).ejercicios.map((e) => e.ej);
+  assert.ok(!ejs.includes('prensa') && !ejs.includes('peso-muerto-rumano'), ejs.join(','));
+});
+
+test('G219 · variedad: lo que hiciste hace 3 días o menos se propone con otro del mismo movimiento; lo de antes, igual', () => {
+  const dia = [{ ej: 'prensa', series: 4, repMin: 8, repMax: 12 }, { ej: 'peso-muerto-rumano', series: 3, repMin: 6, repMax: 10 }, { ej: 'remo-barra', series: 4, repMin: 6, repMax: 10 }];
+  const ser = [{ ejercicioId: 'prensa', fecha: '2026-12-03' }, { ejercicioId: 'peso-muerto-rumano', fecha: '2026-12-03' }, { ejercicioId: 'remo-barra', fecha: '2026-11-28' }];
+  const v = G.variar(dia, ser, '2026-12-05');
+  assert.notEqual(v[0].ej, 'prensa'); assert.equal(v[0].original, 'prensa'); assert.equal(v[0].variando.fecha, '2026-12-03');
+  assert.equal(G.ejercicio(v[0].ej).patron, G.ejercicio('prensa').patron);
+  assert.notEqual(v[1].ej, 'peso-muerto-rumano');
+  assert.equal(v[2].ej, 'remo-barra', 'el remo fue hace 7 días: se queda');
+  assert.equal(v[0].series, 4); assert.equal(v[0].repMax, 12);
+  assert.equal(new Set(v.map((e) => e.ej)).size, 3);
+});
+
+test('R15 (v1.15, G219) · a tu medida: con la pierna recuperándose, lo fresco que más falta, sin pasar R10', () => {
+  const P2 = { id: 'p2', dias: [
+    { id: 'a', nombre: 'A', ejercicios: [{ ej: 'sentadilla-hack', series: 4, repMin: 8, repMax: 12 }, { ej: 'peso-muerto-rumano', series: 3, repMin: 6, repMax: 10 }, { ej: 'curl-alterno', series: 3, repMin: 10, repMax: 15 }] },
+    { id: 'b', nombre: 'B', ejercicios: [{ ej: 'prensa', series: 4, repMin: 8, repMax: 12 }, { ej: 'curl-femoral-sentado', series: 3, repMin: 10, repMax: 15 }, { ej: 'extension-triceps-cuerda', series: 3, repMin: 10, repMax: 15 }] },
+  ] };
+  const ser = [];
+  P2.dias[0].ejercicios.forEach((e, k) => { for (let j = 0; j < e.series; j++) ser.push({ ejercicioId: e.ej, fecha: '2026-12-04', ts: Date.parse('2026-12-04T18:00:00') + k * 6e5 + j * 1e5, rir: 1 }); });
+  const r = G.planificar({ plantilla: P2, series: ser, sesiones: [{ fecha: '2026-12-04', diaId: 'a' }], hoy: '2026-12-05', ahora: Date.parse('2026-12-05T12:00:00'), minutos: 45 });
+  const ejs = r.tipo === 'combinada' ? r.ejercicios : r.propuesta?.ejercicios ?? G.diaDe(P2, r.diaId).ejercicios.filter((e) => !r.fuera.includes(e.ej));
+  const v = G.volumen(ejs);
+  assert.equal(v.cuadriceps, 0, 'nada de pierna de principal');
+  assert.deepEqual(G.excesosSesion(ejs), []);
 });
 
 test('R15.5 · si quedan tantas sesiones como días por hacer, la rotación tal cual', () => {

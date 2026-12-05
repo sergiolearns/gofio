@@ -34,6 +34,7 @@ function leerEleccion(fecha) {
   eleccion = vale && e.diaId ? { fecha, diaId: e.diaId } : null;
   diaMaloActivo = vale && !!e.malo;
 }
+const unir = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] ?? '');
 const guardarEleccion = () => ponerAjuste('eleccionHoy', (eleccion || diaMaloActivo) && !sesionesHechas().some((x) => x.fecha === hoy())
   ? { fecha: hoy(), diaId: eleccion?.diaId ?? null, malo: diaMaloActivo } : null);
 const nEj = (n) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
@@ -69,7 +70,7 @@ export function hoyPantalla(params = {}, nav) {
   // Qué sesión se enseña: la elegida a mano, o la del planificador.
   let sesion = { diaId: plan.diaId, nombre: plan.nombre, ejercicios: plan.ejercicios, tipo: plan.tipo };
   if (eleccion) {
-    if (eleccion.diaId === 'combinada' && plan.tipo === 'combinada') sesion = { diaId: null, nombre: 'Combinada', ejercicios: plan.ejercicios, tipo: 'combinada' };
+    if (eleccion.diaId === 'combinada' && plan.tipo === 'combinada') sesion = { diaId: null, nombre: plan.nombre ?? 'A tu medida', ejercicios: plan.ejercicios, tipo: 'combinada' };
     else if (eleccion.diaId !== 'combinada') { const d = G.diaDe(plantilla, eleccion.diaId); sesion = { diaId: d.id, nombre: d.nombre, ejercicios: d.ejercicios, tipo: 'dia' }; }
   }
   // G113 · Con una molienda empezada, Hoy enseña esa molienda tal como va: con lo que hayas cambiado («Otra maña»),
@@ -114,6 +115,9 @@ export function hoyPantalla(params = {}, nav) {
   else if (vuelta.tipo === 'primera') porque = '<b>Primera molienda.</b>Lo que no sepas, lo apuntas en la primera serie.';
   else if (eleccion) porque = esc(sesion.diaId === plan.diaId ? 'Lo eliges tú. Y Gofio también.' : `Lo eliges tú. Gofio decía ${plan.nombre.toLowerCase()}.`);
   else porque = esc(porQue(plan));
+  // G219 · Si Gofio cambió algo para variar (lo hiciste hace nada), se dice.
+  const variados = !enCurso && !mostrarHecho ? ejercicios.filter((e) => e.variando) : [];
+  if (variados.length && !diaMaloActivo) porque += ` <span class="hoy-varia">Para variar, ${esc(unir(variados.map((e) => { const a = G.ejercicio(e.ej), b = G.ejercicio(e.variando.de), mismo = nombreCorto(a) === nombreCorto(b); return mismo ? `${nombreCorto(a).toLowerCase()} con ${materialDe(a).toLowerCase()} en vez de con ${materialDe(b).toLowerCase()}` : `${nombreCorto(a).toLowerCase()} en vez de ${nombreCorto(b).toLowerCase()}`; })))}.</span>`;
   const titulo = mostrarHecho ? hechaHoy.nombre : sesion.nombre;
   const bajo = mostrarHecho && window.innerHeight < 720;
 
@@ -237,7 +241,7 @@ export function hoyPantalla(params = {}, nav) {
   const cambiarA = async (i, nuevo) => {
     const id = idBase(ejercicios[i]); const cambios = { ...rt.cambios };
     // G188 · Si Gofio lo había cambiado para cuidar una zona y eliges el de tu rutina, se queda (cambios[id] = id): se respeta.
-    if (nuevo === id && !ejercicios[i].cuidando) delete cambios[id]; else cambios[id] = nuevo;
+    if (nuevo === id && !ejercicios[i].cuidando && !ejercicios[i].variando) delete cambios[id]; else cambios[id] = nuevo;
     await ponerRetoques(fecha, clave, { ...rt, cambios }); vibrar(); nav.refrescar();
   };
   const acciones = (i) => (editable ? { quitar: () => quitar(i), cambiar: () => cambiar(i), cambiarA: (id) => cambiarA(i, id), reabrir: () => { fichaPendiente = i; } } : null);
@@ -498,8 +502,11 @@ function aplicarRetoques(lista, rt) {
     const alt = G.alternativaCuidando(e.ej, cuidar, { excluir: enLista });
     return alt ? { ...e, ej: alt, original: e.ej, cuidando: { de: e.ej, partes: zonas } } : e;
   };
+  // G219 · Lo que hiciste hace 3 días o menos, con otro del mismo movimiento (si no carga lo que cuidas). Lo de tu rutina, si lo eliges.
+  const variado = new Map(G.variar(lista.filter((e) => !e.variedadDe), seriesHechas(), hoy()).filter((e) => e.variando && !G.zonasQueCarga(e.ej, cuidar).length).map((e) => [e.original, e]));
+  const varia = (e) => { const c = cuida(e); return c !== e ? c : variado.get(e.ej) ?? e; };
   const out = [...lista, ...extras].filter((e) => !rt.quitados.includes(e.ej))
-    .map((e) => (rt.cambios[e.ej] === e.ej ? { ...e, elegido: true } : rt.cambios[e.ej] ? { ...e, ej: rt.cambios[e.ej], original: e.ej } : cuida(e)));
+    .map((e) => (rt.cambios[e.ej] === e.ej ? { ...e, elegido: true } : rt.cambios[e.ej] ? { ...e, ej: rt.cambios[e.ej], original: e.ej } : varia(e)));
   // G125 · El orden que dejaste arrastrando en Hoy (por el ejercicio de la rutina, aunque lo cambies de maña).
   if (!rt.orden?.length) return out;
   const pos = (e) => { const k = rt.orden.indexOf(e.original ?? e.ej); return k < 0 ? 1e3 + lista.findIndex((x) => x.ej === (e.original ?? e.ej)) : k; };
@@ -645,6 +652,10 @@ function fichaEjercicio(slot, p, acciones = null, nav = null, { cambio = false }
 function avisoVariante(slot, p, cambio) {
   const ej = G.ejercicio(slot.ej), uv = p.otraVez;
   const cada = ej.equipo === 'mancuernas' ? ' cada una' : '';
+  if (slot.variando) {
+    const de = G.ejercicio(slot.variando.de), d = G.diasEntre(slot.variando.fecha, hoy());
+    return `<b>Para variar.</b> ${esc(nombreCorto(de))}, ${d === 1 ? 'ayer' : `el ${G.NOMBRE_DIA[G.diaSemana(slot.variando.fecha)]}`}: hoy, este, que trabaja lo mismo. Si prefieres el de tu rutina, se respeta.`;
+  }
   if (slot.cuidando) {
     const de = G.ejercicio(slot.cuidando.de);
     return `<b>Cuidas ${esc(G.frasePartes(slot.cuidando.partes))}.</b> ${esc(G.varianteDe(de))} ${slot.cuidando.partes.length > 1 ? 'las carga' : 'la carga'}: hoy te lo propongo así. Si eliges la otra, se respeta.`;
@@ -669,7 +680,7 @@ function otroDia(plan, nav) {
     const marca = d.id === plan.diaId ? 'Toca hoy' : cansadas > series / 2 ? 'Aún se recupera' : hechos.has(d.id) ? `Hecho el ${G.NOMBRE_DIA[G.diaSemana(hechos.get(d.id))]}` : '';
     return `<li><button type="button" data-dia="${d.id}"><span class="que"><b>${esc(d.nombre)}</b><span>${nEj(d.ejercicios.length)}, ${nSer(series)}</span></span><span class="marca">${esc(marca)}</span></button></li>`;
   });
-  if (plan.tipo === 'combinada') opciones.unshift(`<li><button type="button" data-dia="combinada"><span class="que"><b>Combinada</b><span>${plan.razon === 'recuperacion' ? 'Lo que falta, con lo que está fresco' : 'Lo que más falta, en una'}</span></span><span class="marca">Toca hoy</span></button></li>`);
+  if (plan.tipo === 'combinada') opciones.unshift(`<li><button type="button" data-dia="combinada"><span class="que"><b>${esc(plan.nombre ?? 'A tu medida')}</b><span>${plan.razon === 'recuperacion' ? 'Lo que falta, con lo que está fresco' : 'Lo que más te falta, de toda tu rutina'}</span></span><span class="marca">Toca hoy</span></button></li>`);
   const malo = `<li><button type="button" data-malo><span class="icono-fila">${icono('malo')}</span><span class="que"><b>${diaMaloActivo ? 'Volver a lo normal' : 'Día malo'}</b><span>${diaMaloActivo ? 'La molienda entera' : 'Un fisco de lo importante. Cuenta igual.'}</span></span></button></li>`;
   // v1.1 (tablero 51) · Arriba, lo nuevo: la molienda libre y apuntar un entreno de otro día. Debajo, tu rutina como siempre.
   const nuevo = `<li><button type="button" data-libre><span class="icono-fila">${icono('mas')}</span><span class="que"><b>Molienda libre</b><span>Empiezas en blanco y apuntas lo que hagas</span></span></button></li>
@@ -706,7 +717,7 @@ function hoyDescanso(plan, fecha, nav) {
   for (const [k, h] of grupos) { const c = cuando(h); porDia.set(c, { h: Math.max(porDia.get(c)?.h ?? 0, h), ks: [...(porDia.get(c)?.ks ?? []), k] }); }
   const y = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
   const lista = [...porDia.entries()].sort((a, b) => b[1].h - a[1].h).slice(0, 3).map(([c, x]) => `${y(x.ks.slice(0, 3))}, hasta ${c}`);
-  const porque = plan.razon === 'semana-hecha' ? 'Semana hecha: ya fuiste los días que tocaban y le falta poco.' : lista.length ? `Todo se recupera aún: ${lista.join('; ')}.` : 'Todo se recupera aún.';
+  const porque = plan.razon === 'semana-hecha' ? 'En estos 7 días ya hiciste casi todo lo de tu rutina.' : lista.length ? `Todo se recupera aún: ${lista.join('; ')}.` : 'Todo se recupera aún.';
   let manana = '';
   try { const m = G.sumarDias(fecha, 1); const pm = planDeHoy(m, Date.parse(m + 'T18:00:00')); manana = pm.tipo === 'descanso' ? (pm.propuesta?.diaId ? G.diaDe(ajuste('plantilla'), pm.propuesta.diaId)?.nombre ?? '' : '') : pm.nombre; } catch { /* sin plan */ }
   const lunes = G.lunesDe(fecha);

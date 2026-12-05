@@ -184,11 +184,11 @@ export function planDeHoy(fecha = hoy(), ahora = Date.now()) {
   if (plan.tipo === 'descanso') {
     const pr = plan.propuesta;
     const ejs = pr.tipo === 'combinada' ? pr.ejercicios : G.diaDe(plantilla, pr.diaId).ejercicios.filter((e) => !(pr.fuera ?? []).includes(e.ej));
-    return { ...plan, nombre: 'Hoy, descanso', ejercicios: [], propuesta: { ...pr, nombre: pr.tipo === 'combinada' ? 'Combinada' : G.diaDe(plantilla, pr.diaId).nombre, ejercicios: ejs } };
+    return { ...plan, nombre: 'Hoy, descanso', ejercicios: [], propuesta: { ...pr, nombre: pr.tipo === 'combinada' ? pr.nombre ?? 'A tu medida' : G.diaDe(plantilla, pr.diaId).nombre, ejercicios: ejs } };
   }
   // G133 · Del día de la plantilla salen los ejercicios cuyos músculos principales aún se recuperan.
   const ejercicios = plan.tipo === 'combinada' ? plan.ejercicios : G.diaDe(plantilla, plan.diaId).ejercicios.filter((e) => !(plan.fuera ?? []).includes(e.ej));
-  return { ...plan, nombre: plan.tipo === 'combinada' ? 'Combinada' : G.diaDe(plantilla, plan.diaId).nombre, ejercicios };
+  return { ...plan, nombre: plan.tipo === 'combinada' ? plan.nombre ?? 'A tu medida' : G.diaDe(plantilla, plan.diaId).nombre, ejercicios };
 }
 
 /** G133 · Lo que se quedó sin hacer en la última sesión terminada (antes de hoy): ejercicios con series pendientes o quitados. */
@@ -223,15 +223,16 @@ export function frasePierna(plan) {
 /** R15.8 · El porqué en una frase corta. */
 export function porQue(plan) {
   const { musculo } = plan.motivo ?? {};
-  if (plan.razon === 'semana-hecha') return 'Semana hecha: hoy, descanso. Si vienes igual, de regalo.';
+  if (plan.razon === 'semana-hecha') return 'En estos 7 días ya hiciste casi todo: lo de hoy, de regalo.';
   if (plan.razon === 'todo-cansado' || plan.tipo === 'descanso') return 'Todo se recupera aún: hoy tocaría descansar.';
-  if (!musculo) return 'Semana hecha. Lo de hoy, de regalo.';
-  if (plan.razon === 'recuperacion') return `Combinada con lo fresco: ${frasePierna(plan)} aún se recupera.`;
+  if (!musculo) return 'En estos 7 días ya hiciste casi todo: lo de hoy, de regalo.';
+  if (plan.razon === 'recuperacion') return `A tu medida, con lo fresco: ${frasePierna(plan)} aún se recupera.`;
   if (plan.tipo === 'dia' && plan.fuera?.length) {
     const n = plan.fuera.map((id) => G.ejercicio(id).nombre.toLowerCase());
     return `Hoy sin ${n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} ni ${n.at(-1)}`}: ${frasePierna(plan)} aún se recupera.`;
   }
-  if (plan.tipo === 'combinada') return 'Última de la semana: lo que más falta, junto.';
+  // v1.15 (G219) · A tu medida: tus días repetían lo que ya hiciste; hoy, lo que más te falta.
+  if (plan.tipo === 'combinada') return `A tu medida: ${VA_CORTO[musculo] ?? `${musculoCorto(musculo)} va corto`} y tus días repetían lo que ya hiciste.`;
   return `Te toca: ${VA_CORTO[musculo] ?? `${musculoCorto(musculo)} va corto`} esta semana.`;
 }
 

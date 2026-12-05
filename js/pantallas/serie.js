@@ -5,7 +5,7 @@
 import * as G from '../cerebro/index.js';
 import { estado, prescripcion, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
   escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe, pesoCuerpo, topeActivo } from '../logica.js';
-import { el, esc, kg, mmss, icono, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
+import { el, esc, kg, mmss, icono, aparecer, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
   pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe, PUNTOS, hojaOpciones } from '../ui.js';
 import * as S from '../sonidos.js';
 import { descansoEnCurso, molienda } from '../avisos.js';
@@ -869,6 +869,7 @@ export function hojaTolva({ plan, alElegir, grupo = 'pecho', sub = 'Va al final 
     h.querySelector('[data-modo-cuerpo]').hidden = m !== 'cuerpo';
     h.querySelector('.grupos-tolva').hidden = m !== 'grupo';
     if (m === 'grupo') pintaGrupo(0); else pintaCuerpo(null, 0);
+    aparecer(m === 'grupo' ? h.querySelector('.grupos-tolva') : h.querySelector('[data-modo-cuerpo]'), { y: 8 });
   };
   h.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.modo !== modo) { vibrar(); ponModo(b.dataset.modo); } }));
   if (modo === 'grupo') pintaGrupo(100); else requestAnimationFrame(() => pintaCuerpo(null, 100));

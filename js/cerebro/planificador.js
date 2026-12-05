@@ -1,9 +1,11 @@
-// R15 · El planificador de la semana flexible (versión 1.1 del libro).
+// R15 · El planificador de la semana flexible (versión 1.1 del libro; desde la 1.15, la semana rodante: G219).
 import { IDS_MUSCULOS } from './musculos.js';
 import { CATALOGO, ejercicio } from './ejercicios.js';
 import { volumen, volumenPlantilla, TOPE_SESION } from './volumen.js';
-import { lunesDe, diasEntre, diaSemana, sumarDias } from './fechas.js';
+import { lunesDe, diasEntre, sumarDias } from './fechas.js';
 import { recuperacion, principalesCansados } from './recuperacion.js';
+import { sustitutos } from './sustituciones.js';
+import { EJERCICIOS, hermanos } from './ejercicios.js';
 
 const HORA = 3600000;
 const r5 = (x) => Math.round(x * 2) / 2;
@@ -46,14 +48,26 @@ export function planificar(p) {
   // v1.13 (G215) · Días de más: si ya fuiste los días que esperabas y la semana está cumplida (le faltan 4 series o menos
   // en total), hoy toca descanso; con «Entrenar igual», la propuesta de siempre. Si aún falta, el día extra va a lo que más falta.
   const falta = Object.values(plan.deuda).reduce((n, x) => n + x, 0);
-  if (plan.hechas >= plan.esperadas && falta <= 4) return { ...plan, tipo: 'descanso', razon: 'semana-hecha', frescas, propuesta: plan };
+  // v1.15 (G219) · Con la semana rodante: si en los últimos 7 días ya hiciste casi todo (faltan 4 series o menos), descanso.
+  if (plan.hechas >= 2 && falta <= 4) return { ...plan, tipo: 'descanso', razon: 'semana-hecha', frescas, propuesta: plan };
   return plan;
 }
-function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, diasPorSemana = null, diasPorDefecto = 3, minutos, quedoSinHacer = [], catalogo = CATALOGO }) {
-  const lunes = lunesDe(hoy);
-  const semana = series.filter((s) => s.fecha >= lunes && s.fecha < hoy);
-  const sesSemana = sesiones.filter((s) => s.fecha >= lunes && s.fecha < hoy);
-  // 1 · Deuda por músculo = objetivo semanal − series fraccionales ya hechas esta semana.
+// v1.15 (G219) · La semana rodante. «Tu semana» son los 7 días antes de hoy, no de lunes a domingo: Gofio no cuenta
+// cuántos días te quedan ni da por hecho que hoy es «el último». Cada día puede ser de entreno; lo que toca sale de lo que
+// te falta en esos 7 días y de lo que está fresco. Si no vas, se recalcula al día siguiente. El lunes a domingo queda
+// solo para ver cómo vas (Mi semana, la revisión del domingo).
+export const VENTANA = 7;
+// Un día de tu rutina gana mientras rinda al menos el 75 % de lo que rendiría una molienda a tu medida (⚪ criterio de
+// Gofio): así se respeta tu rutina y la de a medida sale cuando tus días encajan mal (lo de ellos ya lo hiciste, o se recupera).
+export const PREFERENCIA_RUTINA = 0.75;
+
+function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, minutos, quedoSinHacer = [], catalogo = CATALOGO }) {
+  const desde = sumarDias(hoy, -(VENTANA - 1));
+  const semana = series.filter((s) => s.fecha >= desde && s.fecha < hoy);
+  const sesSemana = sesiones.filter((s) => s.fecha >= desde && s.fecha < hoy);
+  // G219 · Lo que ya hiciste estos 7 días: la de a medida busca otra cosa del mismo movimiento (variedad).
+  const yaHechos = new Set(semana.map((s) => s.ejercicioId));
+  // 1 · Deuda por músculo = objetivo semanal − series fraccionales hechas en los últimos 7 días.
   const objetivo = volumenPlantilla(plantilla, catalogo);
   const hecho = volumen(semana.map((s) => ({ ejercicioId: s.ejercicioId, rir: s.rir, bajadas: s.bajadas })), catalogo);
   const deuda = {}, relativa = {};
@@ -68,69 +82,76 @@ function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, dias
   // R15.9 (v1.7, G133) · Un músculo trabajado fuerte como principal que aún se recupera no cuenta hoy (frescura 0).
   const rec = recuperacion(series, t, catalogo);
   const frescura = Object.fromEntries(IDS_MUSCULOS.map((m) => [m, rec[m].recuperando ? 0 : recientes[m] >= 6 ? 0.5 : 1]));
-  // 3 · Puntuación de cada día = Σ min(lo que da ese día, la deuda) × frescura × deuda relativa.
-  //     (v1.1: la deuda relativa hace que gane el músculo que va más atrasado, no el que tiene el objetivo más grande.)
+  // 3 · Puntuación = Σ min(lo que da, la deuda) × frescura × deuda relativa (gana lo que va más atrasado y está fresco).
   const aporteDia = Object.fromEntries(plantilla.dias.map((d) => [d.id, volumen(d.ejercicios, catalogo)]));
   const puntuar = (ap) => IDS_MUSCULOS.reduce((s, m) => s + Math.min(ap[m], deuda[m]) * frescura[m] * relativa[m], 0);
   const puntuaciones = Object.fromEntries(plantilla.dias.map((d) => [d.id, puntuar(aporteDia[d.id])]));
-  // 4 · Sesiones que quedan esta semana (contando la de hoy).
   const hechas = new Set(sesSemana.map((s) => s.fecha)).size;
-  const esperadas = diasPorSemana ?? Math.max(1, Math.round(mediaSemanal(sesiones.map((s) => s.fecha), hoy, 4, diasPorDefecto)));
-  const diasQuedan = 7 - diaSemana(hoy);
-  const quedan = Math.max(1, Math.min(diasQuedan, esperadas - hechas));
-  // Días de la plantilla que aún no se han hecho esta semana.
   const hechosIds = new Set(sesSemana.map((s) => s.diaId));
-  let pendientes = plantilla.dias.filter((d) => !hechosIds.has(d.id));
-  if (!pendientes.length) pendientes = plantilla.dias; // semana completa: se sigue la rotación
-  // Rotación: el día que sigue al último que se hizo (de cualquier semana).
+  const pendientes = plantilla.dias.filter((d) => !hechosIds.has(d.id));
+  // La rotación: el día que sigue al último que hiciste (de cuando sea). Desempata.
   const ultima = [...sesiones].filter((s) => s.fecha < hoy && plantilla.dias.some((d) => d.id === s.diaId))
     .sort((a, b) => (a.fecha < b.fecha ? -1 : 1)).pop();
   const orden = plantilla.dias.map((d) => d.id);
-  const desde = ultima ? (orden.indexOf(ultima.diaId) + 1) % orden.length : 0;
-  const rotacion = [...orden.slice(desde), ...orden.slice(0, desde)].filter((id) => pendientes.some((d) => d.id === id));
-  // Lo que se entrenó ayer (para explicar el porqué).
+  const desdeRot = ultima ? (orden.indexOf(ultima.diaId) + 1) % orden.length : 0;
+  const rotacion = [...orden.slice(desdeRot), ...orden.slice(0, desdeRot)];
   const ayer = sesiones.find((s) => diasEntre(s.fecha, hoy) === 1);
   const recuperando = IDS_MUSCULOS.filter((m) => rec[m].recuperando);
-  const base = { deuda, objetivo, hecho, frescura, puntuaciones, quedan, esperadas, hechas, pendientes: pendientes.map((d) => d.id), ayer: ayer?.diaId ?? null, recuperacion: rec, recuperando };
+  const base = { deuda, objetivo, hecho, frescura, puntuaciones, hechas, ventana: desde, pendientes: pendientes.map((d) => d.id), ayer: ayer?.diaId ?? null, recuperacion: rec, recuperando };
   const mins = minutos ?? plantilla.minutos ?? 75;
-  // Un día de la plantilla sin lo que aún se recupera. Si se queda en menos de la mitad, mejor una combinada con lo fresco.
-  const elDia = (diaId, razon) => {
-    const dia = plantilla.dias.find((d) => d.id === diaId);
-    const fuera = dia.ejercicios.filter((e) => principalesCansados(e.ej, rec, catalogo).length > 0);
-    const quedanSeries = dia.ejercicios.filter((e) => !fuera.includes(e)).reduce((n, e) => n + e.series, 0);
-    const total = dia.ejercicios.reduce((n, e) => n + e.series, 0);
-    if (fuera.length && quedanSeries < total / 2) {
-      const fresca = sesionCombinada({ pendientes: plantilla.dias, deuda, relativa, frescura, minutos: mins, quedoSinHacer, catalogo });
-      if (fresca.length && fresca.reduce((n, e) => n + e.series, 0) >= quedanSeries) {
-        return { ...base, tipo: 'combinada', diaId: null, razon: 'recuperacion', ejercicios: fresca, fuera: fuera.map((e) => e.ej), motivo: motivo(volumen(fresca, catalogo), deuda, relativa, frescura) };
-      }
-      // G136 · No queda nada fresco (ni del día ni para una combinada): nunca una sesión vacía. Se enseña el día
-      // entero y se dice que hoy tocaría descansar; decides tú.
-      if (quedanSeries === 0) return { ...base, tipo: 'dia', diaId, razon: 'todo-cansado', fuera: [], cansado: fuera.map((e) => e.ej), motivo: motivo(aporteDia[diaId], deuda, relativa, frescura) };
-    }
-    return { ...base, tipo: 'dia', diaId, razon, fuera: fuera.map((e) => e.ej), motivo: motivo(aporteDia[diaId], deuda, relativa, frescura) };
-  };
 
-  // 5 · Quedan tantas sesiones como días por hacer → el siguiente de la rotación.
-  if (quedan >= pendientes.length) {
-    // La rotación, salvo que su día sea sobre todo de lo que aún se recupera: entonces, el pendiente más fresco.
-    const fresco = rotacion.find((id) => plantilla.dias.find((d) => d.id === id).ejercicios.every((e) => principalesCansados(e.ej, rec, catalogo).length === 0));
-    return elDia(fresco ?? rotacion[0], 'rotacion');
+  // 4 · Cada día de tu rutina, sin lo que aún se recupera, y lo que da hoy.
+  const dias = rotacion.map((id) => {
+    const dia = plantilla.dias.find((d) => d.id === id);
+    const fuera = dia.ejercicios.filter((e) => principalesCansados(e.ej, rec, catalogo).length > 0);
+    const quedan = dia.ejercicios.filter((e) => !fuera.includes(e));
+    // Lo que daría con todo por hacer y todo fresco: para saber si hoy rinde o repite lo que ya hiciste.
+    const ideal = IDS_MUSCULOS.reduce((s, m) => s + (objetivo[m] > 0 ? aporteDia[id][m] : 0), 0);
+    return { id, fuera, series: quedan.reduce((n, e) => n + e.series, 0), total: dia.ejercicios.reduce((n, e) => n + e.series, 0), p: puntuar(volumen(quedan, catalogo)), ideal };
+  });
+  // El mejor día: primero los que no has hecho en estos 7 días (para no repetir el mismo día seguido); entre ellos, el de
+  // la rotación, salvo que otro dé claramente más (un 5 %).
+  const sinHacer = dias.filter((d) => !hechosIds.has(d.id) && d.series > 0);
+  const pool = sinHacer.length ? sinHacer : dias;
+  const mejor = pool.reduce((b, x) => (x.p > b.p * 1.05 + 1e-9 ? x : b), pool[0]);
+  // 5 · A tu medida: lo más atrasado y fresco de toda tu rutina, hasta llenar tu tiempo (R15.7).
+  const medida = sesionCombinada({ pendientes: plantilla.dias, deuda, relativa, frescura, minutos: mins, quedoSinHacer, yaHechos, catalogo });
+  const pMedida = medida.length ? puntuar(volumen(medida, catalogo)) : 0;
+  const sMedida = medida.reduce((n, e) => n + e.series, 0);
+  const motivoDia = (d) => motivo(volumen(plantilla.dias.find((x) => x.id === d.id).ejercicios.filter((e) => !d.fuera.includes(e)), catalogo), deuda, relativa, frescura);
+  // G136 · Nada fresco: nunca una sesión vacía. Se enseña el día entero y se dice que hoy tocaría descansar.
+  if (!mejor.series && !sMedida) {
+    const d = plantilla.dias.find((x) => x.id === rotacion[0]);
+    return { ...base, tipo: 'dia', diaId: d.id, razon: 'todo-cansado', fuera: [], cansado: d.ejercicios.map((e) => e.ej), motivo: motivo(aporteDia[d.id], deuda, relativa, frescura) };
   }
-  // 6 · Quedan menos → el de más puntuación (a igualdad, el de la rotación).
-  const mejor = rotacion.reduce((b, id) => (puntuaciones[id] > puntuaciones[b] + 1e-9 ? id : b), rotacion[0]);
-  // 7 · Una sola sesión y deuda grande repartida en varios días → sesión combinada.
-  if (quedan === 1 && pendientes.length >= 2) {
-    const grandes = IDS_MUSCULOS.filter((m) => relativa[m] >= 0.5 && deuda[m] >= 3);
-    const total = grandes.reduce((s, m) => s + deuda[m], 0);
-    const cubre = grandes.reduce((s, m) => s + Math.min(aporteDia[mejor][m], deuda[m]), 0);
-    if (grandes.length >= 3 && cubre < 0.5 * total) {
-      const combinada = sesionCombinada({ pendientes, deuda, relativa, frescura, minutos: mins, quedoSinHacer, catalogo });
-      if (combinada.length) return { ...base, tipo: 'combinada', diaId: null, razon: 'combinada', ejercicios: combinada, grandes,
-        motivo: motivo(volumen(combinada, catalogo), deuda, relativa, frescura) };
-    }
+  // 6 · Tu día gana mientras rinda: si da menos del 75 % de lo que daría con todo por hacer (porque repite lo que ya
+  // hiciste estos días o porque parte se recupera) y la de a medida da más, la de a medida. También si tu día se queda
+  // en menos de la mitad por lo que se recupera.
+  const diaMedio = mejor.fuera.length && mejor.series < mejor.total / 2 && sMedida >= mejor.series;
+  // Se compara lo que rinde cada una frente a lo que daría con todo por hacer (así una de solo multiarticulares no gana
+  // por sumar más fraccionales).
+  const idealDe = (ap) => IDS_MUSCULOS.reduce((s, m) => s + (objetivo[m] > 0 ? ap[m] : 0), 0);
+  const rinde = (p, ideal) => (ideal > 0 ? p / ideal : 0);
+  const repite = pMedida > mejor.p + 1e-9 && rinde(mejor.p, mejor.ideal) < PREFERENCIA_RUTINA * rinde(pMedida, idealDe(volumen(medida, catalogo))) - 1e-9;
+  if (sMedida && (repite || diaMedio)) {
+    const razon = recuperando.length && (diaMedio || dias.some((d) => d.fuera.length)) ? 'recuperacion' : 'medida';
+    return { ...base, tipo: 'combinada', diaId: null, razon, nombre: nombreMedida(medida, catalogo), ejercicios: medida, fuera: mejor.fuera.map((e) => e.ej),
+      motivo: motivo(volumen(medida, catalogo), deuda, relativa, frescura) };
   }
-  return elDia(mejor, 'puntuacion');
+  return { ...base, tipo: 'dia', diaId: mejor.id, razon: mejor.id === rotacion[0] ? 'rotacion' : 'puntuacion', fuera: mejor.fuera.map((e) => e.ej), motivo: motivoDia(mejor) };
+}
+
+/** G219 · El nombre de una molienda a tu medida según lo que lleva: brazo, brazo y hombro, pierna, torso o cuerpo entero. */
+const GRUPO_NOMBRE = { pierna: ['cuadriceps', 'isquios', 'gluteo', 'gemelos', 'aductores', 'tibial'], brazo: ['biceps', 'triceps', 'antebrazo'], hombro: ['hombro-anterior', 'hombro-lateral', 'hombro-posterior'], torso: ['pecho', 'dorsal', 'trapecio', 'lumbares'] };
+export function nombreMedida(ejercicios, catalogo = CATALOGO) {
+  const v = volumen(ejercicios, catalogo);
+  const suma = (ms) => ms.reduce((s, m) => s + (v[m] ?? 0), 0);
+  const g = Object.fromEntries(Object.entries(GRUPO_NOMBRE).map(([k, ms]) => [k, suma(ms)]));
+  const total = Object.values(g).reduce((s, x) => s + x, 0) || 1;
+  if (g.brazo / total >= 0.45) return g.hombro / total >= 0.2 ? 'Brazo y hombro' : 'Brazo';
+  if (g.pierna / total >= 0.6) return 'Pierna';
+  if ((g.torso + g.hombro + g.brazo) / total >= 0.8) return 'Torso';
+  return 'Cuerpo entero';
 }
 
 /** R15.8 · El porqué: el músculo al que más ayuda la sesión elegida y cuántas series le faltan. */
@@ -148,16 +169,30 @@ function motivo(ap, deuda, relativa, frescura) {
  * (≈ 3 min por serie) y sin pasar de ~11 fraccionales por músculo (R10). Si sobra tiempo, aislamiento.
  * No entra un ejercicio cuyos músculos principales estén todos cansados (R15.2), ni dos del mismo patrón.
  */
-export function sesionCombinada({ pendientes, deuda, relativa, frescura, minutos = 75, quedoSinHacer = [], catalogo = CATALOGO }) {
+export function sesionCombinada({ pendientes, deuda, relativa, frescura, minutos = 75, quedoSinHacer = [], yaHechos = new Set(), lista = EJERCICIOS, catalogo = CATALOGO }) {
   const maxSeries = Math.floor(minutos / 3);
   const resto = { ...deuda };
   const carga = Object.fromEntries(IDS_MUSCULOS.map((m) => [m, 0]));
   const vistos = new Set();
-  const candidatos = pendientes.flatMap((d) => d.ejercicios).filter((e) => !vistos.has(e.ej) && vistos.add(e.ej));
+  const base = pendientes.flatMap((d) => d.ejercicios).filter((e) => !vistos.has(e.ej) && vistos.add(e.ej));
+  // G219 · Variedad: lo que ya hiciste esta semana se cambia por otro del mismo movimiento que no hayas hecho (R22:
+  // mismo patrón y músculos parecidos; mejor un ejercicio distinto que el mismo con otro material, como en G216). Si no
+  // hay ninguno, puede entrar igual, pero detrás de lo que no has hecho.
+  const usados = new Set(base.map((e) => e.ej));
+  const candidatos = base.map((e) => {
+    if (!yaHechos.has(e.ej)) return e;
+    const her = new Set(hermanos(e.ej, lista, catalogo).map((x) => x.id));
+    const alt = sustitutos(e.ej, lista, catalogo)
+      .filter((x) => x.mismoPatron && x.parecido >= 0.8 && !x.oculto && !x.propio && !yaHechos.has(x.id) && !usados.has(x.id) && catalogo[x.id])
+      .sort((a, b) => her.has(a.id) - her.has(b.id) || b.parecido - a.parecido)[0];
+    if (!alt) return { ...e, repetido: true };
+    usados.add(alt.id);
+    return { ...e, ej: alt.id, variedadDe: e.ej };
+  });
   const elegidos = [];
   let total = 0;
   // G133 · Lo que se quedó sin hacer la última vez pasa delante (si sus músculos están frescos).
-  const extra = (e) => (quedoSinHacer.includes(e.ej) ? 1.5 : 1);
+  const extra = (e) => (quedoSinHacer.includes(e.ej) ? 1.5 : 1) * (e.repetido ? 0.6 : 1);   // G219: lo repetido, detrás
   const ganancia = (e, n) => extra(e) * Object.entries(ejercicio(e.ej, catalogo).musculos)
     .reduce((s, [m, f]) => s + Math.min(f * n, resto[m]) * frescura[m] * (relativa[m] || 0), 0);
   const cabe = (e, n) => Object.entries(ejercicio(e.ej, catalogo).musculos).every(([m, f]) => carga[m] + f * n <= TOPE_SESION + 1e-9);
@@ -178,11 +213,36 @@ export function sesionCombinada({ pendientes, deuda, relativa, frescura, minutos
         if (g > 0 && (!best || g > best.g)) best = { e, n, g };
       }
       if (!best) break;
-      elegidos.push({ ...best.e, series: best.n });
+      const { repetido, ...sinMarca } = best.e;
+      elegidos.push({ ...sinMarca, series: best.n });
       total += best.n;
       for (const [m, f] of Object.entries(ejercicio(best.e.ej, catalogo).musculos)) { carga[m] += f * best.n; resto[m] = Math.max(0, resto[m] - f * best.n); }
       if (total >= maxSeries) break;
     }
   }
   return elegidos;
+}
+
+// ── G219 · Variedad en tus días ────────────────────────────────────────────────────────────────────────
+// Si un ejercicio de hoy lo hiciste hace 3 días o menos, Gofio te propone otro del mismo movimiento que no hayas hecho
+// estos 7 días (R22: mismo patrón y músculos parecidos; mejor uno distinto que el mismo con otro material, G216). Los
+// músculos y las series no cambian, así que la cuenta de la semana tampoco. Si eliges el de tu rutina, se respeta.
+// Los 3 días son criterio de Gofio (⚪): lo justo para no repetir la prensa del jueves el sábado.
+export const DIAS_VARIEDAD = 3;
+export function variar(ejercicios, series, hoy, { lista = EJERCICIOS, catalogo = CATALOGO } = {}) {
+  const ultima = new Map();
+  for (const s of series) if (s.fecha < hoy && (!ultima.has(s.ejercicioId) || s.fecha > ultima.get(s.ejercicioId))) ultima.set(s.ejercicioId, s.fecha);
+  const desde = sumarDias(hoy, -(VENTANA - 1));
+  const usados = new Set(ejercicios.map((e) => e.ej));
+  return ejercicios.map((e) => {
+    const f = ultima.get(e.ej);
+    if (!f || diasEntre(f, hoy) > DIAS_VARIEDAD || !catalogo[e.ej]) return e;
+    const her = new Set(hermanos(e.ej, lista, catalogo).map((x) => x.id));
+    const alt = sustitutos(e.ej, lista, catalogo)
+      .filter((x) => x.mismoPatron && x.parecido >= 0.8 && !x.oculto && !x.propio && catalogo[x.id] && !usados.has(x.id) && !(ultima.get(x.id) >= desde))
+      .sort((a, b) => her.has(a.id) - her.has(b.id) || b.parecido - a.parecido)[0];
+    if (!alt) return e;
+    usados.add(alt.id);
+    return { ...e, ej: alt.id, original: e.ej, variando: { de: e.ej, fecha: f } };
+  });
 }

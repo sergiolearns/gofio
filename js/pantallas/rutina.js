@@ -7,12 +7,12 @@
 // Vistas: los días · un día · así queda · enfocar. El borrador vive aquí hasta «Guardar rutina».
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, ponerAjuste, propuestas, enfocarRutina } from '../logica.js';
-import { el, esc, icono, hoja, vibrar, avisar, confirmar, escalonar, pop, reduceMovimiento, colocarGrano, ajustarTitulo, GRANO_GRANDE, VOLVER_ABAJO, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
+import { el, esc, icono, hoja, vibrar, avisar, confirmar, escalonar, pop, aparecer, reduceMovimiento, colocarGrano, ajustarTitulo, GRANO_GRANDE, VOLVER_ABAJO, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
 import { hojaTolva } from './serie.js';
 import { reordenable } from '../reordenar.js';
 import * as S from '../sonidos.js';
 
-let borrador = null, token = null, foco = null, juntando = null;
+let borrador = null, token = null, foco = null, juntando = null, barrasAntes = null;
 const nuevoDia = (k) => ({ id: `m${Date.now().toString(36)}${k}`, nombre: '', ejercicios: [] });
 const nombreDia = (d, k) => (d.nombre ? `Día ${k + 1} · ${d.nombre}` : `Día ${k + 1}`);
 const minutosDia = (d) => Math.round(G.minutosDe(d.ejercicios) / 5) * 5;
@@ -228,6 +228,7 @@ export function rutinaPantalla({ vista = 'dias', d = 0, desde = 'ajustes', vez =
   } else {
     nodo.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
       const p = props[Number(b.dataset.prop)], antes = JSON.parse(JSON.stringify(r.dias));
+      barrasAntes = [...nodo.querySelectorAll('.r-lleno')].map((x) => x.getBoundingClientRect().width);
       r.dias = G.aplicarCambios(r, p.cambios).dias;
       S.toque('barrido'); vibrar(); refrescar();
       avisar(`${elMusculo(p.musculo)}: ${num(p.antes)} → ${num(p.despues)}.`, { texto: 'Deshacer', hacer: () => { r.dias = antes; nav.refrescar(); } });
@@ -247,7 +248,16 @@ export function rutinaPantalla({ vista = 'dias', d = 0, desde = 'ajustes', vez =
     nodo, pestana: null, clara: true, cinta: false,
     alEntrar({ refresco } = {}) {
       medir(); requestAnimationFrame(medir); requestAnimationFrame(pintarCuerpos);
-      if (refresco || reduceMovimiento()) return;
+      if (reduceMovimiento()) { barrasAntes = null; return; }
+      if (refresco) {
+        // v1.1.1 · Al refrescar no salta nada: las barras crecen desde donde estaban, lo de «Enfocar» entra y la superserie se marca.
+        if (barrasAntes) nodo.querySelectorAll('.r-lleno').forEach((b, k) => { const w = b.getBoundingClientRect().width, a = barrasAntes[k]; if (a != null && w > 0 && Math.abs(a - w) > 0.5) { b.style.transformOrigin = 'left'; b.animate([{ transform: `scaleX(${a / w})` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' }); } });
+        barrasAntes = null;
+        if (vista === 'enfocar') escalonar(nodo.querySelectorAll('.r-enf-cuerpo, .r-cambios li, .r-enf-pista, .p-h2:not(.primero), .b-nota'), { desde: 0, retraso: 30 });
+        if (vista === 'dia') { nodo.querySelectorAll('.r-par-et').forEach((x) => aparecer(x, { y: 6 })); pop(nodo.querySelector('.r-elegido .ej-mat'), 1.12); }
+        if (vista === 'resumen') escalonar(nodo.querySelectorAll('.r-props li'), { desde: 0, retraso: 30 });
+        return;
+      }
       const sal = 'cubic-bezier(.22,1,.36,1)';
       nodo.querySelector('.rd-grano')?.animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: sal });
       nodo.querySelectorAll('.b-tit, .b-lema').forEach((y, k) => y.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80 + k * 70, easing: sal, fill: 'backwards' }));
