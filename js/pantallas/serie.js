@@ -171,7 +171,7 @@ export function seriePantalla(params, nav) {
   const bajadaAbierta = slot.bajada === 'siempre' || slot.bajada === 'ultima' && ultimaDelEj;
 
   const rep = rango(slot.repMin, slot.repMax);
-  const unidad = lastre ? 'kg de lastre' : 'kg';
+  const unidad = lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? 'kg cada mancuerna' : 'kg';
   // G123 · Con discos, lo que va en cada lado («25 por lado»): sin echar cuentas.
   const unidadAhora = (w) => { const l = G.porLado(w, escalon); return l != null ? `kg <span class="por-lado">· ${kg(l)} por lado</span>` : unidad; };
   // G106 · En «Ahora» todo se toca: − y + con tu escalón (o una rep), y el número abre el teclado. Solo esta serie.
@@ -1008,11 +1008,15 @@ export function descansoPantalla(params, nav) {
   // Lo molido (G120): una tarjeta con dos datos. Si la fuerza sube, cuánto; si no, tu mejor serie de hoy. Y la próxima vez.
   let resumen = '';
   if (molido) {
-    const mejor = hechasDesde.reduce((m, x) => (G.e1rm(x.peso, x.reps, x.rir) > G.e1rm(m.peso, m.reps, m.rir) ? x : m), hechasDesde[0]);
+    // G228 · Si a mitad cambiaste de maña (barra → mancuernas), cuenta solo lo del ejercicio con el que acabaste:
+    // mezclar 50 kg de barra con 22 kg de mancuerna daba «+5 % de fuerza» y «Empieza en 52,5 kg» para las mancuernas.
+    const delEj = hechasDesde.filter((x) => x.ejercicioId === desde.ej);
+    const hechasDesde_ = delEj.length ? delEj : hechasDesde;
+    const mejor = hechasDesde_.reduce((m, x) => (G.e1rm(x.peso, x.reps, x.rir) > G.e1rm(m.peso, m.reps, m.rir) ? x : m), hechasDesde_[0]);
     const antes = mejorAntes(desde.ej, s.id);
     const pct = antes > 0 ? Math.round((G.e1rm(mejor.peso, mejor.reps, mejor.rir) / antes - 1) * 100) : null;
-    const pesoTrabajo = hechasDesde.at(-1).peso;
-    const px = G.proximaVez({ peso: pesoTrabajo, series: hechasDesde.map((x) => ({ peso: x.peso, reps: x.reps, rir: x.rir })), repMin: desde.repMin, repMax: desde.repMax, tipo: ejDesde.tipo, escalon: escalonDe(desde.ej), previstas: desde.series + (desde.quitadas ?? 0) - (desde.extra ?? 0) });
+    const pesoTrabajo = hechasDesde_.at(-1).peso;
+    const px = G.proximaVez({ peso: pesoTrabajo, series: hechasDesde_.map((x) => ({ peso: x.peso, reps: x.reps, rir: x.rir })), repMin: desde.repMin, repMax: desde.repMax, tipo: ejDesde.tipo, escalon: escalonDe(desde.ej), previstas: desde.series + (desde.quitadas ?? 0) - (desde.extra ?? 0) });
     // G134 · Si fuiste cambiando el peso, la próxima empieza por lo que dice tu primera serie.
     const proxima = px.mixto ? `Empieza en ${kg(px.peso)} kg` : px.accion === 'subir' ? `${icono('sube')}${kg(px.peso)} kg` : px.accion === 'bajar' ? `${icono('baja')}${kg(px.peso)} kg` : `${kg(px.peso)} kg, una más`;
     const dato = pct != null && pct >= 1
