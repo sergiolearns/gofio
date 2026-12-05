@@ -48,8 +48,16 @@ export function planificar(p) {
   // v1.13 (G215) · Días de más: si ya fuiste los días que esperabas y la semana está cumplida (le faltan 4 series o menos
   // en total), hoy toca descanso; con «Entrenar igual», la propuesta de siempre. Si aún falta, el día extra va a lo que más falta.
   const falta = Object.values(plan.deuda).reduce((n, x) => n + x, 0);
-  // v1.15 (G219) · Con la semana rodante: si en los últimos 7 días ya hiciste casi todo (faltan 4 series o menos), descanso.
+  // v1.15 (G220) · Si en los últimos 7 días ya fuiste los días que dijiste que puedes ir (Ajustes), descanso: tus descansos son los tuyos.
+  const tusDias = p.diasPorSemana ?? p.diasPorDefecto ?? null;
+  if (tusDias && plan.hechas >= tusDias) return { ...plan, tipo: 'descanso', razon: 'semana-hecha', frescas, propuesta: plan, tusDias };
+  // v1.15 (G219) · Y si en esos 7 días ya hiciste casi todo (faltan 4 series o menos), también.
   if (plan.hechas >= 2 && falta <= 4) return { ...plan, tipo: 'descanso', razon: 'semana-hecha', frescas, propuesta: plan };
+  // Con pocos días (3 o menos), repartidos: 7 entre tus días, hacia abajo (2 días: cada 3; 3 días: en días alternos).
+  // Con 4 o más, seguidos si hace falta. Con «Entrenar igual», la propuesta (⚪ criterio de Gofio).
+  const espacio = tusDias ? Math.floor(7 / tusDias) : 1;
+  const ultimaFecha = (p.sesiones ?? []).filter((x) => x.fecha < p.hoy).map((x) => x.fecha).sort().pop();
+  if (espacio >= 2 && ultimaFecha && diasEntre(ultimaFecha, p.hoy) < espacio) return { ...plan, tipo: 'descanso', razon: 'reparto', frescas, propuesta: plan, tusDias, vuelves: sumarDias(ultimaFecha, espacio) };
   return plan;
 }
 // v1.15 (G219) · La semana rodante. «Tu semana» son los 7 días antes de hoy, no de lunes a domingo: Gofio no cuenta
@@ -110,10 +118,19 @@ function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, minu
     return { id, fuera, series: quedan.reduce((n, e) => n + e.series, 0), total: dia.ejercicios.reduce((n, e) => n + e.series, 0), p: puntuar(volumen(quedan, catalogo)), ideal };
   });
   // El mejor día: primero los que no has hecho en estos 7 días (para no repetir el mismo día seguido); entre ellos, el de
-  // la rotación, salvo que otro dé claramente más (un 5 %).
+  // la rotación, salvo que otro dé claramente más (un 20 %: así ningún día de tu rutina se queda sin hacer).
   const sinHacer = dias.filter((d) => !hechosIds.has(d.id) && d.series > 0);
   const pool = sinHacer.length ? sinHacer : dias;
-  const mejor = pool.reduce((b, x) => (x.p > b.p * 1.05 + 1e-9 ? x : b), pool[0]);
+  // Sin nada hecho aún, se empieza por el día 1 de tu rutina.
+  let mejor = ultima ? pool.reduce((b, x) => (x.p > b.p * 1.2 + 1e-9 ? x : b), pool[0]) : pool[0];
+  // v1.15 (G220) · Y si un día de tu rutina lleva 14 días sin hacerse (con historial de al menos 14), le toca a él,
+  // salvo que hoy diera menos de la mitad que el mejor (⚪ criterio de Gofio: que ningún día se quede olvidado).
+  const primera = sesiones.map((s) => s.fecha).filter((f) => f < hoy).sort()[0];
+  if (primera && diasEntre(primera, hoy) >= OLVIDO) {
+    const ultimaDe = (id) => sesiones.filter((s) => s.diaId === id && s.fecha < hoy).map((s) => s.fecha).sort().pop();
+    const olvidado = pool.find((x) => { const u = ultimaDe(x.id); return (!u || diasEntre(u, hoy) >= OLVIDO) && x.p >= mejor.p * 0.5; });
+    if (olvidado) mejor = olvidado;
+  }
   // 5 · A tu medida: lo más atrasado y fresco de toda tu rutina, hasta llenar tu tiempo (R15.7).
   const medida = sesionCombinada({ pendientes: plantilla.dias, deuda, relativa, frescura, minutos: mins, quedoSinHacer, yaHechos, catalogo });
   const pMedida = medida.length ? puntuar(volumen(medida, catalogo)) : 0;
@@ -229,6 +246,7 @@ export function sesionCombinada({ pendientes, deuda, relativa, frescura, minutos
 // músculos y las series no cambian, así que la cuenta de la semana tampoco. Si eliges el de tu rutina, se respeta.
 // Los 3 días son criterio de Gofio (⚪): lo justo para no repetir la prensa del jueves el sábado.
 export const DIAS_VARIEDAD = 3;
+export const OLVIDO = 14; // días sin hacer un día de tu rutina para que le toque (⚪ G220)
 export function variar(ejercicios, series, hoy, { lista = EJERCICIOS, catalogo = CATALOGO } = {}) {
   const ultima = new Map();
   for (const s of series) if (s.fecha < hoy && (!ultima.has(s.ejercicioId) || s.fecha > ultima.get(s.ejercicioId))) ultima.set(s.ejercicioId, s.fecha);

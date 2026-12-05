@@ -197,6 +197,32 @@ test('R15 (v1.15, G219) · a tu medida: con la pierna recuperándose, lo fresco 
   assert.deepEqual(G.excesosSesion(ejs), []);
 });
 
+test('R15 (v1.15, G220) · tus días mandan: con 3 días y 3 hechos en estos 7, descanso', () => {
+  const ses = [], ser = [];
+  for (const [f, d] of [['2026-11-11', 'd1'], ['2026-11-13', 'd2'], ['2026-11-15', 'd3']]) { ses.push({ fecha: f, diaId: d }); ser.push(...hacer(d, f)); }
+  const r = G.planificar({ plantilla: P, series: ser, sesiones: ses, hoy: '2026-11-17', ahora: Date.parse('2026-11-17T12:00:00'), diasPorSemana: 3 });
+  assert.equal(r.tipo, 'descanso'); assert.equal(r.razon, 'semana-hecha'); assert.equal(r.tusDias, 3);
+});
+
+test('R15 (v1.15, G220) · con 3 días, repartidos: tras entrenar ayer, hoy aire y vuelves pasado mañana; con 4, seguidos si hace falta', () => {
+  const ses = [{ fecha: '2026-11-16', diaId: 'd1' }], ser = hacer('d1', '2026-11-16');
+  const r3 = G.planificar({ plantilla: P, series: ser, sesiones: ses, hoy: '2026-11-17', ahora: Date.parse('2026-11-17T12:00:00'), diasPorSemana: 3 });
+  assert.equal(r3.razon, 'reparto'); assert.equal(r3.vuelves, '2026-11-18');
+  const r4 = G.planificar({ plantilla: P, series: ser, sesiones: ses, hoy: '2026-11-17', ahora: Date.parse('2026-11-17T12:00:00'), diasPorSemana: 4 });
+  assert.notEqual(r4.tipo, 'descanso');
+});
+
+test('R15 (v1.15, G220) · con 5 días de rutina y 4 de gimnasio, ninguno se queda olvidado: en 3 semanas salen los 5', () => {
+  const ses = [], ser = [];
+  for (let k = 0; k < 21; k++) {
+    const f = G.sumarDias('2026-11-02', k);
+    const r = G.planificar({ plantilla: P, series: ser, sesiones: ses, hoy: f, ahora: Date.parse(f + 'T12:00:00'), diasPorSemana: 4 });
+    if (r.tipo !== 'dia') continue;
+    ses.push({ fecha: f, diaId: r.diaId }); ser.push(...hacer(r.diaId, f));
+  }
+  assert.equal(new Set(ses.map((s) => s.diaId)).size, 5);
+});
+
 test('R15.5 · si quedan tantas sesiones como días por hacer, la rotación tal cual', () => {
   const { ses, ser } = historial();
   ses.push({ fecha: '2026-11-16', diaId: 'd3' }); ser.push(...hacer('d3', '2026-11-16'));

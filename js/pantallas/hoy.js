@@ -717,11 +717,21 @@ function hoyDescanso(plan, fecha, nav) {
   for (const [k, h] of grupos) { const c = cuando(h); porDia.set(c, { h: Math.max(porDia.get(c)?.h ?? 0, h), ks: [...(porDia.get(c)?.ks ?? []), k] }); }
   const y = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
   const lista = [...porDia.entries()].sort((a, b) => b[1].h - a[1].h).slice(0, 3).map(([c, x]) => `${y(x.ks.slice(0, 3))}, hasta ${c}`);
-  const porque = plan.razon === 'semana-hecha' ? 'En estos 7 días ya hiciste casi todo lo de tu rutina.' : lista.length ? `Todo se recupera aún: ${lista.join('; ')}.` : 'Todo se recupera aún.';
-  let manana = '';
-  try { const m = G.sumarDias(fecha, 1); const pm = planDeHoy(m, Date.parse(m + 'T18:00:00')); manana = pm.tipo === 'descanso' ? (pm.propuesta?.diaId ? G.diaDe(ajuste('plantilla'), pm.propuesta.diaId)?.nombre ?? '' : '') : pm.nombre; } catch { /* sin plan */ }
-  const lunes = G.lunesDe(fecha);
-  const semana = sesionesHechas().filter((s) => s.fecha >= lunes && s.fecha <= fecha);
+  // v1.15 (G220) · Con pocos días, repartidos; con tus días hechos, descanso.
+  const porque = plan.razon === 'reparto' ? `Con ${plan.tusDias} días a la semana, mejor repartidos: ${plan.tusDias === 3 ? 'uno sí y uno no' : 'con aire entre medias'}.`
+    : plan.razon === 'semana-hecha' ? (plan.tusDias ? `En estos 7 días ya hiciste tus ${plan.tusDias} días.` : 'En estos 7 días ya hiciste casi todo lo de tu rutina.')
+    : lista.length ? `Todo se recupera aún: ${lista.join('; ')}.` : 'Todo se recupera aún.';
+  // El próximo día que toca (hasta 4 días vista): «Mañana, si vienes» o «El lunes, si vienes».
+  let manana = '', cuandoVuelves = 'Mañana';
+  try {
+    for (let k = 1; k <= 4 && !manana; k++) {
+      const m = G.sumarDias(fecha, k); const pm = planDeHoy(m, Date.parse(m + 'T18:00:00'));
+      if (pm.tipo !== 'descanso') { manana = pm.nombre; cuandoVuelves = k === 1 ? 'Mañana' : `El ${G.NOMBRE_DIA[G.diaSemana(m)]}`; }
+    }
+    if (!manana && plan.propuesta?.diaId) { manana = G.diaDe(ajuste('plantilla'), plan.propuesta.diaId)?.nombre ?? ''; cuandoVuelves = 'Cuando vuelvas'; }
+  } catch { /* sin plan */ }
+  const desde = G.sumarDias(fecha, -6);
+  const semana = sesionesHechas().filter((s) => s.fecha >= desde && s.fecha <= fecha);
   const dias = new Set(semana.map((s) => s.fecha)).size, series = semana.reduce((n, s) => n + seriesDe(s.id).length, 0);
   const nombreDia = G.NOMBRE_DIA[G.diaSemana(fecha)];
   const nodo = el(`<section class="hoy rd-hoy hoy-descanso" aria-labelledby="titulo-hoy">
@@ -733,9 +743,9 @@ function hoyDescanso(plan, fecha, nav) {
     </header>
     <div class="hoy-cuerpo">
       <div class="rd-tarjeta descanso-tarjeta"><span class="rd-sobre">Descansar también es moler</span>
-        <p>El músculo crece mientras descansas.${manana ? ` Mañana, si vienes: <b class="millo">${esc(manana)}</b>.` : ''}</p>
-        <div class="descanso-cifras"><span><b class="cifra num">${dias}</b><small>${dias === 1 ? 'día esta semana' : 'días esta semana'}</small></span><span><b class="cifra num">${series}</b><small>series hechas</small></span></div></div>
-      <p class="descanso-vienes">${plan.razon === 'semana-hecha' ? '¿Vienes igual? Lo de hoy, de regalo.' : '¿Vienes igual? Con lo que está fresco sale una corta.'} <button class="enlace" type="button" data-otro-d>O elige otro día</button></p>
+        <p>El músculo crece mientras descansas.${manana ? ` ${cuandoVuelves}, si vienes: <b class="millo">${esc(manana)}</b>.` : ''}</p>
+        <div class="descanso-cifras"><span><b class="cifra num">${dias}</b><small>${dias === 1 ? 'día en 7 días' : 'días en 7 días'}</small></span><span><b class="cifra num">${series}</b><small>series hechas</small></span></div></div>
+      <p class="descanso-vienes">${plan.razon === 'reparto' ? '¿Te viene mejor hoy? Entrena igual y Gofio reparte el resto.' : plan.razon === 'semana-hecha' ? '¿Vienes igual? Lo de hoy, de regalo.' : '¿Vienes igual? Con lo que está fresco sale una corta.'} <button class="enlace" type="button" data-otro-d>O elige otro día</button></p>
       <div class="relleno"></div>
       <div class="hoy-pie hoy-pie-descanso"><button class="boton oscuro" type="button" data-igual>Entrenar igual</button></div>
     </div>

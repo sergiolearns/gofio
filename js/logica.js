@@ -205,7 +205,7 @@ const CORTO = { pecho: 'pecho', dorsal: 'espalda', 'hombro-anterior': 'hombro', 
   trapecio: 'trapecio', lumbares: 'lumbares', antebrazo: 'antebrazo', aductores: 'aductores', tibial: 'tibial' };
 export const musculoCorto = (m) => CORTO[m] ?? m;
 
-// Lo que va corto, dicho como en casa (El alma: «Te toca: la pierna va corta esta semana.»).
+// Lo que va corto, dicho como en casa (El alma: «Te toca: la pierna va corta estos días.»).
 const VA_CORTO = { pecho: 'el pecho va corto', dorsal: 'la espalda va corta', 'hombro-anterior': 'el hombro va corto', 'hombro-lateral': 'el hombro va corto',
   'hombro-posterior': 'el hombro de atrás va corto', biceps: 'el bíceps va corto', triceps: 'el tríceps va corto', cuadriceps: 'la pierna va corta',
   isquios: 'la pierna va corta', gluteo: 'el glúteo va corto', gemelos: 'los gemelos van cortos', abdomen: 'el abdomen va corto',
@@ -223,7 +223,8 @@ export function frasePierna(plan) {
 /** R15.8 · El porqué en una frase corta. */
 export function porQue(plan) {
   const { musculo } = plan.motivo ?? {};
-  if (plan.razon === 'semana-hecha') return 'En estos 7 días ya hiciste casi todo: lo de hoy, de regalo.';
+  if (plan.razon === 'semana-hecha') return plan.tusDias ? `En estos 7 días ya hiciste tus ${plan.tusDias}: lo de hoy, de regalo.` : 'En estos 7 días ya hiciste casi todo: lo de hoy, de regalo.';
+  if (plan.razon === 'reparto') return `Con ${plan.tusDias} días a la semana, mejor repartidos: hoy toca aire.`;
   if (plan.razon === 'todo-cansado' || plan.tipo === 'descanso') return 'Todo se recupera aún: hoy tocaría descansar.';
   if (!musculo) return 'En estos 7 días ya hiciste casi todo: lo de hoy, de regalo.';
   if (plan.razon === 'recuperacion') return `A tu medida, con lo fresco: ${frasePierna(plan)} aún se recupera.`;
@@ -233,7 +234,7 @@ export function porQue(plan) {
   }
   // v1.15 (G219) · A tu medida: tus días repetían lo que ya hiciste; hoy, lo que más te falta.
   if (plan.tipo === 'combinada') return `A tu medida: ${VA_CORTO[musculo] ?? `${musculoCorto(musculo)} va corto`} y tus días repetían lo que ya hiciste.`;
-  return `Te toca: ${VA_CORTO[musculo] ?? `${musculoCorto(musculo)} va corto`} esta semana.`;
+  return `Te toca: ${VA_CORTO[musculo] ?? `${musculoCorto(musculo)} va corto`} estos días.`;
 }
 
 /** Empieza una sesión con una lista de ejercicios. */
