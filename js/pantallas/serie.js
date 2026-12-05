@@ -3,7 +3,7 @@
 // Basalto, números grandes y pocas palabras. Guardar una serie: los números se hacen grano, el grano vuela a su hueco
 // y la muela del descanso llega rodando (storyboard y prototipo v5). Sonidos: G83.
 import * as G from '../cerebro/index.js';
-import { estado, prescripcion, seriesDe, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
+import { estado, prescripcion, seriesDe, unidadPeso, mancuernasJuntas, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
   escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe, pesoCuerpo, topeActivo } from '../logica.js';
 import { el, esc, kg, mmss, icono, aparecer, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
   pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe, PUNTOS, hojaOpciones } from '../ui.js';
@@ -171,7 +171,7 @@ export function seriePantalla(params, nav) {
   const bajadaAbierta = slot.bajada === 'siempre' || slot.bajada === 'ultima' && ultimaDelEj;
 
   const rep = rango(slot.repMin, slot.repMax);
-  const unidad = lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? 'kg cada mancuerna' : 'kg';
+  const unidad = unidadPeso(ej);
   // G123 · Con discos, lo que va en cada lado («25 por lado»): sin echar cuentas.
   const unidadAhora = (w) => { const l = G.porLado(w, escalon); return l != null ? `kg <span class="por-lado">· ${kg(l)} por lado</span>` : unidad; };
   // G106 · En «Ahora» todo se toca: − y + con tu escalón (o una rep), y el número abre el teclado. Solo esta serie.
@@ -328,7 +328,7 @@ export function seriePantalla(params, nav) {
   };
   // −/+ : un toque, un escalón (o una rep); mantenido, repite y, al rato, de cuatro en cuatro (G106).
   function pasoPeso(dir, veces = 1) {
-    if (peso == null) peso = PESO_DE_PARTIDA[lastre ? 'lastre' : ej.equipo] ?? 10;
+    if (peso == null) peso = (PESO_DE_PARTIDA[lastre ? 'lastre' : ej.equipo] ?? 10) * (ej.equipo === 'mancuernas' && mancuernasJuntas() ? 2 : 1);
     else for (let k = 0; k < veces; k++) peso = Math.max(0, G.siguienteEscalon(peso, escalon, dir));
     pintarPeso();
   }
@@ -339,7 +339,7 @@ export function seriePantalla(params, nav) {
   nodo.querySelectorAll('[data-a="peso"]').forEach((b) => repetir(b, (v) => pasoPeso(Number(b.dataset.dir), v)));
   nodo.querySelectorAll('[data-a="reps"]').forEach((b) => repetir(b, (v) => pasoReps(Number(b.dataset.dir), v)));
   async function escribirPeso() {
-    const v = await pedirNumero({ titulo: lastre ? 'Lastre' : 'Peso', sub: lastre ? 'Kilos extra (0 sin lastre).' : ej.equipo === 'mancuernas' ? 'Kilos de cada mancuerna.' : 'Kilos en total.', valor: peso ?? '' });
+    const v = await pedirNumero({ titulo: lastre ? 'Lastre' : 'Peso', sub: lastre ? 'Kilos extra (0 sin lastre).' : ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? 'Kilos de las dos juntas.' : 'Kilos de cada mancuerna.') : 'Kilos en total.', valor: peso ?? '' });
     if (v != null) { peso = v; pintarPeso(); }
   }
   nodo.querySelector('[data-escribir-peso]').onclick = escribirPeso;

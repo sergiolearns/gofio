@@ -1,7 +1,7 @@
 // Ajustes: copia de seguridad (exportar e importar), escalones de carga, cómo entreno, mis datos, rutina y créditos.
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
-import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas, propuestas, ideasCambio, ideasTope, topeActivo } from '../logica.js';
+import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas, propuestas, ideasCambio, ideasTope, topeActivo, mancuernasJuntas } from '../logica.js';
 import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as P from '../pasos.js';
 import { cambiarMeta, hojaAtajo } from './pasos.js';
@@ -11,7 +11,7 @@ import { hojaPalabras } from './palabras.js';
 import { fuentes } from './comida.js';
 import { hojaEsfuerzo, nombreModo, hojaMisEjercicios, hojaCuidar, textoCuidar } from './ejercicio.js';
 
-export const VERSION = '1.1.3';
+export const VERSION = '1.2.0';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -77,10 +77,10 @@ export function ajustesPantalla(_, nav) {
   const haceCopia = fCopia ? G.diasEntre(fCopia, G.hoyLocal()) : null;
   // Tablero 46 · De cuándo es tu última copia.
   const copiaTxt = haceCopia == null ? 'Aún no tienes ninguna copia.' : haceCopia === 0 ? 'Tu última copia es de hoy.' : haceCopia === 1 ? 'Tu última copia es de ayer.' : `Tu última copia es del ${Number(fCopia.slice(8))} de ${MES[Number(fCopia.slice(5, 7)) - 1]}.`;
-  const domingoSub = avisosPosibles() ? 'A las 20:00, con tu semana.' : 'Con la app instalada, un aviso a las 20:00. Si no, sale en Mi semana.';
+  const domingoSub = avisosPosibles() ? 'A las 20:00' : 'Solo con la app instalada';
   const sonidos = ajuste('sonidos') !== false, tictac = ajuste('tictac') !== false;
   const avisosOn = avisosActivos();
-  const avisosSub = !SERVIDOR ? 'Pronto: falta montar el servidor' : !avisosPosibles() ? 'Solo con la app instalada en el iPhone' : 'Al acabar el descanso y, si sales a mitad de una serie, «¿Hecha?»';
+  const avisosSub = !SERVIDOR ? 'Pronto: falta montar el servidor' : !avisosPosibles() ? 'Solo con la app instalada en el iPhone' : '';
   const interruptor = (dato, on, extra = '') => `<span class="interruptor"><input type="checkbox" role="switch" ${dato} ${on ? 'checked' : ''} ${extra}><i></i></span>`;
   const disc = (v) => String(v).replace('.', ',');
   const manc = Array.isArray(mat.mancuernas) ? `mancuernas de ${mat.mancuernas.length} pesos` : `mancuernas de ${disc(mat.mancuernas)} en ${disc(mat.mancuernas)}`;
@@ -105,7 +105,7 @@ export function ajustesPantalla(_, nav) {
       <div class="a-z-cab"><span class="a-z-ic" aria-hidden="true">${icono('zurron')}</span><span class="a-txt"><b>Todo vive solo en este móvil</b><small data-copia-txt>${copiaTxt}</small></span></div>
       <div class="a-z-botones"><button class="a-pil millo" type="button" data-exportar>Guardar copia</button><button class="a-pil hueco" type="button" data-importar>Importar</button></div>
       <label class="a-fila"><span class="a-txt"><b>Avísame los domingos</b><small>${esc(domingoSub)}</small></span>${interruptor('data-recordatorio', ajuste('recordatorio') && (!avisosPosibles() || domingoActivo()))}</label>
-      <button class="a-fila" type="button" data-csv><span class="a-txt"><b>Exportar a una tabla</b><small>Para Excel o Google Sheets.</small></span>${CHEV}</button>
+      <button class="a-fila" type="button" data-csv><span class="a-txt"><b>Exportar a una tabla</b></span>${CHEV}</button>
     </div>
 ${instalacionVieja() ? `
     <h2 class="a-h2">Falta un paso</h2>
@@ -117,43 +117,42 @@ ${instalacionVieja() ? `
     </ul>
 
     <h2 class="a-h2">Ideas de Gofio</h2>
-    <p class="a-intro">De vez en cuando, Gofio te propone algo distinto. Siempre lo decides tú.</p>
     <ul class="a-lista">
-      <li><label class="a-fila">${txt('Cambiar algún ejercicio', 'Cada 6 semanas, cambiar 1 o 2 de los pequeños por otro que trabaje lo mismo: una variante o un ejercicio distinto. Variar un poco ayuda; variar mucho, no.')}${interruptor('data-idea-cambio', ideasCambio())}</label></li>
-      <li><label class="a-fila">${txt('Una semana a tope', `Cada 8 semanas, una semana con la última serie de cada ejercicio al fallo. Después, una semana suave.${topeActivo() ? ' Ahora estás en ella.' : ''}`)}${interruptor('data-idea-tope', ideasTope())}</label></li>
+      <li><label class="a-fila">${txt('Cambiar algún ejercicio')}${interruptor('data-idea-cambio', ideasCambio())}</label></li>
+      <li><label class="a-fila">${txt('Una semana a tope', topeActivo() ? 'Ahora estás en ella.' : '')}${interruptor('data-idea-tope', ideasTope())}</label></li>
     </ul>
-    <p class="a-intro a-intro-pie">Lo grande (sentadilla, press, peso muerto) no se cambia: ahí cuenta repetir para ver si progresas.</p>
 
     <h2 class="a-h2">Sonidos</h2>
     <ul class="a-lista">
-      <li><label class="a-fila">${txt('Sonidos', 'Piedra, madera y aire. Solo en lo importante.')}${interruptor('data-sonidos', sonidos)}</label></li>
-      <li><label class="a-fila">${txt('Tic-tac en el descanso', 'El reloj y la muela de fondo, muy bajo.')}${interruptor('data-tictac', tictac, sonidos ? '' : 'disabled')}</label></li>
+      <li><label class="a-fila">${txt('Sonidos')}${interruptor('data-sonidos', sonidos)}</label></li>
+      <li><label class="a-fila">${txt('Tic-tac en el descanso')}${interruptor('data-tictac', tictac, sonidos ? '' : 'disabled')}</label></li>
       <li><label class="a-fila">${txt('Avisos al salir de la app', esc(avisosSub), 'data-avisos-sub')}${interruptor('data-avisos', avisosOn, avisosPosibles() ? '' : 'disabled')}</label></li>
     </ul>
 
     <h2 class="a-h2">Entreno</h2>
     <ul class="a-lista">
-      <li><div class="a-fila en-columna">${txt('Cuántos días vas de verdad', 'Con eso reparte Gofio la semana. En Auto, tu media de las últimas 4 semanas.')}
+      <li><div class="a-fila en-columna">${txt('Cuántos días vas de verdad')}
         <div class="a-dias" role="radiogroup" aria-label="Cuántos días vas de verdad">${['auto', 1, 2, 3, 4, 5, 6].map((v) => `<button type="button" role="radio" data-dps="${v}" data-son="pop" aria-checked="${String(dps ?? 'auto') === String(v)}">${v === 'auto' ? 'Auto' : v}</button>`).join('')}</div></div></li>
       <li><div class="a-fila">${txt('Minutos por sesión')}${paso('min', ajuste('minutos'), 'minutos')}</div></li>
       <li><div class="a-fila">${txt('Descanso largo', 'Ejercicios grandes.')}${paso('multi', mmss(desc.multi), 'descanso largo')}</div></li>
       <li><div class="a-fila">${txt('Descanso corto', 'Ejercicios pequeños.')}${paso('aislamiento', mmss(desc.aislamiento), 'descanso corto')}</div></li>
       <li><button class="a-fila" type="button" data-escalones>${txt('El material del gimnasio', esc(resumenEsc))}${CHEV}</button></li>
+      <li><label class="a-fila">${txt('Mancuernas: apuntas las dos juntas')}${interruptor('data-juntas', mancuernasJuntas())}</label></li>
       <li><button class="a-fila" type="button" data-esfuerzo>${txt('Cómo aprietas', esc(nombreModo()), 'data-esfuerzo-sub')}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-cuidar>${txt('Algo que cuidar', textoCuidar())}${CHEV}</button></li>
-      <li><button class="a-fila" type="button" data-mios>${txt('Tus ejercicios', misEjercicios().length ? `${misEjercicios().length} ${misEjercicios().length === 1 ? 'creado' : 'creados'}. Para cambiarlos o borrarlos.` : 'Los que crees tú cuando falte alguno.')}${CHEV}</button></li>
-      <li><button class="a-fila" type="button" data-cargas>${txt('Pesos de partida', cargasN ? `${cargasN} con peso. El resto, en la primera serie.` : 'En la primera serie de cada ejercicio.')}${CHEV}</button></li>
-      <li><label class="a-fila">${txt('Tostar antes de moler', 'Movilidad del día, de 5 a 8 minutos. Se salta con un toque.')}${interruptor('data-tostar', ajuste('tostar') !== false)}</label></li>
+      <li><button class="a-fila" type="button" data-mios>${txt('Tus ejercicios', misEjercicios().length ? `${misEjercicios().length} ${misEjercicios().length === 1 ? 'creado' : 'creados'}` : '')}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-cargas>${txt('Pesos de partida', cargasN ? `${cargasN} con peso` : '')}${CHEV}</button></li>
+      <li><label class="a-fila">${txt('Tostar antes de moler')}${interruptor('data-tostar', ajuste('tostar') !== false)}</label></li>
     </ul>
 
     <h2 class="a-h2">Comida</h2>
     <ul class="a-lista">
       <li><button class="a-fila" type="button" data-objetivo>${txt('Objetivo', esc(objetivoTxt()))}<span class="a-enlace">Cambiar</span></button></li>
-      <li><label class="a-fila">${txt('Sin números', 'Oculta calorías y peso. Quedan la proteína y si apuntaste.')}${interruptor('data-sin-numeros', !!ajuste('sinNumeros'))}</label></li>
+      <li><label class="a-fila">${txt('Sin números')}${interruptor('data-sin-numeros', !!ajuste('sinNumeros'))}</label></li>
       <li><button class="a-fila" type="button" data-miscosas>${txt('Mis alimentos y ollas', `${estado.ollas.length} ${estado.ollas.length === 1 ? 'olla' : 'ollas'} y ${estado.alimentos.length} ${estado.alimentos.length === 1 ? 'alimento tuyo' : 'alimentos tuyos'}.`)}${CHEV}</button></li>
       <li><button class="a-fila" type="button" data-pasos-meta>${txt('Tu meta de pasos', P.cfgPasos().meta ? `${P.cfgPasos().meta.toLocaleString('es-ES')} al día.` : 'Sin meta: tu objetivo sube hasta 10.000.')}${CHEV}</button></li>
-      <li><button class="a-fila" type="button" data-atajo>${txt('El Atajo de los pasos', 'Copia tus pasos de Salud cada noche.')}${CHEV}</button></li>
-      <li><button class="a-fila" type="button" data-fuentes>${txt('De dónde salen los números', 'BEDCA, TCAC, USDA y Open Food Facts.')}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-atajo>${txt('El Atajo de los pasos')}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-fuentes>${txt('De dónde salen los alimentos')}${CHEV}</button></li>
     </ul>
 
     <h2 class="a-h2">Sobre ti</h2>
@@ -169,8 +168,9 @@ ${instalacionVieja() ? `
 
     <h2 class="a-h2">Gofio</h2>
     <ul class="a-lista">
-      <li><a class="a-fila" href="./?web">${txt('Qué es Gofio', 'La página de presentación, con la ciencia.')}${CHEV}</a></li>
-      <li><button class="a-fila" type="button" data-palabras>${txt('Las palabras de Gofio', 'Molienda, grano, tostar, arrimar…')}${CHEV}</button></li>
+      <li><button class="a-fila" type="button" data-guia>${txt('Cómo piensa Gofio', '')}${CHEV}</button></li>
+      <li><a class="a-fila" href="./?web">${txt('La página de Gofio')}${CHEV}</a></li>
+      <li><button class="a-fila" type="button" data-palabras>${txt('Las palabras de Gofio')}${CHEV}</button></li>
     </ul>
 
     <h2 class="a-h2">Tus datos</h2>
@@ -198,12 +198,14 @@ ${instalacionVieja() ? `
   };
   $('[data-csv]').onclick = () => hojaCsv();
   $('[data-palabras]').onclick = () => hojaPalabras();
+  $('[data-guia]').onclick = () => nav.ir('guia', {});
   $('[data-sonidos]').onchange = async (e) => {
     vibrar(); await ponerAjuste('sonidos', e.target.checked);
     S.configurar({ sonidos: e.target.checked, tictacDescanso: ajuste('tictac') !== false });
     $('[data-tictac]').disabled = !e.target.checked;
     if (e.target.checked) S.toque(1);
   };
+  $('[data-juntas]').onchange = async (e) => { vibrar(); await ponerAjuste('mancuernasJuntas', e.target.checked); };
   $('[data-tostar]').onchange = async (e) => {
     vibrar(); await ponerAjuste('tostar', e.target.checked);
     if (e.target.checked) { await ponerAjuste('tostarSaltos', 0); await ponerAjuste('tostarPreguntado', false); }
@@ -424,7 +426,7 @@ export function formularioCargas({ soloPrimerDia = false } = {}) {
   // G200 · En el primer arranque, solo los del primer día: una pared de 26 casillas no la rellena nadie.
   return (soloPrimerDia ? plantilla.dias.slice(0, 1) : plantilla.dias).map((d) => `<h3 class="mat-titulo">${esc(d.nombre)}</h3>` + d.ejercicios.filter((e) => !vistos.has(e.ej) && vistos.add(e.ej)).map((e) => {
     const ej = G.ejercicio(e.ej);
-    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'El lastre que te cuelgas.' : ej.equipo === 'mancuernas' ? 'Mancuernas, cada una.' : `${materialDe(ej)}.`}</small></span><span class="campo-u"><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}" aria-label="${esc(nombreCorto(ej))}, en kilos"><small>kg</small></span></label>`;
+    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'El lastre que te cuelgas.' : ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? 'Mancuernas, las dos juntas.' : 'Mancuernas, cada una.') : `${materialDe(ej)}.`}</small></span><span class="campo-u"><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}" aria-label="${esc(nombreCorto(ej))}, en kilos"><small>kg</small></span></label>`;
   }).join('')).join('');
 }
 export async function guardarCargas(nodo) {

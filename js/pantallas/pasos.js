@@ -6,6 +6,7 @@ import { el, esc, icono, hoja, avisar, vibrar, pop, escalonar, reduceMovimiento,
 import * as S from '../sonidos.js';
 import * as P from '../pasos.js';
 import * as C from '../comida/cocina.js';
+import { botonPorQue, hojaPorQue } from '../porque.js';
 
 export const miles = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const LETRA = (f) => G.LETRA_DIA[G.diaSemana(f)];
@@ -155,16 +156,16 @@ export function pasosPantalla(_, nav) {
   function pintar(nuevo = false) {
     const r = P.resumenPasos();
     const tit = r.ayer != null ? `${miles(r.ayer)} pasos ayer.` : r.hay ? 'Ayer, sin pasos.' : 'Tus pasos.';
-    const lema = r.objetivo ? `<p class="ps-lema"><b>Tu objetivo: ${miles(r.objetivo)} al día.</b> ${r.objetivo >= r.tope ? (r.meta ? 'Ya es tu meta.' : 'Hasta aquí sube Gofio.') : `Sube 1.000 cada semana que llegas, hasta ${r.meta ? `tu meta: ${miles(r.meta)}` : '10.000'}.`}</p>` : '';
+    const lema = `<div class="pq-fila">${r.objetivo ? `<p class="ps-lema"><b>Tu objetivo: ${miles(r.objetivo)} al día.</b></p>` : '<span></span>'}${botonPorQue()}</div>`;
     const tarjeta = r.n
       ? `<div class="rd-tarjeta ps-tarjeta"><div class="ps-sobre"><span class="rd-sobre">Los últimos 7 días</span>${r.objetivo ? '<span class="rd-sobre ps-ley">objetivo</span>' : ''}</div>${barras(r.semana, r.objetivo)}
         <div class="p-cifras"><span><b class="cifra num">${miles(r.media)}</b><small>de media</small></span>${r.objetivo ? `<span><b class="cifra num">${r.encima} de 7</b><small>días, por encima</small></span>` : `<span><b class="cifra num">${r.n} de 4</b><small>días para tu objetivo</small></span>`}</div></div>`
       : `<div class="rd-tarjeta ps-tarjeta"><span class="rd-sobre">Los últimos 7 días</span><b class="titular p-vacio">Aún no hay datos.</b><p class="p-leyenda">Pega tus pasos o escríbelos. Con 4 días sale tu objetivo: tu media más 1.000.</p></div>`;
     const filas = `<ul class="c-filas ps-filas">
-      <li><button class="c-fila" type="button" data-atajo><span class="c-chip" aria-hidden="true">${icono('pasos')}</span><span class="c-fila-txt"><b>El Atajo</b><small>Copia tus pasos cada noche a las 22:00.</small></span>${icono('sigue', 'class="ps-flecha"')}</button></li>
+      <li><button class="c-fila" type="button" data-atajo><span class="c-chip" aria-hidden="true">${icono('pasos')}</span><span class="c-fila-txt"><b>El Atajo</b></span>${icono('sigue', 'class="ps-flecha"')}</button></li>
       <li><button class="c-fila" type="button" data-meta><span class="c-chip" aria-hidden="true">${icono('sube')}</span><span class="c-fila-txt"><b>Tu meta</b><small>${r.meta ? `${miles(r.meta)} pasos al día.` : 'Sin meta: Gofio sube hasta 10.000.'}</small></span>${icono('sigue', 'class="ps-flecha"')}</button></li>
-      <li><button class="c-fila" type="button" data-ysi><span class="c-chip" aria-hidden="true">?</span><span class="c-fila-txt"><b>¿Y si caminas más?</b><small>Lo que cambiaría en tu gasto, con margen.</small></span>${icono('sigue', 'class="ps-flecha"')}</button></li>
-      <li><button class="c-fila" type="button" data-escribir><span class="c-chip" aria-hidden="true">${icono('nota')}</span><span class="c-fila-txt"><b>Escríbelos tú</b><small>Si un día no se pegaron.</small></span>${icono('sigue', 'class="ps-flecha"')}</button></li></ul>`;
+      <li><button class="c-fila" type="button" data-ysi><span class="c-chip" aria-hidden="true">?</span><span class="c-fila-txt"><b>¿Y si caminas más?</b></span>${icono('sigue', 'class="ps-flecha"')}</button></li>
+      <li><button class="c-fila" type="button" data-escribir><span class="c-chip" aria-hidden="true">${icono('nota')}</span><span class="c-fila-txt"><b>Escríbelos tú</b></span>${icono('sigue', 'class="ps-flecha"')}</button></li></ul>`;
     nodo.innerHTML = `${GRANO_GRANDE}<div class="rd-cab"><div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}Comida</button></div>
       <h1 class="titular c-tit" id="titulo-pasos">${tit}</h1>${lema}</div>
       ${tarjeta}${filas}
@@ -172,6 +173,11 @@ export function pasosPantalla(_, nav) {
     nodo.querySelector('[data-volver]').addEventListener('click', () => nav.volver());
     nodo.querySelector('[data-pegar]').addEventListener('click', (e) => { pop(e.currentTarget, 1.04); S.toque(0); pegarPasos({ alCambiar: () => pintar(true) }); });
     nodo.querySelector('[data-atajo]').addEventListener('click', () => hojaAtajo());
+    // v1.2 (G225) · El porqué de tu objetivo, a un toque.
+    nodo.querySelector('[data-porque]').addEventListener('click', () => hojaPorQue({ sobre: 'Por qué', titulo: 'Tus pasos.', capitulo: 'comida', nav, bloques: [
+      { titulo: 'Tu objetivo', html: `<ul class="pq-lista"><li>Con 4 días de pasos sale tu objetivo: <b>tu media más 1.000</b>.</li><li>${r.objetivo && r.objetivo >= r.tope ? (r.meta ? 'Ya llegaste a tu meta.' : 'Hasta 10.000 sube Gofio.') : `Sube <b>1.000</b> cada semana que llegas, hasta ${r.meta ? `tu meta, ${miles(r.meta)}` : '10.000'}.`} Nunca baja por una semana floja.</li></ul>` },
+      { titulo: 'Por qué caminar', html: '<ul class="pq-lista"><li>Casi todo el beneficio para la salud llega hacia <b>7.000-8.000</b> pasos al día.</li></ul>' },
+    ] }));
     nodo.querySelector('[data-meta]').addEventListener('click', () => cambiarMeta({ alCambiar: () => pintar() }));
     nodo.querySelector('[data-ysi]').addEventListener('click', () => hojaYSi());
     nodo.querySelector('[data-escribir]').addEventListener('click', () => escribirPasos({ alCambiar: () => pintar(true) }));

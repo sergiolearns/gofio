@@ -9,6 +9,7 @@ import { graficaPeso } from '../comida/piezas.js';
 import { pesarse, fechaLarga } from './comida.js';
 import { bloquePeso, abrirCono, hojaCuando } from './futuro.js';
 import { hojaYSi } from './pasos.js';
+import { botonPorQue, hojaPorQue } from '../porque.js';
 
 const kgTxt = (x) => num(x, 1);
 const sig = (x, d = 2) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), d)}`;
@@ -36,7 +37,7 @@ export function pesoPantalla(_, nav) {
     let cifras = '', frase = null;
     if (r.kgSemana != null) {
       const bien = recomp ? G.enFranjaRecomposicion(r.pctSemana) : objetivo === 'perder-grasa' ? r.kgSemana < 0 && r.pctSemana >= -1 : objetivo === 'ganar-musculo' ? r.kgSemana > 0 : true;
-      frase = recomp ? ['Para recomponer:', `casi plano y la fuerza subiendo. ${bien ? 'Vas así.' : r.pctSemana < -0.25 ? 'Bajas un poco: come algo más.' : 'Subes un poco: nada grave, mira la semana.'}`]
+      frase = recomp ? [bien ? 'Vas así.' : r.pctSemana < -0.25 ? 'Bajas un poco: come algo más.' : 'Subes un poco.', '']
         : objetivo === 'perder-grasa' ? (r.pctSemana < -1 ? ['Bajas más deprisa de lo sano.', 'Gofio te sube la comida.'] : bien ? ['Bajando a buen ritmo.', ''] : ['Aún no baja.', 'Dale una semana más.'])
           : objetivo === 'ganar-musculo' ? (bien ? ['Subiendo despacio, como toca.', ''] : ['Aún no sube.', 'Dale una semana más.']) : null;
       cifras = `<div class="p-cifras"><span><b class="cifra num">${sig(r.kgSemana)}</b><small>kg por semana</small></span><span><b class="cifra num">${sig(r.kgSemana - r.margen)} a ${sig(r.kgSemana + r.margen)}</b><small>con margen</small></span></div>`;
@@ -44,7 +45,7 @@ export function pesoPantalla(_, nav) {
       cifras = `<p class="c-pie-tarjeta"><b>Sin ritmo aún.</b> Con 10 pesajes en 3 semanas, Gofio te dice hacia dónde vas: llevas ${r.n}.</p>`;
     }
     const tarjeta = ult.length
-      ? `<div class="rd-tarjeta p-tarjeta"><span class="rd-sobre">Las últimas 3 semanas, ${ult.length} ${ult.length === 1 ? 'pesaje' : 'pesajes'}</span><div class="p-graf">${graficaPeso(ult, { franja, oscura: true, h: 150 })}</div><p class="p-leyenda">Los puntos, la báscula. La línea, tu peso de verdad.${franja ? ' La franja, recomponer.' : ''}</p>${cifras}</div>`
+      ? `<div class="rd-tarjeta p-tarjeta"><span class="rd-sobre">Las últimas 3 semanas, ${ult.length} ${ult.length === 1 ? 'pesaje' : 'pesajes'}</span><div class="p-graf">${graficaPeso(ult, { franja, oscura: true, h: 150 })}</div>${cifras}</div>`
       : `<div class="rd-tarjeta p-tarjeta"><span class="rd-sobre">${pes.length ? 'Hace más de 3 semanas del último' : 'Aún sin pesajes'}</span><b class="titular p-vacio">Pésate al levantarte.</b><p class="p-leyenda">Tras ir al baño y antes de comer, siempre en la misma báscula. Con 10 pesajes en 3 semanas, Gofio te dice hacia dónde vas.</p></div>`;
     const ic = r.kgSemana == null || r.estable ? 'igual' : r.kgSemana > 0 ? 'sube' : 'baja';
     const fila = frase ? `<div class="p-frase"><span class="c-chip" aria-hidden="true">${icono(ic)}</span><p><b>${frase[0]}</b> ${frase[1]}</p></div>` : '';
@@ -52,13 +53,18 @@ export function pesoPantalla(_, nav) {
     // v0.4 · Hacia dónde va (R18) y lo que se puede preguntar (G192).
     // Sin ritmo aún, la tarjeta de arriba ya dice qué falta: no se repite.
     const futuro = pes.length ? `${r.kgSemana != null ? `<div class="rd-tarjeta p-tarjeta fu-tarjeta" data-futuro>${bloquePeso()}</div>` : ''}
-      <ul class="c-filas fu-filas"><li><button class="c-fila" type="button" data-cuando><span class="c-chip" aria-hidden="true">${icono('baja')}</span><span class="c-fila-txt"><b>¿Cuándo llegas a un peso?</b><small>Pon un número y te digo entre qué fechas.</small></span>${icono('sigue', 'class="ps-flecha"')}</button></li>
-      <li><button class="c-fila" type="button" data-ysi><span class="c-chip" aria-hidden="true">${icono('pasos')}</span><span class="c-fila-txt"><b>¿Y si caminas más?</b><small>Lo que cambiaría, con margen.</small></span>${icono('sigue', 'class="ps-flecha"')}</button></li></ul>` : '';
+      <ul class="c-filas fu-filas"><li><button class="c-fila" type="button" data-cuando><span class="c-chip" aria-hidden="true">${icono('baja')}</span><span class="c-fila-txt"><b>¿Cuándo llegas a un peso?</b></span>${icono('sigue', 'class="ps-flecha"')}</button></li>
+      <li><button class="c-fila" type="button" data-ysi><span class="c-chip" aria-hidden="true">${icono('pasos')}</span><span class="c-fila-txt"><b>¿Y si caminas más?</b></span>${icono('sigue', 'class="ps-flecha"')}</button></li></ul>` : '';
     nodo.innerHTML = `${GRANO_GRANDE}<div class="rd-cab"><div class="serie-cabeza"><button class="volver" type="button" data-volver>${icono('atras')}Comida</button></div>
-      <h1 class="titular c-tit" id="titulo-peso">${tit}</h1></div>
+      <h1 class="titular c-tit" id="titulo-peso">${tit}</h1><div class="pq-fila">${botonPorQue()}</div></div>
       ${tarjeta}${fila}${futuro}
       <h2 class="p-h2">Pesajes</h2>${lista ? `<ul class="p-lista">${lista}</ul>` : '<p class="c-vacio">Aún ninguno.</p>'}
       <div class="c-pie sin-pestanas con-atras">${VOLVER_ABAJO}<button class="boton" type="button" data-pesar data-son="none">${C.pesoDe(hoy()) ? 'Cambiar el de hoy' : 'Apuntar el de hoy'}</button></div>`;
+    // v1.2 (G225) · El porqué de Tu peso, a un toque.
+    nodo.querySelector('[data-porque]')?.addEventListener('click', () => hojaPorQue({ sobre: 'Por qué', titulo: 'Tu peso de verdad.', capitulo: 'comida', nav, bloques: [
+      { titulo: 'La gráfica', html: `<ul class="pq-lista"><li>Los <b>puntos</b>, la báscula: cada pesaje.</li><li>La <b>línea</b>, tu peso de verdad: la tendencia, sin el ruido de cada día.</li>${franja ? '<li>La <b>franja</b>, recomponer: casi plano mientras la fuerza sube.</li>' : ''}</ul>` },
+      { titulo: 'Hacia dónde vas', html: '<ul class="pq-lista"><li>Si sigues como estas semanas. Cuantos más días te peses, <b>más estrecho</b> el margen.</li></ul>' },
+    ] }));
     nodo.querySelector('[data-volver]').addEventListener('click', () => nav.volver());
     nodo.querySelector('[data-pesar]').addEventListener('click', () => pesarse({ alGuardar: () => pintar(true) }));
     nodo.querySelectorAll('[data-fecha]').forEach((b) => b.addEventListener('click', () => pesarse({ fecha: b.dataset.fecha, alGuardar: () => pintar(true) })));

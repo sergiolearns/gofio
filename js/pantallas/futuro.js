@@ -64,7 +64,7 @@ export function bloquePeso() {
   const p8 = p.puntos[1];
   return `<span class="rd-sobre">Hacia dónde va</span><div class="fu-graf">${cono(t, p)}</div>
     <p class="fu-frase">En 8 semanas, entre <b>${num(p8.bajo, 1)}</b> y <b>${num(p8.alto, 1)}</b> kg.</p>
-    <p class="p-leyenda">Lo más probable, ${num(p8.medio, 1)}. Si sigues como estas semanas; cuantos más días te peses, más estrecho.</p>`;
+    <p class="p-leyenda">Lo más probable, ${num(p8.medio, 1)}.</p>`;
 }
 
 /** El bloque de la fuerza de un ejercicio (página del ejercicio, en Progreso). */
@@ -75,7 +75,7 @@ export function bloqueFuerza(ej, kg = (x) => num(x, 2)) {
   const p6 = f.puntos.at(-1);
   return `<span class="rd-sobre">Lo que vas a mover × ${f.reps}</span><div class="fu-graf">${cono(f.pasado, f, { unidad: 'kg' })}</div>
     <p class="fu-frase">En 6 semanas, entre <b>${kg(p6.bajo)}</b> y <b>${kg(p6.alto)}</b> kg.</p>
-    <p class="p-leyenda">Redondeado a lo que se monta. Lo más probable, ${kg(p6.medio)}. La fuerza no sube recta mucho tiempo: Gofio no mira más lejos.</p>`;
+    <p class="p-leyenda">Lo más probable, ${kg(p6.medio)}.</p>`;
 }
 
 /** «¿Cuándo llegas a…?»: un peso con − y +, y dos fechas. */

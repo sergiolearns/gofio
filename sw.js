@@ -1,8 +1,8 @@
 // Service worker de Gofio: guarda la app para que funcione sin conexión (en el sótano del gimnasio).
 // Al publicar una versión nueva se cambia VERSION; la app avisa y el usuario decide cuándo actualizar.
-const VERSION = 'gofio-1.1.3';
+const VERSION = 'gofio-1.2.0';
 const ARCHIVOS = [
-  './', 'index.html', 'legal.html', 'manifest.webmanifest',
+  './', 'index.html', 'legal.html', 'guia.html', 'manifest.webmanifest',
   'css/variables.css', 'css/app.css',
   'letras/bricolage-grotesque-latin.woff2', 'letras/hanken-grotesk-latin.woff2',
   'iconos/apple-touch-icon.png', 'iconos/favicon-32.png', 'iconos/icono.svg', 'iconos/icono-192.png', 'iconos/icono-512.png',
@@ -23,7 +23,7 @@ const ARCHIVOS = [
   'css/pasos.css', 'js/pasos.js', 'js/cerebro/pasos.js', 'js/cerebro/predicciones.js', 'js/cerebro/revision.js',
   'js/pantallas/pasos.js', 'js/pantallas/futuro.js', 'js/pantallas/revision.js',
   // v1.0 · Pulir
-  'css/pulir.css', 'css/v11.css', 'js/cerebro/ajustar.js', 'js/cerebro/ideas.js', 'js/pantallas/libre.js', 'css/presentacion.css', 'js/presentacion.js', 'presentacion/qr.svg', 'js/cerebro/nivel.js', 'js/cerebro/csv.js', 'js/pantallas/rutina.js', 'js/pantallas/palabras.js',
+  'css/pulir.css', 'css/v11.css', 'css/v12.css', 'js/porque.js', 'js/guia.js', 'js/pantallas/guia.js', 'js/compartir.js', 'js/cerebro/ajustar.js', 'js/cerebro/ideas.js', 'js/pantallas/libre.js', 'css/presentacion.css', 'js/presentacion.js', 'presentacion/qr.svg', 'js/cerebro/nivel.js', 'js/cerebro/csv.js', 'js/pantallas/rutina.js', 'js/pantallas/palabras.js',
 ];
 // Lo pesado (el lector de códigos, el de etiquetas y los productos del súper) no va en la instalación: se guarda la
 // primera vez que se usa, en una caché que no se borra al cambiar de versión (el nombre del archivo lleva la fecha).
@@ -47,6 +47,11 @@ self.addEventListener('fetch', (e) => {
   // v1.0.1: «Lo legal» es otra página; se pide a la red (siempre la última) y, sin conexión, la guardada.
   if (e.request.mode === 'navigate' && url.pathname.endsWith('/legal.html')) {
     e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match('legal.html')));
+    return;
+  }
+  // v1.2 · La guía, igual: la última de la red; sin conexión, la guardada.
+  if (e.request.mode === 'navigate' && /\/guia(\.html)?\/?$/.test(url.pathname)) {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match('guia.html')));
     return;
   }
   if (e.request.mode === 'navigate') {

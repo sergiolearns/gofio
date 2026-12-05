@@ -1,0 +1,153 @@
+/* v1.2 · Menos texto (tablero 55), la guía, compartir (tablero 53) y Tus moliendas (tablero 54). */
+
+/* ── «Por qué»: la píldora ─────────────────────────────────────────────── */
+.porque-pill {
+  display: inline-flex; align-items: center; gap: 7px; flex: none; height: 30px; padding: 0 12px 0 10px;
+  border-radius: 999px; background: var(--basalto); color: var(--harina-texto);
+  font: 700 var(--t13)/1 var(--letra-texto); letter-spacing: .01em; -webkit-tap-highlight-color: transparent;
+  transition: transform .14s var(--curva-salida);
+}
+.porque-pill:active { transform: scale(.94); }
+.porque-pill i { width: 9px; height: 11px; border-radius: 50%; background: var(--millo); transform: rotate(-14deg); }
+.porque-pill.clara { background: var(--harina-2, #E6D8BF); color: var(--basalto); }
+.porque-pill.clara i { background: var(--almagre, #B8422E); }
+.hoy-meta-fila { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.rd-hoy .hoy-meta-fila .hoy-meta { margin-top: 0; }
+.rd-hoy .hoy-por-que { margin-top: 8px; }
+/* En las pantallas claras, la píldora va junto a la línea de debajo del título. */
+.pq-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.pq-fila > p { margin: 0; }
+
+/* ── «Por qué»: la hoja ─────────────────────────────────────────────────── */
+.pq { padding-bottom: 8px; }
+.pq-sobre { display: block; font-size: var(--t13); font-weight: 700; color: var(--millo); letter-spacing: .02em; }
+.hoja h2.pq-tit { font-size: var(--titular-3); line-height: .95; margin: 6px 0 0; }
+.pq-texto { margin-top: 12px; font-size: var(--t17); line-height: 1.45; color: var(--harina-texto); text-wrap: pretty; }
+.pq-bloque { margin-top: 22px; }
+.pq-etq { display: block; font-size: var(--t13); font-weight: 600; color: var(--piedra); margin-bottom: 8px; }
+.pq-falta { list-style: none; margin: 0; padding: 0; }
+.pq-falta li { display: flex; align-items: center; gap: 12px; min-height: 34px; border-bottom: 1px solid var(--basalto-3); }
+.pq-falta li:last-child { border-bottom: 0; }
+.pq-m { flex: none; width: 76px; font-size: var(--t15); font-weight: 600; }
+.pq-g { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; }
+.pq-g i { width: 9px; height: 11px; border-radius: 50%; background: var(--millo); transform: rotate(-14deg); }
+.pq-falta b { flex: none; min-width: 30px; text-align: right; font-size: var(--t17); }
+.pq-rec { flex: 1; font-size: var(--t13); color: var(--piedra); }
+.pq-falta .se-recupera .pq-m, .pq-falta .se-recupera b { color: var(--piedra); }
+.pq-falta .se-recupera b { font-family: var(--letra-texto); font-stretch: normal; font-weight: 600; font-size: var(--t13); }
+.pq-lista { list-style: none; margin: 0; padding: 0; }
+.pq-lista li { padding: 9px 0; border-bottom: 1px solid var(--basalto-3); font-size: var(--t15); line-height: 1.4; }
+.pq-lista li:last-child { border-bottom: 0; }
+.pq-lista b { color: var(--millo); font-weight: 700; }
+.pq-guia {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 24px; padding: 14px 16px;
+  border-radius: 18px; background: var(--basalto); color: var(--harina-texto); text-align: left;
+}
+.pq-guia small { display: block; font-size: var(--t13); color: var(--piedra); }
+.pq-guia b { font-size: var(--t17); }
+.pq-guia i { font-style: normal; color: var(--millo); font-size: 24px; line-height: 1; }
+
+/* ── La guía ────────────────────────────────────────────────────────────── */
+.rd-guia .serie-titulo { text-wrap: balance; }
+.guia-indice { list-style: none; margin: 0; padding: 8px 24px 0; counter-reset: none; }
+.guia-indice button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0; border-bottom: 1px solid #E2D3B8; text-align: left; color: inherit; }
+.guia-indice .cifra { flex: none; width: 26px; font-size: 24px; color: var(--millo); }
+.guia-indice span { flex: 1; }
+.guia-indice span b { display: block; font-size: var(--t17); font-weight: 700; }
+.guia-indice small { display: block; font-size: var(--t15); color: var(--tierra-tinta); margin-top: 2px; line-height: 1.3; }
+.guia-indice .flecha-der { width: 18px; height: 18px; color: var(--tierra-tinta); flex: none; }
+.guia-web { padding: 18px 24px 0; font-size: var(--t15); color: var(--tierra-tinta); }
+.guia-web b { color: var(--basalto); }
+.guia-cap { padding: 6px 24px 0; }
+.guia-cap > p { font-size: var(--t17); line-height: 1.55; margin: 0 0 14px; text-wrap: pretty; }
+.guia-palabras { margin: 0 0 6px; color: var(--almagre-tinta); font-weight: 700; min-height: 44px; }
+.guia-de { margin-top: 14px; padding: 16px; border-radius: 20px; background: var(--harina-2, #E6D8BF); }
+.guia-de .pq-etq { color: var(--tierra-tinta); }
+.guia-fuentes { list-style: none; margin: 0; padding: 0; }
+.guia-fuentes li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; font-size: var(--t15); line-height: 1.4; color: #3A3531; }
+.guia-fuentes a { color: var(--almagre-tinta); text-decoration: underline; text-underline-offset: 2px; }
+.cert { flex: none; width: 11px; height: 11px; border-radius: 50%; margin-top: 5px; }
+.cert.verde { background: #3E7D4F; } .cert.azul { background: #3B6EA5; } .cert.amarilla { background: #D2A92A; }
+.cert.naranja { background: #C8692B; } .cert.blanca { background: #fff; box-shadow: inset 0 0 0 1.5px #A89D8F; }
+.guia-sig { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 22px 0 0; padding: 14px 16px; border-radius: 18px; background: var(--basalto); color: var(--harina-texto); text-align: left; }
+.guia-sig small { display: block; font-size: var(--t13); color: var(--piedra); }
+.guia-sig b { font-size: var(--t17); }
+.guia-sig svg { width: 18px; height: 18px; color: var(--millo); }
+.rd-guia .guia-indice, .rd-guia .guia-cap { margin-top: var(--bajo-grano, 88px); }
+.rd-guia .serie-titulo { margin-top: 10px; }
+
+/* ── Compartir la molienda (tablero 53) ─────────────────────────────────── */
+.cp h2 { margin-bottom: 12px; }
+.cp-segs { display: flex; gap: 8px; }
+.cp-seg { flex: 1; display: flex; padding: 4px; border-radius: 999px; background: var(--basalto-3); }
+.cp-seg button { flex: 1; height: 38px; border-radius: 999px; font-size: var(--t15); font-weight: 700; color: var(--piedra); transition: background .2s ease, color .2s ease; }
+.cp-seg button[aria-checked="true"] { background: var(--harina-texto); color: var(--basalto); }
+.cp-vista { display: flex; justify-content: center; margin: 14px 0 6px; }
+.cp-vista img { display: block; height: min(38dvh, 330px); width: auto; border-radius: 14px; box-shadow: 0 14px 30px -14px rgba(0,0,0,.7); background: var(--basalto); }
+.cp-vista[data-formato="publicacion"] img { height: min(28dvh, 250px); }
+.cp-chks { margin-top: 6px; }
+.cp-chk { display: flex; gap: 12px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--basalto-3); cursor: pointer; }
+.cp-chk input { position: absolute; opacity: 0; pointer-events: none; }
+.cp-chk i { flex: none; width: 26px; height: 26px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--piedra); display: grid; place-items: center; transition: background .15s ease, box-shadow .15s ease; }
+.cp-chk input:checked + i { background: var(--millo); box-shadow: none; }
+.cp-chk input:checked + i::after { content: ''; width: 11px; height: 6px; border: solid var(--basalto); border-width: 0 0 3px 3px; transform: translateY(-2px) rotate(-45deg); }
+.cp-chk input:focus-visible + i { outline: 2px solid var(--millo); outline-offset: 2px; }
+.cp-chk span b { display: block; font-size: var(--t15); font-weight: 600; }
+.cp-chk span small { display: block; font-size: var(--t13); color: var(--piedra); }
+.cp-chk.apagada { opacity: .5; }
+.cp-nota { margin-top: 10px; font-size: var(--t13); color: var(--piedra); }
+.cp-boton { width: 100%; margin-top: 14px; }
+.cp-boton:disabled { opacity: .6; }
+.boton-compartir { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--harina-2, #E6D8BF); color: var(--basalto); font-weight: 700; font-size: var(--t15); transition: transform .14s var(--curva-salida); }
+.boton-compartir:active { transform: scale(.94); }
+.boton-compartir svg { width: 18px; height: 18px; }
+.hecho-compartir { display: flex; justify-content: flex-end; padding: 12px 16px 0; }
+/* El título no se mete bajo el sello de la tarjeta. */
+.rd-hecho .rd-cab .hecho-titulo { max-width: calc(100% - 112px); text-wrap: balance; }
+.cp-vista img { height: min(32dvh, 330px); }
+@media (max-width: 400px) { .cp-seg button { font-size: var(--t13); } }
+
+/* ── Tus moliendas (tablero 54) ─────────────────────────────────────────── */
+.tm-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.tm-seg { display: flex; padding: 4px; border-radius: 999px; background: var(--harina-2, #E6D8BF); }
+.tm-seg button { min-width: 78px; height: 36px; border-radius: 999px; font-size: var(--t15); font-weight: 700; color: var(--tierra-tinta); transition: background .2s ease, color .2s ease; }
+.tm-seg button[aria-checked="true"] { background: var(--basalto); color: var(--harina-texto); }
+.tm-compartir { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--basalto); color: var(--harina-texto); font-size: var(--t15); font-weight: 700; transition: transform .14s var(--curva-salida); }
+.tm-compartir:active { transform: scale(.94); }
+.tm-compartir svg { width: 18px; height: 18px; color: var(--millo); }
+.tm-cuerpo { margin-top: var(--bajo-grano, 88px); padding: 0 24px; }
+.tm-cab { display: flex; align-items: center; justify-content: space-between; }
+.tm-cab .titular { font-size: var(--titular-3); margin: 0; }
+.tm-flechas { display: flex; gap: 6px; }
+.tm-flechas button { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--basalto); background: var(--harina-2, #E6D8BF); }
+.tm-flechas button:disabled { opacity: .3; }
+.tm-flechas svg { width: 18px; height: 18px; }
+.tm-semana, .tm-cal { display: grid; grid-template-columns: repeat(7, 1fr); }
+.tm-semana { margin: 14px 0 4px; }
+.tm-semana span { text-align: center; font-size: var(--t13); font-weight: 700; color: var(--tierra-tinta); }
+.tm-cal { row-gap: 4px; }
+.tm-dia { position: relative; height: 48px; display: grid; place-items: center; color: var(--basalto); }
+.tm-dia i { position: absolute; width: 40px; height: 46px; border-radius: 50%; transform: rotate(-14deg); }
+.tm-dia b { position: relative; font-size: var(--t15); font-weight: 600; }
+.tm-dia.tm-on i { background: var(--millo); }
+.tm-dia.tm-on b { font-weight: 800; }
+.tm-dia.hoy i { box-shadow: inset 0 0 0 2.5px var(--basalto); }
+.tm-dia.luego b { color: #B5A890; }
+.tm-dia:disabled { cursor: default; }
+.tm-dia.tm-on:active i { transform: rotate(-14deg) scale(.9); transition: transform .12s ease; }
+.tm-cifras { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; margin: 16px 0 0; }
+.tm-cifras > span b { display: block; font-size: 34px; line-height: 1; color: var(--harina-texto); }
+.tm-cifras > span b .de { font-size: 18px; color: var(--piedra); font-family: var(--letra-texto); font-stretch: normal; font-weight: 600; }
+.tm-cifras > span small { display: block; margin-top: 4px; font-size: var(--t13); color: var(--piedra); }
+.tm-linea { flex-basis: 100%; margin: 8px 0 0; padding-top: 10px; border-top: 1px solid var(--basalto-3); font-size: var(--t13); color: var(--piedra); line-height: 1.4; }
+.tm-lista { margin-top: 18px; }
+.tm-nada { margin-top: 18px; color: var(--tierra-tinta); font-size: var(--t15); }
+.tm-anio { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; margin-top: 12px; }
+.tm-mini button { display: block; width: 100%; text-align: left; color: inherit; }
+.tm-mini b { display: block; font-size: var(--t13); margin-bottom: 4px; }
+.tm-mini-cal { display: grid; grid-template-columns: repeat(7, 8px); gap: 2px; }
+.tm-mini-cal i { width: 8px; height: 9px; border-radius: 50%; transform: rotate(-14deg); background: #DCCDB2; }
+.tm-mini-cal i.tm-on { background: var(--millo); }
+.tm-mini-cal i.luego { background: transparent; }
+.tm-mini.luego b { color: #B5A890; }
+.tm-cifras > span b { white-space: nowrap; }

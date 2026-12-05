@@ -6,6 +6,7 @@ import { estado, resumen, planDeHoy, seriesDe, ponerSensacion, quedaAlgo, seguir
 import { el, esc, kg, num, grano, contar, vibrar, reduceMovimiento, escalonar, avisar, hoja, icono, confirmar, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo, PIE_VOLVER } from '../ui.js';
 import { hojaSerie } from './molienda.js';
 import { suena } from '../sonidos.js';
+import { hojaCompartir } from '../compartir.js';
 
 /** R11 · Marcas nuevas de la sesión: ejercicios cuya mejor fuerza estimada supera la de antes. */
 export function marcasDe(sesion) {
@@ -32,7 +33,7 @@ function loQueApuntaste(s) {
     return `<li><button class="ver-ej" type="button" data-no-era="${k}" aria-label="${esc(ej.nombre)}. No era este: cambiar de ejercicio">${ejConMaterial(ej)}<span class="ver-no">No era este</span></button>
       <div class="ver-series">${suyas.map((x, n) => `<button class="ver-serie" type="button" data-ver-serie="${n}" data-k="${k}" aria-label="Serie ${n + 1}: ${kg(x.peso)} kilos por ${x.reps}. Corregir"><b class="cifra num">${kg(x.peso)} × ${x.reps}</b><small>${x.rir === 0 ? 'al fallo' : `quedaban ${x.rir === 4 ? '4+' : x.rir}`}</small></button>`).join('')}</div></li>`;
   }).join('');
-  return `<div class="ver-lo"><h3>Lo que apuntaste</h3><p class="ver-sub">Toca una serie para corregirla.</p><ul class="ver-lista">${filas}</ul>
+  return `<div class="ver-lo"><h3>Lo que apuntaste</h3><ul class="ver-lista">${filas}</ul>
     <button class="enlace ver-borrar" type="button" data-borrar-molienda>Borrar esta molienda</button></div>`;
 }
 
@@ -107,10 +108,11 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
     <div class="hecho-granos" role="img" aria-label="${r.series} granos: un grano, una serie">${Array.from({ length: r.series }, () => grano(true)).join('')}</div>
     <p class="hecho-fino"><b>Lo más fino:</b> ${fino}</p>
     </div>
+    <div class="hecho-compartir"><button class="boton-compartir" type="button" data-compartir-m data-son="0">${icono('compartir')}Compartir</button></div>
     ${soloVer ? '' : `<div class="como-te-dejo" role="group" aria-labelledby="como-t">
       <p id="como-t">¿Cómo te ha dejado?</p>
       <div class="opciones-como">${[['entero', 'Entero'], ['molido', 'Molido'], ['molesta', 'Me molesta<br>algo']].map(([v, t]) => `<button type="button" data-como="${v}" aria-pressed="${s.sensacion === v}">${t}</button>`).join('')}</div>
-      <small data-como-pie>Opcional. Si «molido» o «me molesta algo» se repite, Gofio te propondrá aflojar una semana.</small>
+      <small data-como-pie></small>
     </div>`}
     ${soloVer ? loQueApuntaste(s) : ''}
     ${proxima && !soloVer ? `<div class="bloque"><h3>La próxima</h3><p>${esc(proxima)}</p></div>` : ''}
@@ -119,6 +121,8 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
     ${soloVer ? PIE_VOLVER : ''}
   </section>`);
 
+  // v1.2 (tablero 53) · Compartir la molienda: una imagen para redes.
+  nodo.querySelector('[data-compartir-m]')?.addEventListener('click', () => hojaCompartir(s));
   // R13.2 · La señal de cansancio o molestias, opcional. Si molesta una articulación, R8: parar y consultar.
   nodo.querySelectorAll('[data-como]').forEach((b) => b.addEventListener('click', async () => {
     const v = s.sensacion === b.dataset.como ? null : b.dataset.como;
@@ -126,7 +130,7 @@ export function hechoPantalla({ sesionId, soloVer = false }, nav) {
     nodo.querySelectorAll('[data-como]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.como === v)));
     nodo.querySelector('[data-como-pie]').textContent = v === 'molesta'
       ? 'Si es dolor en una articulación, o un dolor que no se va, para y consulta. Gofio no es una app médica.'
-      : 'Opcional. Si «molido» o «me molesta algo» se repite, Gofio te propondrá aflojar una semana.';
+      : '';
   }));
   // G124 · ¿Le diste a Terminar sin querer? La molienda vuelve tal como la dejaste (solo el mismo día).
   nodo.querySelector('[data-seguir]')?.addEventListener('click', async () => {

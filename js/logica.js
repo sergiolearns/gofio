@@ -80,7 +80,19 @@ export const sesionEnCurso = () => estado.sesiones.find((s) => s.estado === 'en-
 export const seriesDe = (sesionId) => estado.series.filter((s) => s.sesionId === sesionId);
 const idsHechas = () => new Set(sesionesHechas().map((s) => s.id));
 export const seriesHechas = () => { const ids = idsHechas(); return estado.series.filter((s) => ids.has(s.sesionId)); };
-export const escalonDe = (ejId) => G.escalonDeEjercicio(G.ejercicio(ejId), ajuste('material'), ajuste('cargas')[ejId]);
+// G229 · Mancuernas «las dos juntas»: quien apunta la suma de las dos (Ajustes). Los pesos se guardan como los apuntas;
+// lo que cambia es el salto (el doble: cada mancuerna sube a la vez) y el texto. Por defecto, cada una.
+export const mancuernasJuntas = () => ajuste('mancuernasJuntas') === true;
+const juntasEn = (ej) => ej?.equipo === 'mancuernas' && mancuernasJuntas();
+export const escalonDe = (ejId) => {
+  const ej = G.ejercicio(ejId), e = G.escalonDeEjercicio(ej, ajuste('material'), ajuste('cargas')[ejId]);
+  if (!juntasEn(ej)) return e;
+  return Array.isArray(e) ? e.map((x) => x * 2) : typeof e === 'number' ? e * 2 : e;
+};
+/** La unidad del peso de un ejercicio, como se apunta. */
+export const unidadPeso = (ej) => (ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? 'kg las dos' : 'kg cada mancuerna') : 'kg');
+/** «cada una» o «las dos», detrás de un peso de mancuernas. */
+export const cadaUna = (ej) => (ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? ' las dos' : ' cada una') : '');
 /** G123 · Cómo se carga un ejercicio ('discos', 'placas' o null si no es una máquina). */
 export const cargaDe = (ejId) => { const e = G.ejercicio(ejId); return e.equipo === 'maquina' ? (ajuste('cargas')[ejId] ?? e.carga ?? 'placas') : null; };
 // G201 · En tu rutina hecha a mano, cada ejercicio puede llevar su descanso: «largo» o «corto» (los dos de Ajustes).
@@ -142,7 +154,9 @@ export function prescripcion(slot, vuelta = vueltaHoy()) {
     if (inicial == null) {
       const otras = new Set(G.hermanos(slot.ej).filter((h) => h.id !== slot.ej).map((h) => h.id));
       const ult = estado.series.filter((x) => otras.has(x.ejercicioId) && x.peso != null && idsHechas().has(x.sesionId)).sort((a, b) => b.ts - a.ts)[0];
-      const conv = ult ? G.pesoDesde(ult.ejercicioId, ult.peso, slot.ej) : null;
+      // G229 · Con «las dos juntas», la cuenta se hace con el peso de cada una y se devuelve como lo apuntas.
+      const aCada = (id, w) => (juntasEn(G.ejercicio(id)) ? w / 2 : w), deCada = (id, w) => (w != null && juntasEn(G.ejercicio(id)) ? w * 2 : w);
+      const conv = ult ? deCada(slot.ej, G.pesoDesde(ult.ejercicioId, aCada(ult.ejercicioId, ult.peso), slot.ej)) : null;
       if (conv != null && conv > 0) {
         const peso = G.redondearAEscalon(conv, escalon, 'abajo');
         if (peso > 0) p = { ...p, peso, accion: 'desde', desde: { ej: ult.ejercicioId, peso: ult.peso, reps: ult.reps } };

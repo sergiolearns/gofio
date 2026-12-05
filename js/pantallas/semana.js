@@ -4,6 +4,7 @@
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, sesionesHechas, seriesHechas, seriesDe, resumen } from '../logica.js';
 import { el, esc, kg, num, icono, hoja, granos, contar, reduceMovimiento, escalonar, ejConMaterial, colocarGrano, ajustarTitulo } from '../ui.js';
+import { botonPorQue, hojaPorQue } from '../porque.js';
 import { exportarCopia } from './ajustes.js';
 import { marcasDe } from './hecho.js';
 import * as C from '../comida/cocina.js';
@@ -109,26 +110,30 @@ export function semanaPantalla(_, nav) {
   const nodo = el(`<section class="semana rd-casa rd-semana-p" aria-labelledby="titulo-semana">
     <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
     <div class="semana-encabezado">
-      <p class="etiqueta">Del ${Number(lunes.slice(8))}${mesL === mesD ? '' : ` de ${mesL}`} al ${Number(domingo.slice(8))} de ${mesD}</p>
+      <div class="pq-fila"><p class="etiqueta">Del ${Number(lunes.slice(8))}${mesL === mesD ? '' : ` de ${mesL}`} al ${Number(domingo.slice(8))} de ${mesD}</p>${botonPorQue()}</div>
       <h1 class="titular" id="titulo-semana">${NUMERO[estaSemana.length] ?? `${estaSemana.length} moliendas`}.<br>${estaSemana.length ? 'Va sumando.' : 'Aún hay tiempo.'}</h1>
     </div>
     <div class="rd-tarjeta era">${era}</div>
-    <button class="enlace semana-pasadas" type="button" data-pasadas>Moliendas pasadas${icono('sigue')}</button>
+    <button class="enlace semana-pasadas" type="button" data-pasadas>Tus moliendas${icono('sigue')}</button>
     ${frases.length ? `<div class="frases-semana">${frases.join('')}</div>` : ''}
     ${comidaSemana(lunes)}
     <div class="molido-cab"><h2>Lo molido por músculo</h2><span>lo bueno, de ${G.FRANJA.min} a ${G.FRANJA.max}</span></div>
     <ul class="molido" role="img" aria-label="Series por músculo esta semana: ${tablaAccesible}">${filas}</ul>
-    <p class="molido-pie">Un grano, una serie. Si el músculo solo ayuda, medio grano.</p>
     <div class="molido-cab molido-cab-menores"><h2>Los pequeños</h2><span>lo bueno, desde ${G.FRANJA_MENOR.min}</span></div>
     <ul class="molido" role="img" aria-label="Series de los músculos pequeños esta semana: ${orden.filter(([m]) => G.MENORES.includes(m)).map(([m, n]) => `${n}: ${num(vol[m])}`).join('; ')}">${filasMenores}</ul>
-    <p class="molido-pie">Les basta con menos. El 4 es criterio de Gofio: no hay estudios que digan cuántas series necesitan.</p>
     <h2 class="constancia-titulo">Constancia</h2>
     <div class="muelas" role="img" aria-label="Días entrenados en las últimas 8 semanas: ${c.semanas.map((w) => w.dias).join(', ')}">${muelas}</div>
-    <p class="constancia-pie">${c.conEntreno} de ${c.total} semanas moliendo. Una floja no borra nada.</p>
+    <p class="constancia-pie">${c.conEntreno} de ${c.total} semanas moliendo.</p>
     ${recordar ? `<div class="zurron-semana"><span>¿Lo guardamos en el zurrón?</span><button type="button" data-copia>Guardar</button></div>` : ''}
   </section>`);
 
   nodo.querySelector('[data-pasadas]').onclick = () => nav.ir('moliendas');
+  // v1.2 (G225) · El porqué de lo que ves, a un toque.
+  nodo.querySelector('[data-porque]').onclick = () => hojaPorQue({ sobre: 'Por qué', titulo: 'Tu semana.', capitulo: 'cuanto', nav, bloques: [
+    { titulo: 'Los granos', html: '<ul class="pq-lista"><li>Un grano, una serie. Si el músculo solo ayuda, <b>medio grano</b>.</li></ul>' },
+    { titulo: 'Lo bueno', html: `<ul class="pq-lista"><li>De <b>${G.FRANJA.min} a ${G.FRANJA.max}</b> series por músculo a la semana: lo que hace crecer es el total de la semana, no el día.</li><li>Los pequeños, desde <b>${G.FRANJA_MENOR.min}</b>: les basta con menos. Es criterio de Gofio; no hay estudios que digan cuántas necesitan.</li></ul>` },
+    { titulo: 'Constancia', html: '<ul class="pq-lista"><li>Cuenta las semanas con al menos una molienda. <b>Una floja no borra nada</b>: no hay rachas que se rompen.</li></ul>' },
+  ] });
   nodo.querySelector('[data-copia]')?.addEventListener('click', async () => { await exportarCopia(); nav.refrescar(); });
   nodo.querySelectorAll('.trozo.tocable').forEach((t) => {
     const abrir = () => detalleDia(t.dataset.dia, nav);
@@ -208,5 +213,5 @@ function comidaSemana(lunes) {
   return `<div class="c-sem"><h2>La comida de la semana</h2>
     <div class="cs-cifras">${!sn && w.pesoHasta != null ? cifra(`${w.pesoDesde != null && w.pesoDesde !== w.pesoHasta ? `${num(w.pesoDesde, 1)} → ` : ''}${num(w.pesoHasta, 1)}`, 'kg, tu peso') : ''}${cifra(`${w.apuntados} de 7`, 'días apuntados')}${w.protMedia != null ? cifra(`${w.protMedia} g`, 'de proteína, de media') : ''}</div>
     ${w.apuntados ? `<div class="c-barras" role="img" aria-label="Proteína de cada día de la semana">${w.dias.map((d, k) => `<div><i class="${d.apuntado ? '' : 'no'}" style="height:${d.apuntado ? Math.max(6, Math.round(44 * d.prot / max)) : 6}px"></i>${G.LETRA_DIA[k]}</div>`).join('')}</div>
-    <p class="cs-nota">La proteína de cada día.${meta && llego ? ` Llegaste en ${llego}.` : ''}</p>` : ''}</div>`;
+    <p class="cs-nota">La proteína de cada día${meta && llego ? ` · llegaste en ${llego}` : ''}</p>` : ''}</div>`;
 }

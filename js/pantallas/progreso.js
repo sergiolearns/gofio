@@ -8,6 +8,7 @@ import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduc
 import { porqueDe } from './serie.js';
 import { pintaCuerpo } from './ejercicio.js';
 import { bloqueFuerza, abrirCono } from './futuro.js';
+import { botonPorQue, hojaPorQue } from '../porque.js';
 
 const GRANO = 'M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z';
 const ESTADO = { sube: ['sube', 'Sube'], asienta: ['igual', 'Se asienta'], atascado: ['igual', 'Atascado'], nuevo: ['igual', 'Aún sin línea'] };
@@ -40,7 +41,7 @@ export function progresoPantalla(_, nav) {
     const r = rangoEnPlantilla(atascado.ej);
     const bajo = G.rangoMasBajo(r.repMin, r.repMax);
     const textoRango = bajo.repMin === bajo.repMax ? `A ${bajo.repMin} reps` : `A ${bajo.repMin}-${bajo.repMax} reps`;
-    avisoAtascado = `<div class="aviso-atascado"><p><b>${esc(G.ejercicio(atascado.ej).nombre)}, atascado.</b> Tres moliendas sin subir. Prueba otra maña o un rango más bajo.</p>
+    avisoAtascado = `<div class="aviso-atascado"><p><b>${esc(G.ejercicio(atascado.ej).nombre)}, atascado.</b></p>
       <div class="botones-fila"><button class="chip millo" type="button" data-mana="${atascado.ej}">${icono('cambiar')}Otra maña</button>
       ${bajo.repMin < r.repMin ? `<button class="chip" type="button" data-rango="${atascado.ej}" data-min="${bajo.repMin}" data-max="${bajo.repMax}">${textoRango}</button>` : ''}</div></div>`;
   }
@@ -80,14 +81,18 @@ export function progresoPantalla(_, nav) {
     <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
     <div class="rd-cab">
       <h1 class="titular grande" id="titulo-progreso">Progreso</h1>
-      <p class="subtitulo-progreso">${subtitulo}</p>
-      <p class="etiqueta">Las últimas ${SEMANAS} semanas, ejercicio a ejercicio.</p>
+      <div class="pq-fila"><p class="subtitulo-progreso">${subtitulo}</p>${botonPorQue()}</div>
     </div>
     ${propuesta ? '' : `<div class="rd-tarjeta"><span class="rd-sobre">${n('sube') + n('asienta') + n('atascado') === fuerza.length ? `De tus ${fuerza.length} ${fuerza.length === 1 ? 'ejercicio' : 'ejercicios'}` : `De los ${n('sube') + n('asienta') + n('atascado')} que ya tienen historia`}</span><div class="cuentas">${chip(n('sube'), n('sube') === 1 ? 'sube' : 'suben', 'sube', 'sube')}${chip(n('asienta'), n('asienta') === 1 ? 'sigue igual' : 'siguen igual', 'igual', 'asienta')}${chip(n('atascado'), n('atascado') === 1 ? 'se atasca' : 'se atascan', 'igual', 'atascado')}</div></div>`}
     ${tarjetaDescarga}${avisoAtascado}
     <div class="fila-titulo"><h2>Tu fuerza</h2><span class="etiqueta">estimada, en kg</span></div>
     <ul class="lista-fuerza">${filas}</ul>
   </section>`);
+  // v1.2 (G225) · El porqué de Progreso, a un toque.
+  nodo.querySelector('[data-porque]')?.addEventListener('click', () => hojaPorQue({ sobre: 'Por qué', titulo: 'Tu progreso.', capitulo: 'peso', nav, bloques: [
+    { titulo: 'Lo que ves', html: `<ul class="pq-lista"><li>Las últimas <b>${SEMANAS} semanas</b>, ejercicio a ejercicio.</li><li>La <b>fuerza estimada</b> sale de tu mejor serie de cada día: el peso, las repes y lo que te quedaba. Sirve para ver la tendencia, no para hacer un máximo.</li></ul>` },
+    { titulo: 'Atascado', html: '<ul class="pq-lista"><li>Tres moliendas de ese ejercicio sin subir. Prueba <b>otra maña</b> (otro ejercicio que trabaja lo mismo) o un <b>rango más bajo</b> de repes.</li></ul>' },
+  ] }));
 
   nodo.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', () => nav.ir('ejercicio', { ej: b.dataset.ej })));
   nodo.querySelector('[data-si-descarga]')?.addEventListener('click', async () => { vibrar(); await empezarDescarga(); avisar('Semana de descarga. A moler suave.'); nav.refrescar(); });

@@ -17,11 +17,12 @@ import { pasosPantalla } from './pasos.js';
 import { revisionPantalla } from './revision.js';
 import { rutinaPantalla } from './rutina.js';
 import { librePantalla } from './libre.js';
+import { guiaPantalla } from './guia.js';
 
 export const PANTALLAS = {
   hoy: hoyPantalla, tostar: tostarPantalla, serie: seriePantalla, descanso: descansoPantalla, hecho: hechoPantalla,
   semana: semanaPantalla, ajustes: ajustesPantalla, bienvenida: bienvenidaPantalla, instalar: instalarPantalla,
   progreso: progresoPantalla, ejercicio: ejercicioPantalla, comida: comidaPantalla,
   peso: pesoPantalla, olla: ollaPantalla, escanear: escanearPantalla, miscosas: misCosasPantalla,
-  moliendas: moliendasPantalla, pasos: pasosPantalla, revision: revisionPantalla, rutina: rutinaPantalla, libre: librePantalla,
+  moliendas: moliendasPantalla, pasos: pasosPantalla, revision: revisionPantalla, rutina: rutinaPantalla, libre: librePantalla, guia: guiaPantalla,
 };
