@@ -227,18 +227,56 @@ $$('[data-instalar]').forEach((a) => a.addEventListener('click', async (e) => {
 }));
 
 // «Pruébala aquí sin instalar»: primero se dice dónde quedan los datos.
-const velo = $('[data-velo]'), hojaP = $('[data-hoja]');
-function abrirHoja() {
-  velo.hidden = false; hojaP.hidden = false;
-  requestAnimationFrame(() => requestAnimationFrame(() => { velo.classList.add('visible'); hojaP.classList.add('visible'); $('[data-probar-si]').focus(); }));
+const velo = $('[data-velo]'), hojaP = $('[data-hoja]'), hojaF = $('[data-hoja-fuera]');
+let abierta = null;
+function abrirHoja(h = hojaP, foco = '[data-probar-si]') {
+  abierta = h; velo.hidden = false; h.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => { velo.classList.add('visible'); h.classList.add('visible'); h.querySelector(foco)?.focus(); }));
 }
 function cerrarHoja() {
-  velo.classList.remove('visible'); hojaP.classList.remove('visible');
-  setTimeout(() => { velo.hidden = true; hojaP.hidden = true; }, quieto ? 0 : 520);
+  const h = abierta; if (!h) return; abierta = null;
+  velo.classList.remove('visible'); h.classList.remove('visible');
+  setTimeout(() => { velo.hidden = true; h.hidden = true; }, quieto ? 0 : 520);
 }
-$$('[data-probar]').forEach((b) => b.addEventListener('click', abrirHoja));
+$$('[data-probar]').forEach((b) => b.addEventListener('click', () => abrirHoja()));
 velo.addEventListener('click', cerrarHoja);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !hojaP.hidden) cerrarHoja(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierta) cerrarHoja(); });
+
+// G234 · Dentro de Instagram, TikTok y compañía (su navegador propio) no se puede instalar: se dice al llegar y al tocar
+// «Instálala», con «Abrir» (Safari en iPhone desde iOS 17; Chrome en Android) y «Copiar enlace» por si no abre.
+const RED = [[/Instagram/, 'Instagram'], [/musical_ly|Bytedance|TikTok/i, 'TikTok'], [/FBAN|FBAV|FB_IAB/, 'Facebook'], [/LinkedInApp/, 'LinkedIn'], [/Snapchat/, 'Snapchat'], [/ Line\//, 'LINE']];
+const red = new URLSearchParams(location.search).get('prueba-red') ?? RED.find(([r]) => r.test(ua))?.[1];
+if (red && !(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) {
+  const android = tuyo === 'android', nav = android ? 'Chrome' : 'Safari', dir = 'https://gofio.sergiolearns.com/';
+  $$('[data-nav]', hojaF).forEach((x) => { x.textContent = nav; });
+  $('[data-red]', hojaF).textContent = red;
+  $('[data-abrir-fuera]', hojaF).href = android ? 'intent://gofio.sergiolearns.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(dir) + ';end' : 'x-safari-' + dir;
+  $('[data-abrir-fuera] span', hojaF).textContent = 'Abrir en ' + nav;
+  const copiar = $('[data-copiar]', hojaF);
+  copiar.addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(dir); ok = true; } catch {
+      try { const t = document.createElement('textarea'); t.value = dir; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch { /* */ }
+    }
+    copiar.firstElementChild.textContent = ok ? 'Copiado' : dir.replace('https://', '');
+  });
+  $('[data-seguir]', hojaF).addEventListener('click', cerrarHoja);
+  // «Instálala» abre esta hoja en vez de bajar a los pasos; y al llegar, una vez, cuando ya se ha visto la portada.
+  // (en captura sobre el documento, para ir antes que el desplazamiento al ancla y la ventana de instalar de Chrome)
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-instalar]')) return;
+    e.preventDefault(); e.stopPropagation();
+    const otra = abierta && abierta !== hojaF; if (otra) cerrarHoja();
+    setTimeout(() => abrirHoja(hojaF, 'h2'), otra && !quieto ? 540 : 0);
+  }, true);
+  // Sin instalar, desde aquí lo apuntado se puede perder al cerrar la red: se dice en la hoja de probar.
+  $('p', hojaP).textContent = 'Lo que apuntes aquí se puede perder al cerrar ' + red + '. Para el gimnasio, mejor ábrela en ' + nav + ' e instálala.';
+  // La marca se pone al abrirla de verdad (la primera visita puede recargarse al estrenar el service worker).
+  setTimeout(() => {
+    try { if (abierta || sessionStorage.getItem('gofio-fuera')) return; sessionStorage.setItem('gofio-fuera', '1'); } catch { /* */ }
+    abrirHoja(hojaF, 'h2');
+  }, 1800);
+}
 $('[data-probar-si]').addEventListener('click', () => {
   try { localStorage.setItem('gofio-probar', '1'); } catch { /* */ }
   location.href = './?app';

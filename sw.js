@@ -1,6 +1,6 @@
 // Service worker de Gofio: guarda la app para que funcione sin conexión (en el sótano del gimnasio).
 // Al publicar una versión nueva se cambia VERSION; la app avisa y el usuario decide cuándo actualizar.
-const VERSION = 'gofio-1.2.1';
+const VERSION = 'gofio-1.2.2';
 const ARCHIVOS = [
   './', 'index.html', 'legal.html', 'guia.html', 'manifest.webmanifest',
   'css/variables.css', 'css/app.css',

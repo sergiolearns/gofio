@@ -281,3 +281,6 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
 .w-pasos li > span { transition: translate .35s var(--sal); }
 .w-pasos li:hover > span { translate: 4px 0; }
 @media (max-width: 420px) { .web .w-firma { font-size: 12.5px; } }
+.w-seguir { display: block; margin: 14px auto 0; }
+[data-hoja-fuera] .w-hoja-botones { grid-template-columns: 1fr; }
+[data-hoja-fuera] h2:focus { outline: none; }
