@@ -32,10 +32,20 @@ export function datosMolienda(s) {
 }
 
 // ── El dibujo ──────────────────────────────────────────────────────────────
-const fuente = (peso, px, titulo = false) => `${titulo ? 'condensed ' : ''}${peso} ${px}px ${titulo ? '"Bricolage Grotesque", "Arial Narrow"' : '"Hanken Grotesk"'}, sans-serif`;
+// Los títulos y las cifras, con la Bricolage estrecha ya fijada en el archivo: el canvas de Safari no aplica «condensed».
+const fuente = (peso, px, titulo = false) => `${peso} ${px}px ${titulo ? '"Bricolage Condensada", "Arial Narrow"' : '"Hanken Grotesk"'}, sans-serif`;
 function poner(ctx, peso, px, titulo = false) {
   ctx.font = fuente(peso, px, titulo);
-  if ('fontStretch' in ctx) ctx.fontStretch = titulo ? 'condensed' : 'normal';
+}
+/**
+ * Cuánto bajar una cifra grande para que su centro caiga en el del texto de al lado (en la misma línea base,
+ * la cifra, más alta, se ve subida). El centro del texto, entre la x y la mayúscula, que es como se lee.
+ */
+function bajar(ctx, [pt, xt, tt], [pc, xc, tc]) {
+  const alto = (c) => { const m = ctx.measureText(c); return m.actualBoundingBoxAscent ?? 0; };
+  poner(ctx, pt, xt, tt); const centroTexto = (alto('x') + alto('H')) / 4;
+  poner(ctx, pc, xc, tc); const centroCifra = alto('0') / 2;
+  return Math.round(centroCifra - centroTexto);
 }
 function grano(ctx, x, y, w, color, hueco = false) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(-14 * Math.PI / 180);
@@ -133,7 +143,7 @@ export async function dibujar(d, { formato = 'historia', mano = 'oscura', ver = 
         poner(ctx, 500, 39); const nom = cabe(ctx, e.nombre, W - 2 * M - 300);
         const wn = texto(ctx, nom, M, y, { peso: 500, px: 39, color: tinta });
         if (e.marca && ver.marca) { poner(ctx, 800, 26); const wm = ctx.measureText('MARCA NUEVA').width + 36; redondo(ctx, M + wn + 18, y - 36, wm, 46, 23); ctx.fillStyle = C.almagre; ctx.fill(); texto(ctx, 'MARCA NUEVA', M + wn + 36, y - 13, { peso: 800, px: 26, color: C.crema, base: 'middle' }); }
-        texto(ctx, e.valor, W - M, y, { peso: 800, px: 54, titulo: true, color: tinta, alinear: 'right' });
+        texto(ctx, e.valor, W - M, y + bajar(ctx, [500, 39, false], [800, 54, true]), { peso: 800, px: 54, titulo: true, color: tinta, alinear: 'right' });
         ctx.fillStyle = raya; ctx.fillRect(M, y + 22, W - 2 * M, 2);
       }
       if (masEjs > 0) { y += 56; texto(ctx, `y ${masEjs} más`, M, y, { peso: 500, px: 33, color: suave }); }

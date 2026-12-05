@@ -1,10 +1,10 @@
 // Service worker de Gofio: guarda la app para que funcione sin conexión (en el sótano del gimnasio).
 // Al publicar una versión nueva se cambia VERSION; la app avisa y el usuario decide cuándo actualizar.
-const VERSION = 'gofio-1.2.0';
+const VERSION = 'gofio-1.2.1';
 const ARCHIVOS = [
   './', 'index.html', 'legal.html', 'guia.html', 'manifest.webmanifest',
   'css/variables.css', 'css/app.css',
-  'letras/bricolage-grotesque-latin.woff2', 'letras/hanken-grotesk-latin.woff2',
+  'letras/bricolage-grotesque-latin.woff2', 'letras/bricolage-condensada-latin.woff2', 'letras/hanken-grotesk-latin.woff2',
   'iconos/apple-touch-icon.png', 'iconos/favicon-32.png', 'iconos/icono.svg', 'iconos/icono-192.png', 'iconos/icono-512.png',
   'iconos/icono-maskable-192.png', 'iconos/icono-maskable-512.png',
   'iconos/disco-millo.svg', 'iconos/disco-negro.svg', 'iconos/disco-negro-solo-gofio.svg', 'iconos/disco-sello-almagre.svg', 'iconos/gofio-logo-oscuro.svg', 'iconos/gofio-logo-claro.svg',
