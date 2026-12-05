@@ -7,6 +7,7 @@
 //  · Las leyes de la piedra (1-7): concepto de La brega, sección 3.
 import { redondearAEscalon, siguienteEscalon, esDiscos } from './progresion.js';
 import { rirObjetivo, e1rm } from './esfuerzo.js';
+import { ejercicio } from './ejercicios.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 /** El escalón más pequeño del material (para «ligero» y para el lastre). */
@@ -66,7 +67,8 @@ export function arrimar({ trabajo, escalon, tipo = 'multi', repsObjetivo = 10, l
   const esc = escalonMinimo(escalon);
   // Con lastre poco (o ninguno): una sin lastre, con tu peso (G109).
   if (lastre && !(trabajo >= 2 * esc)) {
-    const plan = trabajo >= 0 ? [{ peso: 0, reps: trabajo > 0 ? 5 : 3 }] : [];
+    // G227 · Un aislamiento con tu peso y sin lastre no se arrima: la serie de trabajo ya es la ligera.
+    const plan = trabajo > 0 || (trabajo === 0 && tipo === 'multi') ? [{ peso: 0, reps: trabajo > 0 ? 5 : 3 }] : [];
     return { piedras: plan.slice(hechas.length), plan, vasFuerte: false };
   }
   if (!(trabajo > 0)) return { piedras: [], plan: [], vasFuerte: false };
@@ -95,6 +97,23 @@ export function arrimar({ trabajo, escalon, tipo = 'multi', repsObjetivo = 10, l
   }
   quedan = quedan.slice(0, ARRIMAR_TOPE - hechas.length).map((p) => ({ peso: p.peso, reps: Math.min(p.reps, tope) }));
   return { piedras: quedan, plan, vasFuerte: saltadas > 0 };
+}
+
+/** R28 (v1.16, G227) · Ya caliente: si lo que trabaja este ejercicio como principal ya lleva hoy al menos
+ *  CALIENTE series (contando la mitad si solo ayudaba), no se propone arrimar; si lo pides, sale igual. Las piedras
+ *  sirven para calentar el músculo y ensayar el movimiento; con el músculo ya trabajado, gastan fuerza (⚪ el 2). */
+export const CALIENTE = 2;
+export function yaCaliente(ejId, seriesHoy = []) {
+  let principales = [];
+  try { principales = Object.entries(ejercicio(ejId)?.musculos ?? {}).filter(([, f]) => f >= 1).map(([m]) => m); } catch { return false; }
+  if (!principales.length) return false;
+  const hecho = {};
+  for (const x of seriesHoy) {
+    if (x.ejercicioId === ejId) continue;
+    let e; try { e = ejercicio(x.ejercicioId); } catch { continue; }
+    for (const [m, f] of Object.entries(e?.musculos ?? {})) hecho[m] = (hecho[m] ?? 0) + f;
+  }
+  return principales.every((m) => (hecho[m] ?? 0) >= CALIENTE);
 }
 
 // ── R29 · Lo que queda: la siguiente serie de trabajo (libro 1.7, G134) ─────────

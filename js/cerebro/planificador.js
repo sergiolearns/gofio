@@ -6,6 +6,7 @@ import { lunesDe, diasEntre, sumarDias } from './fechas.js';
 import { recuperacion, principalesCansados } from './recuperacion.js';
 import { sustitutos } from './sustituciones.js';
 import { EJERCICIOS, hermanos } from './ejercicios.js';
+import { cambiarHueco } from './marcha.js';
 
 const HORA = 3600000;
 const r5 = (x) => Math.round(x * 2) / 2;
@@ -261,6 +262,6 @@ export function variar(ejercicios, series, hoy, { lista = EJERCICIOS, catalogo =
       .sort((a, b) => her.has(a.id) - her.has(b.id) || b.parecido - a.parecido)[0];
     if (!alt) return e;
     usados.add(alt.id);
-    return { ...e, ej: alt.id, original: e.ej, variando: { de: e.ej, fecha: f } };
+    return { ...cambiarHueco(e, alt.id, catalogo), original: e.ej, variando: { de: e.ej, fecha: f } };
   });
 }

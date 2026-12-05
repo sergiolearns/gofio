@@ -181,3 +181,11 @@ test('R29 (v1.8, G174) · sobrado de verdad: 30 kg × 12 con 4 o más, buscando 
   const x = G.siguienteSerie({ repsObjetivo: 8, repMin: 8, repMax: 10, tipo: 'multi', escalon: 2, hecha: { peso: 30, reps: 12, rir: 4 } });
   assert.deepEqual([x.peso, x.senal], [34, 'sube']);   // fuerza 46 − 2 % = 45,1; ÷ (1 + 9,5/30) = 34,2 → 34 (mancuernas de 2 en 2)
 });
+
+test('G227 · ya caliente: tras el press de banca, el press inclinado no arrima; el primero del día y la pierna, sí', () => {
+  const banca = Array.from({ length: 3 }, () => ({ ejercicioId: 'press-banca' }));
+  assert.equal(G.yaCaliente('press-inclinado-barra', banca), true);
+  assert.equal(G.yaCaliente('press-inclinado-barra', []), false);
+  assert.equal(G.yaCaliente('sentadilla-hack', banca), false);
+  assert.equal(G.yaCaliente('press-inclinado-barra', [{ ejercicioId: 'press-banca' }]), false);
+});

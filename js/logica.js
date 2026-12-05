@@ -333,7 +333,7 @@ export function destinoDe(sesion, k, aEj) {
 }
 /** Lo que le pasa al hueco del plan cuando sus series eran de otro ejercicio: igual que «Otra maña» (recuerda el de la rutina). */
 export function huecoCorregido(hueco, aEj) {
-  const p = { ...hueco, original: hueco.original ?? hueco.ej, ej: aEj };
+  const p = { ...G.cambiarHueco(hueco, aEj), original: hueco.original ?? hueco.ej };
   if (p.original === aEj) delete p.original;
   return p;
 }

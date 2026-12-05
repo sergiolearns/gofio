@@ -127,3 +127,10 @@ test('Tablero 52 · la semana a tope: a las 8 semanas, desde el lunes, con la de
   assert.equal(G.ideaTope({ fechas: fechas.slice(-10), hoy }), null, 'con menos de 8 semanas moliendo, no');
   assert.equal(G.proximoLunes('2026-12-07'), '2026-12-07');
 });
+
+test('G226 · al cambiar un ejercicio: misma clase, mismo rango; otra clase, el rango de la nueva', () => {
+  const hueco = { ej: 'dominadas-lastradas', series: 4, repMin: 6, repMax: 8 };
+  assert.deepEqual(G.cambiarHueco(hueco, 'jalon-pecho'), { ...hueco, ej: 'jalon-pecho' });
+  const a = G.cambiarHueco(hueco, 'jalon-brazos-rectos');
+  assert.equal(a.repMin, 10); assert.equal(a.repMax, 15); assert.equal(a.series, 4);
+});

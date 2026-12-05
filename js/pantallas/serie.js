@@ -3,7 +3,7 @@
 // Basalto, números grandes y pocas palabras. Guardar una serie: los números se hacen grano, el grano vuela a su hueco
 // y la muela del descanso llega rodando (storyboard y prototipo v5). Sonidos: G83.
 import * as G from '../cerebro/index.js';
-import { estado, prescripcion, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
+import { estado, prescripcion, seriesDe, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
   escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe, pesoCuerpo, topeActivo } from '../logica.js';
 import { el, esc, kg, mmss, icono, aparecer, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
   pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe, PUNTOS, hojaOpciones } from '../ui.js';
@@ -135,8 +135,10 @@ export function seriePantalla(params, nav) {
   const ar = n === 0 && trabajo != null ? G.arrimar({ trabajo, escalon, tipo: ej.tipo, repsObjetivo: repsTrabajo, lastre, hechas: piedrasHechas, estilo: estiloUsado }) : { piedras: [], plan: [], vasFuerte: false };
   const sePuedeArrimar = n === 0 && !piedrasHechas.length && (trabajo == null || G.arrimar({ trabajo, escalon, tipo: ej.tipo, repsObjetivo: repsTrabajo, lastre }).plan.length > 0);
   const saltado = (s.arrimarSaltado ?? []).includes(i);
+  // G227 · Con el músculo ya caliente de otro ejercicio de hoy, no se propone arrimar (si lo pides, sí).
+  const caliente = n === 0 && G.yaCaliente(slot.ej, seriesDe(s.id));
   const arrimando = (momento0 === 'ahora' || !!piedraEnCurso) && n === 0 && !saltado && arr !== false && ar.piedras.length > 0
-    && (arr === true || piedrasHechas.length > 0 || estilo?.n !== 0);
+    && (arr === true || piedrasHechas.length > 0 || (estilo?.n !== 0 && !caliente));
   const totalPiedras = piedrasHechas.length + ar.piedras.length;
   if (arrimando && !piedraEnCurso) { peso = ar.piedras[0].peso; reps = ar.piedras[0].reps; }
   const vasFuerte = !arrimando && n === 0 && ar.vasFuerte && piedrasHechas.length > 0 && !prep?.arrimada;
@@ -972,7 +974,7 @@ export function descansoPantalla(params, nav) {
   const arOtro = !mismo && hechasSig === 0 && pesoOtro != null ? (() => {
     const estilo = G.estiloArrimar(historialArrimar(sig.ej, s.id));
     const a = G.arrimar({ trabajo: pesoOtro, escalon: escSig, tipo: ejSig.tipo, repsObjetivo: objetivoSig, lastre: lastreSig, hechas: (s.calentamientos ?? []).filter((c) => c.i === d.siguiente), estilo });
-    return estilo?.n === 0 || (s.arrimarSaltado ?? []).includes(d.siguiente) ? { piedras: [] } : a;
+    return estilo?.n === 0 || (s.arrimarSaltado ?? []).includes(d.siguiente) || G.yaCaliente(sig.ej, seriesDe(s.id)) ? { piedras: [] } : a;
   })() : { piedras: [] };
   const queSig = () => (mismo && prep ? `${kg(prep.peso)} × ${prep.reps}` : pesoOtro != null ? `${kg(pesoOtro)} × ${objetivoSig}` : `${objetivoSig} reps`);
 

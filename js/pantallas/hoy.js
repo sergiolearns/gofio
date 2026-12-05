@@ -500,13 +500,13 @@ function aplicarRetoques(lista, rt) {
     if (!cuidar.length) return e;
     const zonas = G.zonasQueCarga(e.ej, cuidar); if (!zonas.length) return e;
     const alt = G.alternativaCuidando(e.ej, cuidar, { excluir: enLista });
-    return alt ? { ...e, ej: alt, original: e.ej, cuidando: { de: e.ej, partes: zonas } } : e;
+    return alt ? { ...G.cambiarHueco(e, alt), original: e.ej, cuidando: { de: e.ej, partes: zonas } } : e;
   };
   // G219 · Lo que hiciste hace 3 días o menos, con otro del mismo movimiento (si no carga lo que cuidas). Lo de tu rutina, si lo eliges.
   const variado = new Map(G.variar(lista.filter((e) => !e.variedadDe), seriesHechas(), hoy()).filter((e) => e.variando && !G.zonasQueCarga(e.ej, cuidar).length).map((e) => [e.original, e]));
   const varia = (e) => { const c = cuida(e); return c !== e ? c : variado.get(e.ej) ?? e; };
   const out = [...lista, ...extras].filter((e) => !rt.quitados.includes(e.ej))
-    .map((e) => (rt.cambios[e.ej] === e.ej ? { ...e, elegido: true } : rt.cambios[e.ej] ? { ...e, ej: rt.cambios[e.ej], original: e.ej } : varia(e)));
+    .map((e) => (rt.cambios[e.ej] === e.ej ? { ...e, elegido: true } : rt.cambios[e.ej] ? { ...G.cambiarHueco(e, rt.cambios[e.ej]), original: e.ej } : varia(e)));
   // G125 · El orden que dejaste arrastrando en Hoy (por el ejercicio de la rutina, aunque lo cambies de maña).
   if (!rt.orden?.length) return out;
   const pos = (e) => { const k = rt.orden.indexOf(e.original ?? e.ej); return k < 0 ? 1e3 + lista.findIndex((x) => x.ej === (e.original ?? e.ej)) : k; };

@@ -46,6 +46,17 @@ export function slotNuevo(ejId, catalogo = CATALOGO) {
   return { ej: ejId, series: 3, repMin, repMax, anadido: true };
 }
 
+/** G226 · Cambiar el ejercicio de un hueco por otro. Si es de la misma clase (multiarticular, aislamiento o
+ *  aislamiento con el cuerpo), el hueco se queda con su rango: es el de su sitio en el día o el que pusiste tú. Si
+ *  cambia de clase, el rango por defecto de la nueva (R25): un aislamiento no se hace a 6-8. */
+export function cambiarHueco(hueco, nuevoId, catalogo = CATALOGO) {
+  const clase = (e) => (e.tipo === 'multi' ? 'multi' : e.lastre ? 'lastre' : 'aislamiento');
+  const antes = catalogo[hueco.ej] ?? ejercicio(hueco.ej), ahora = catalogo[nuevoId] ?? ejercicio(nuevoId);
+  if (!antes || !ahora || clase(antes) === clase(ahora)) return { ...hueco, ej: nuevoId };
+  const { repMin, repMax } = slotNuevo(nuevoId, catalogo);
+  return { ...hueco, ej: nuevoId, repMin, repMax };
+}
+
 /** Los grupos de «A la tolva»: por músculo principal. */
 export const GRUPOS = [
   ['pecho', 'Pecho', ['pecho']],
