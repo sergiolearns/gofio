@@ -113,7 +113,8 @@ export function seriePantalla(params, nav) {
   // G134 · Sin la siguiente preparada (iOS recargó la app en el descanso), R29 se calcula aquí con lo de hoy.
   const hoyEj = hechas.filter((x) => x.ejercicioId === slot.ej);
   const r29 = !prep && ultimaHoy ? G.siguienteSerie({ hecha: ultimaHoy, repsObjetivo: p.reps[Math.min(n, p.reps.length - 1)] ?? slot.repMin, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej, undefined, comoHago(slot.ej, slot)), cuerpo: cuerpoDe(slot.ej), anteriores: hoyEj.slice(0, -1) }) : null;
-  let peso = prep?.peso ?? r29?.peso ?? ultimaHoy?.peso ?? p.peso ?? pesoTrabajo;
+  // G222 · Con el cuerpo y sin nada apuntado, sin lastre (0): no hace falta preguntarlo.
+  let peso = prep?.peso ?? r29?.peso ?? ultimaHoy?.peso ?? p.peso ?? pesoTrabajo ?? (lastre ? 0 : null);
   let reps = prep?.reps ?? r29?.reps ?? p.reps[Math.min(n, p.reps.length - 1)] ?? slot.repMin;
   let rir = null;   // G105: la reserva no viene marcada; la eliges al acabar la serie
   let fallo = prep ? !!prep.fallo : falloDe(s, i, n); // R27: al fallo si lo dice «Cómo aprietas» (G178) o si lo eliges tú en esta serie (G106)
@@ -772,7 +773,7 @@ export async function dejarlo(s, nav, antes = () => {}) {
   const hechasSes = estado.series.filter((x) => x.sesionId === s.id).length;
   const totalSes = s.plan.reduce((a, x) => a + x.series, 0);
   const ok = await confirmarHoja({
-    titulo: 'Chacho, ¿lo dejas aquí?', texto: hay ? 'Lo que falte se queda. La semana se reajusta sola.' : 'No has guardado ninguna serie: no cuenta.',
+    titulo: 'Chacho, ¿lo dejas aquí?', texto: hay ? 'Lo que falte se queda. Gofio lo recalcula para la próxima.' : 'No has guardado ninguna serie: no cuenta.',
     extra: `<div class="granos-sesion" role="img" aria-label="${hechasSes} de ${totalSes} series">${Array.from({ length: totalSes }, (_, k) => grano(k < hechasSes)).join('')}</div>`,
     si: 'Sí, a casa', no: 'Sigo moliendo',
   });

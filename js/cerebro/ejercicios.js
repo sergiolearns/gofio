@@ -5,8 +5,10 @@
 // («Se carga con»), así una misma máquina vale para los dos tipos y no se duplican ejercicios.
 import { musculosDePartes } from './musculos.js';
 
+// G222 · Con el cuerpo (equipo «lastre»), siempre se apunta como lastre: kilos extra, 0 sin lastre (antes las
+// elevaciones de piernas colgado pedían «kilos en total»).
 const E = (id, nombre, patron, tipo, equipo, musculos, extra = {}) =>
-  ({ id, nombre, patron, tipo, equipo, musculos, ...extra });
+  ({ id, nombre, patron, tipo, equipo, musculos, ...(equipo === 'lastre' ? { lastre: true } : {}), ...extra });
 
 export const EJERCICIOS = [
   // Tirón vertical

@@ -144,8 +144,8 @@ export function hoyPantalla(params = {}, nav) {
     // lo que moliste. (Antes, G110: un papel con dientes de sierra.)
     const r = resumen(hechaHoy);
     let manana = '';
-    try { const m = G.sumarDias(fecha, 1); const pm = planDeHoy(m, Date.parse(m + 'T18:00:00')); manana = pm.tipo === 'descanso' ? 'descanso' : pm.nombre.toLowerCase(); } catch { /* sin plan */ }
-    cabezaTexto = `<p class="hoy-hecho-1">Hecho gofio. Ahora, a descansar.</p>${manana ? `<p class="hoy-meta">Mañana, si vienes: ${esc(manana)}.</p>` : ''}`;
+    try { const m = G.sumarDias(fecha, 1); const pm = planDeHoy(m, Date.parse(m + 'T18:00:00')); manana = pm.tipo === 'descanso' ? 'descanso' : pm.nombre; } catch { /* sin plan */ }
+    cabezaTexto = `<p class="hoy-hecho-1">Hecho gofio. Ahora, a descansar.</p>${manana === 'descanso' ? '<p class="hoy-meta">Mañana toca descansar.</p>' : manana ? `<p class="hoy-meta">Mañana, si vienes: ${esc(manana)}.</p>` : ''}`;
     const { tarjeta, lineas } = moliendaHecha(hechaHoy, r, dNum, fecha);
     cuerpo = `${tarjeta}
       <div class="fila-titulo"><h2>Lo que moliste</h2></div>

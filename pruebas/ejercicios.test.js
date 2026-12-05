@@ -349,3 +349,7 @@ test('G188 · lo que carga lo que cuidas se propone de otra forma: con apoyo, en
   assert.equal(G.frasePartes(['lumbares']), 'las lumbares');
   assert.equal(G.frasePartes(['hombro-anterior', 'lumbares']), 'el hombro de delante y las lumbares');
 });
+
+test('G222 · todo lo de «con el cuerpo» se apunta como lastre (kilos extra)', () => {
+  for (const e of G.EJERCICIOS.filter((x) => x.equipo === 'lastre')) assert.ok(e.lastre, e.id);
+});

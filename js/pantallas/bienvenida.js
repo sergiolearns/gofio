@@ -75,7 +75,7 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
       <div class="b-fichas dias" role="radiogroup" aria-label="Días a la semana">${[1, 2, 3, 4, 5, 6].map((d) => `<button type="button" role="radio" aria-pressed="${d === dias}" aria-checked="${d === dias}" data-dias="${d}" data-son="pop">${d}</button>`).join('')}</div>
       <h2 class="p-h2">Minutos por sesión</h2>
       <div class="b-fichas" role="radiogroup" aria-label="Minutos por sesión">${[45, 60, 75, 90].map((m) => `<button type="button" role="radio" aria-pressed="${m === min}" aria-checked="${m === min}" data-min="${m}" data-son="pop">${m}</button>`).join('')}</div>
-      <p class="b-nota">¿Una semana vienes menos? Se reajusta sola.</p>
+      <p class="b-nota">¿Un día no puedes venir? Se recalcula para el siguiente.</p>
       ${pie('Seguir')}`;
   } else if (paso === 'rutina') {
     const suya = rutinaSuya();
@@ -115,7 +115,7 @@ export function bienvenidaPantalla({ paso = 0, desdeAjustes = false } = {}, nav)
       <ul class="b-esperar primero">
         ${punto('Tu entreno es una molienda.', 'Cada serie hecha, un grano. «A moler» la empieza.')}
         ${punto(suave ? 'La primera semana, Gofio aprende.' : 'Gofio aprende contigo.', `Pones el peso en la primera serie y desde ahí lo ajusta él.${suave ? ' Empiezas suave: dos tercios de las series y guardándote repes.' : ''}`)}
-        ${punto('Faltar no rompe nada.', 'Si una semana vienes menos, se reajusta sola.')}
+        ${punto('Faltar no rompe nada.', 'Si un día no vienes, Gofio lo recalcula para el siguiente.')}
         ${punto('Lo que necesita tiempo, lo dice.', 'Tus calorías salen con dos semanas de peso y comida. Hasta entonces: «aún no hay datos».')}
         ${punto('Tus datos viven en este móvil.', 'Cada domingo te recuerda guardar la copia.')}
       </ul>
