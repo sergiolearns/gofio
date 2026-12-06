@@ -139,9 +139,12 @@
     function pinta() { p = false; var a = document.documentElement.scrollHeight - innerHeight; i.style.transform = 'scaleX(' + (a > 0 ? Math.min(1, scrollY / a) : 0) + ')'; }
     addEventListener('scroll', function () { if (!p) { p = true; requestAnimationFrame(pinta); } }, { passive: true });
     pinta();
-    // Los títulos y los resúmenes aparecen al llegar a ellos (con «Reducir movimiento», ya están).
+    // Los títulos, los resúmenes, los subtítulos, los párrafos y cada punto de las listas aparecen al llegar a ellos; lo
+    // que llega a la vez sube uno detrás de otro (con «Reducir movimiento», ya están). El texto se marca aquí, solo si
+    // va a vigilarse: sin JS o sin IntersectionObserver no se esconde nada.
     var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var ver = 'IntersectionObserver' in window && !quieto ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visto'); ver.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' }) : null;
+    var ver = 'IntersectionObserver' in window && !quieto ? new IntersectionObserver(function (es) { var n = 0; es.forEach(function (e) { if (e.isIntersecting) { e.target.style.setProperty('--retraso', Math.min(n++, 5) * 0.08 + 's'); e.target.classList.add('visto'); ver.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' }) : null;
+    if (ver) document.querySelectorAll('.l-parte > :not([data-aparece]):not(ul), .l-parte > ul > li').forEach(function (x) { x.setAttribute('data-aparece', ''); });
     document.querySelectorAll('[data-aparece]').forEach(function (x) { if (ver) ver.observe(x); else x.classList.add('visto'); });
   })();
 </script>

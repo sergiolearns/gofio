@@ -83,14 +83,15 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   document.getElementById('indice').innerHTML = CAPITULOS.map((c) => `<a href="#${c.id}">${esc(c.titulo)}</a>`).join('');
   document.getElementById('capitulos').innerHTML = CAPITULOS.map((c, k) => `<section class="l-parte g-cap" id="${c.id}">
-    <p class="w-antetitulo">${String(k + 1).padStart(2, '0')}</p>
+    <p class="w-antetitulo" data-aparece>${String(k + 1).padStart(2, '0')}</p>
     <h2 class="w-tit" data-aparece>${esc(c.titulo)}</h2>
-    ${c.parrafos.map((p) => `<p class="g-p">${p}</p>`).join('')}
+    ${c.parrafos.map((p) => `<p class="g-p" data-aparece>${p}</p>`).join('')}
     <div class="g-fuentes" data-aparece><span class="g-etq">De dónde sale</span><ul>${c.fuentes.map((f) => `<li><i class="cert ${f.cert}" role="img" aria-label="${CERTEZA[f.cert]}"></i><span>${f.texto}${f.cita ? ` ${f.url ? `<a href="${f.url}" target="_blank" rel="noopener">${esc(f.cita)}</a>` : esc(f.cita)}.` : ''}</span></li>`).join('')}</ul></div>
   </section>`).join('');
-  // Lo que acaba de salir también aparece al llegar a ello (con «Reducir movimiento», ya está).
+  // Lo que acaba de salir también aparece al llegar a ello, párrafos incluidos: lo que llega a la vez sube uno detrás
+  // de otro (con «Reducir movimiento», ya está).
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ver = 'IntersectionObserver' in window && !quieto ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('visto'); ver.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+  const ver = 'IntersectionObserver' in window && !quieto ? new IntersectionObserver((es) => { let n = 0; es.forEach((e) => { if (e.isIntersecting) { e.target.style.setProperty('--retraso', `${Math.min(n++, 5) * 0.08}s`); e.target.classList.add('visto'); ver.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' }) : null;
   document.querySelectorAll('#capitulos [data-aparece]').forEach((x) => (ver ? ver.observe(x) : x.classList.add('visto')));
 </script>
 <script>
