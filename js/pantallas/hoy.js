@@ -713,10 +713,13 @@ function otroDia(plan, nav) {
  * del domingo se quedaba sin entrada cuando el domingo y el lunes eran de descanso.
  */
 function chipsDeHoy(fecha, nav) {
-  const chipPeso = !C.sinNumeros() && !C.pesoDe(fecha) ? `<button class="c-hoy-chip" type="button" data-pesarme data-son="0">${icono('comida')}¿Te pesaste? Apúntalo ›</button>` : '';
-  const chipPasos = P.pideP(fecha) ? `<button class="c-hoy-chip" type="button" data-pegar-pasos data-son="0">${icono('pasos')}Pega tus pasos ›</button>` : '';
+  // v1.2.7 · Si sale más de uno, el texto corto: así caben enteros a la vista, sin deslizar de lado (Sergio, 7 dic).
   const lunesRev = P.semanaPendiente();
-  const chipSemana = lunesRev ? `<button class="c-hoy-chip" type="button" data-revision data-son="0">${icono('semana')}Tu semana, en un vistazo ›</button>` : '';
+  const hay = { peso: !C.sinNumeros() && !C.pesoDe(fecha), pasos: P.pideP(fecha), semana: !!lunesRev };
+  const corto = Object.values(hay).filter(Boolean).length > 1;
+  const chipPeso = hay.peso ? `<button class="c-hoy-chip" type="button" data-pesarme data-son="0">${icono('comida')}${corto ? '¿Te pesaste?' : '¿Te pesaste? Apúntalo'} ›</button>` : '';
+  const chipPasos = hay.pasos ? `<button class="c-hoy-chip" type="button" data-pegar-pasos data-son="0">${icono('pasos')}${corto ? 'Tus pasos' : 'Pega tus pasos'} ›</button>` : '';
+  const chipSemana = hay.semana ? `<button class="c-hoy-chip" type="button" data-revision data-son="0">${icono('semana')}${corto ? 'Tu semana' : 'Tu semana, en un vistazo'} ›</button>` : '';
   const html = chipPeso || chipPasos || chipSemana ? `<div class="hoy-chips">${chipSemana}${chipPeso}${chipPasos}</div>` : '';
   const conectar = (nodo) => {
     nodo.querySelector('[data-pesarme]')?.addEventListener('click', () => { vibrar(); nav.ir('comida', { pesar: true }, { modo: 'pestana' }); });

@@ -109,7 +109,6 @@
 }
 .fu-tarjeta .p-leyenda { margin: 8px 0 0; font-size: var(--t13); line-height: 1.35; color: var(--piedra); text-wrap: pretty; }
 .fu-tarjeta .fu-vacio + .p-leyenda { font-size: var(--t15); }
-/* Las pastillas de Hoy, en una fila que se desliza de lado si no caben (no empujan la tarjeta hacia abajo). */
-.rd-hoy .hoy-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin-left: -24px; margin-right: -24px; padding: 0 24px 2px; scrollbar-width: none; }
-.rd-hoy .hoy-chips::-webkit-scrollbar { display: none; }
+/* Las pastillas de Hoy, enteras a la vista (v1.2.7): con más de una, el texto corto; si aun así no caben (móvil
+   estrecho y las tres), bajan a otra fila en vez de deslizarse de lado. */
 .rd-hoy .hoy-chips .c-hoy-chip { flex: none; white-space: nowrap; }
