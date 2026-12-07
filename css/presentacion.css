@@ -63,9 +63,8 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
 .w-boton.oscuro:hover { box-shadow: 6px 7px 0 var(--millo); }
 .w-boton.oscuro { background: var(--basalto); }
 .w-enlace { align-self: center; position: relative; min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 700; color: var(--basalto); cursor: pointer; }
-.w-enlace::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 8px; height: 2px; border-radius: 2px; background: currentColor; transform-origin: left; transform: scaleX(1); opacity: .3; transition: transform .5s var(--sal), opacity .3s ease; }
-.w-enlace:hover::after { opacity: 1; animation: w-subraya .55s var(--sal); }
-@keyframes w-subraya { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.w-enlace::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 8px; height: 2px; border-radius: 2px; background: currentColor; transform-origin: left; transform: scaleX(0); transition: transform .45s var(--sal); }
+.w-enlace:hover::after, .w-enlace:focus-visible::after { transform: scaleX(1); }
 
 /* Los teléfonos: se inclinan juntos, como una sola pieza plana (no se cruzan nunca) */
 .w-telefonos { position: relative; height: 580px; perspective: 1400px; }
@@ -145,12 +144,13 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
 .w-ciencia li:hover .w-cert { transform: scale(1.35); }
 .w-mas { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 12px; font-weight: 800; color: var(--almagre-tinta) !important; text-decoration: none; }
 .w-mas::after { content: ""; position: absolute; left: 0; right: 18px; bottom: 10px; height: 2px; border-radius: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .45s var(--sal); }
-.w-mas:hover::after { transform: scaleX(1); }
+.w-mas:hover::after, .w-mas:focus-visible::after { transform: scaleX(1); }
 .w-mas span { display: inline-block; transition: transform .45s var(--muelle); }
 .w-mas:hover span { transform: translateX(6px); }
 
 /* Instálala: una tarjeta con aire, la ficha que se desliza y los paneles que cambian de alto */
 .w-instalar { padding: 26px 22px 28px; border-radius: 28px; background: var(--harina-2); border: 1.5px solid rgba(27, 25, 23, .1); }
+.w-instalar:hover { border-color: rgba(27, 25, 23, .35); }
 .w-pestanas { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px; max-width: 520px; border-radius: 999px; background: var(--harina); }
 .w-pestanas button { position: relative; z-index: 1; height: 50px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 16px; font-weight: 700; color: var(--tierra); cursor: pointer; transition: color .3s ease; }
 .w-pestanas button:hover { color: var(--basalto); }
@@ -169,6 +169,7 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
 .w-qr h3 { font-size: 20px; }
 .w-qr p { margin-top: 8px; max-width: 38ch; font-size: 16px; line-height: 1.5; color: var(--tinta); }
 .w-pista { transition: transform .32s var(--sal), box-shadow .32s var(--sal); box-shadow: 0 0 0 var(--basalto); margin-top: 22px; padding: 16px 18px; border-radius: 18px; background: var(--harina); font-size: 15px; line-height: 1.45; color: #3A3531; }
+.w-pista:hover { transform: translate(-3px, -4px); box-shadow: 6px 7px 0 var(--basalto); }
 
 .w-hizo { padding-bottom: 120px; }
 .w-hizo-txt { align-self: end; }
@@ -178,9 +179,9 @@ html.web body { -webkit-user-select: text; user-select: text; font-size: 17px; }
 .w-pie { padding: 72px var(--w-lado) calc(40px + env(safe-area-inset-bottom, 0px)); background: var(--basalto); color: var(--piedra); font-size: 14px; line-height: 1.55; }
 .w-pie-logo { display: block; width: min(320px, 70vw); height: auto; }
 .w-pie-fila { display: flex; flex-direction: column; gap: 10px; margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--basalto-3); }
-.w-pie a, .w-raya { color: inherit; text-decoration: none; background-image: linear-gradient(currentColor, currentColor), linear-gradient(rgba(127, 117, 105, .45), rgba(127, 117, 105, .45)); background-repeat: no-repeat; background-size: 0% 2px, 100% 2px; background-position: 0 100%, 0 100%; padding-bottom: 2px; transition: background-size .45s var(--sal), color .3s ease; }
+.w-pie a, .w-raya { color: inherit; text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-size: 0% 2px; background-position: 0 100%; padding-bottom: 2px; transition: background-size .45s var(--sal), color .3s ease; }
 .w-pie a { color: var(--harina-texto); }
-.w-pie a:hover, .w-raya:hover { background-size: 100% 2px, 100% 2px; }
+.w-pie a:hover, .w-raya:hover, .w-pie a:focus-visible, .w-raya:focus-visible { background-size: 100% 2px; }
 
 /* La hoja de «Sin instalar» */
 .w-velo { position: fixed; inset: 0; z-index: 40; background: rgba(27, 25, 23, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .35s ease; }

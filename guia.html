@@ -41,8 +41,8 @@
   .l-parte p:not(.w-antetitulo) { margin-top: 12px; }
   .l-parte ul { margin: 12px 0 0; padding-left: 22px; }
   .l-parte li + li { margin-top: 8px; }
-  .l-parte a { color: var(--almagre-tinta); font-weight: 600; text-decoration: none; background-image: linear-gradient(currentColor, currentColor), linear-gradient(rgba(164, 59, 41, .3), rgba(164, 59, 41, .3)); background-repeat: no-repeat; background-size: 0% 2px, 100% 2px; background-position: 0 100%, 0 100%; padding-bottom: 1px; transition: background-size .45s var(--sal); }
-  .l-parte a:hover { background-size: 100% 2px, 100% 2px; }
+  .l-parte a { color: var(--almagre-tinta); font-weight: 600; text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-size: 0% 2px; background-position: 0 100%; padding-bottom: 1px; transition: background-size .45s var(--sal); }
+  .l-parte a:hover, .l-parte a:focus-visible { background-size: 100% 2px; }
   .l-caja { transition: transform .32s var(--sal), box-shadow .32s var(--sal); box-shadow: 0 0 0 var(--millo); }
   .l-caja:hover { transform: translate(-3px, -4px); box-shadow: 7px 8px 0 var(--millo); }
   .l-parte h3 { transition: translate .35s var(--sal); }
@@ -54,7 +54,10 @@
   .l-fin { padding-bottom: 120px; }
   .w-barra::before { opacity: 1; }
   .g-cap .g-p { margin-top: 14px; }
-  .g-fuentes { margin: 28px 0 0; padding: 20px 22px; border-radius: 24px; background: var(--harina-2); }
+  .g-fuentes { margin: 28px 0 0; padding: 20px 22px; border-radius: 24px; background: var(--harina-2); border: 1.5px solid rgba(27, 25, 23, .1); box-shadow: 0 0 0 var(--basalto); transition: transform .28s var(--sal), box-shadow .28s var(--sal), border-color .28s ease; }
+  .g-fuentes:hover { transform: translate(-3px, -4px); border-color: var(--basalto); box-shadow: 7px 8px 0 var(--basalto); }
+  .g-fuentes .cert { transition: transform .35s var(--muelle); }
+  .g-fuentes li:hover .cert { transform: scale(1.35); }
   .l-parte .g-fuentes ul { list-style: none; margin: 0; padding: 0; }
   .l-parte .g-fuentes li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.5; }
   .l-parte .g-fuentes li + li { margin-top: 10px; }
