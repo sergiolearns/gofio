@@ -51,7 +51,9 @@ export async function apuntar({ fecha = hoy(), momento, ref, nombre, dib, gramos
   usar(ref);
   return c;
 }
-export async function cambiarComida(c, { gramos, momento, medida }) {
+export async function cambiarComida(c, { gramos, momento, medida, alimento }) {
+  // v1.2.8 · Al cambiar de crudo a ya hecho (o al revés) cambia también el alimento y sus números.
+  if (alimento && alimento.id !== c.ref) Object.assign(c, { ref: alimento.id, nombre: alimento.nombre, dib: alimento.dib, por100: { kcal: alimento.por100.kcal ?? 0, prot: alimento.por100.prot ?? 0, hc: alimento.por100.hc ?? 0, grasa: alimento.por100.grasa ?? 0 } });
   if (gramos != null) { Object.assign(c, G.aporteDe(c.por100, gramos)); c.gramos = r0(gramos); }
   if (momento) c.momento = momento;
   if (medida !== undefined) c.medida = medida;
@@ -107,11 +109,21 @@ export function cargarBase() {
       alimentos: j.alimentos.map(([id, nombre, kcal, prot, hc, grasa, f, dib, tam]) => ({ id, nombre, fuente: f, dib, tam, por100: { kcal, prot, hc, grasa }, clave: sinTildes(nombre) })),
     };
     base.porId = new Map(base.alimentos.map((a) => [a.id, a]));
+    // v1.2.8 · Lo que tiene versión en crudo y ya hecha (arroz, pasta, papas, legumbres, carnes…): se apunta como lo pesaste.
+    base.par = new Map();
+    for (const [crudo, hecho] of j.pares ?? []) {
+      const c = base.porId.get(crudo), h = base.porId.get(hecho);
+      if (!c || !h) continue;
+      const par = { crudo: c, hecho: h };
+      base.par.set(crudo, par); base.par.set(hecho, par);
+    }
     return base;
   }).catch((e) => { cargando = null; throw e; });
   return cargando;
 }
 export const baseCargada = () => base;
+/** v1.2.8 · Su pareja en crudo o ya hecha, si la tiene: { crudo, hecho }. */
+export const parDe = (a) => (a && base?.par?.get(a.id)) || null;
 
 // ── Los productos del súper (Open Food Facts, vendidos en España; G132) ──
 // Va aparte y se descarga la primera vez que buscas (unos megas): luego funciona sin conexión.
@@ -148,8 +160,12 @@ export function misCosas() {
 export function alimentoPorRef(ref) {
   return misCosas().find((x) => x.id === ref) ?? base?.porId.get(ref) ?? superB?.porId.get(ref) ?? null;
 }
-/** Busca en tus ollas, tus alimentos y la base. Cada palabra tiene que estar; gana lo que más usas y lo que empieza igual. */
-export function buscar(texto, max = 40) {
+/**
+ * Busca en tus ollas, tus alimentos y la base. Cada palabra tiene que estar; gana lo que más usas y lo que empieza igual.
+ * v1.2.8 · Lo crudo ya no gana siempre: solo en la olla ({ crudo: true }), donde se apunta lo que echas antes de cocinar.
+ * Al comer, lo básico que tiene versión en crudo y ya hecha (arroz, pasta, papas, legumbres…) va antes que los platos.
+ */
+export function buscar(texto, max = 40, { crudo: preferirCrudo = false } = {}) {
   const q = sinTildes(texto.trim());
   if (!q) return [];
   const palabras = q.split(/\s+/).map((p) => [p, ...(SINONIMOS[p]?.split(' ') ?? [])]);
@@ -162,11 +178,12 @@ export function buscar(texto, max = 40) {
     // Que el nombre empiece por una de tus palabras (con «hacendado yogur», el yogur antes que el bizcocho de yogur).
     const empieza = palabras.some((alts) => alts.some((p) => a.clave.startsWith(p)));
     const entera = enteras.every((alts) => alts.some((r) => r.test(a.clave)));
-    const crudo = /crud|fresc/.test(a.clave) ? 1 : 0;
     // Lo genérico (BEDCA, TCAC, USDA) antes que un producto de marca, salvo que busques la marca o lo escanees mucho.
-    const marca = (a.marca && palabras.some((alts) => alts.some((p) => sinTildes(a.marca).includes(p))))
-      || (a.donde?.length && palabras.some((alts) => alts.some((p) => a.donde.some((d) => d.includes(p)))));
-    res.push({ a, puntos: (a.mio ? 50 : 0) + (u[a.id] ?? 0) * 10 + (empieza ? 20 : 0) + (entera ? 15 : 0) + crudo * 2 - a.clave.length / 20 + (a.fuente === 'off' ? (marca ? 12 : -8) + Math.min(6, Math.log10(1 + (a.pop ?? 0)) * 2) : 0) });
+    // v1.2.8 · La marca, por palabra entera: «arroz» no es buscar la marca Guadiarroz, ni «papas» la marca Papas Duso.
+    const enMarca = (m) => palabras.some((alts) => alts.some((p) => new RegExp(`(^|[^a-z])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`).test(m)));
+    const marca = (a.marca && enMarca(sinTildes(a.marca)) && !palabras.every((alts) => alts.some((p) => a.clave.startsWith(p))))
+      || (a.donde?.length && a.donde.some((d) => enMarca(d)));
+    res.push({ a, puntos: (a.mio ? 50 : 0) + (u[a.id] ?? 0) * 10 + (empieza ? 20 : 0) + (entera ? 15 : 0) + (preferirCrudo && /crud|fresc/.test(a.clave) ? 2 : 0) + (!preferirCrudo && parDe(a) ? 6 : 0) - a.clave.length / 20 + (a.fuente === 'off' ? (marca ? 12 : -8) + Math.min(6, Math.log10(1 + (a.pop ?? 0)) * 2) : 0) });
   }
   return res.sort((x, y) => y.puntos - x.puntos).slice(0, max).map((x) => x.a);
 }

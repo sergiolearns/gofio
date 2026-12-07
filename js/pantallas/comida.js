@@ -246,8 +246,19 @@ export function esmayado({ fecha = hoy(), momento = null, modo = 'comer', alApun
     inicio.hidden = true;
     if (!C.baseCargada()) { res.innerHTML = '<p class="c-nada">Abriendo la despensa…</p>'; C.cargarBase().then(pintarRes).catch(() => { res.innerHTML = '<p class="c-nada">No se pudo abrir la base de alimentos.</p>'; }); return; }
     if (C.SUPER && !C.superCargado() && !cargandoSuper) { cargandoSuper = true; C.cargarSuper().then(() => { cargandoSuper = false; pintarRes(); }).catch(() => { cargandoSuper = 'no'; }); }
-    ultimo = [...C.buscar(q), ...enLinea.filter((x) => !C.alimentoPorRef(x.id))];
-    const fila2 = (a) => fila(a, [subDe(a), 'por 100 g'].filter(Boolean).join(', '), Math.round(a.por100.kcal));
+    ultimo = [...C.buscar(q, 40, { crudo: !comer }), ...enLinea.filter((x) => !C.alimentoPorRef(x.id))];
+    // v1.2.8 · Lo que tiene versión en crudo y ya hecha sale una sola vez: la que más usas o, si no, la ya hecha.
+    if (comer) {
+      const u = C.usos(), visto = new Set();
+      ultimo = ultimo.flatMap((a) => {
+        const par = C.parDe(a); if (!par) return [a];
+        if (visto.has(par.hecho.id)) return [];
+        visto.add(par.hecho.id);
+        return [(u[par.crudo.id] ?? 0) > (u[par.hecho.id] ?? 0) ? par.crudo : par.hecho];
+      });
+    }
+    const otraForma = (a) => { const par = comer && C.parDe(a); return par ? (par.hecho === a ? 'también en crudo' : 'también ya hecho') : ''; };
+    const fila2 = (a) => fila(a, [subDe(a), 'por 100 g', otraForma(a)].filter(Boolean).join(', '), Math.round(a.por100.kcal));
     const cargando = cargandoSuper === true ? '<p class="c-nada" style="padding:8px 0">Trayendo los productos del súper…</p>' : '';
     const enOFF = q.trim().length >= 3 ? `<button class="c-anadir c-off" type="button" data-off>${IC('lupa')}Buscar «${esc(q.trim())}» en Open Food Facts</button><p class="c-nota c-viaja">Solo viaja lo que has escrito.</p>` : '';
     res.innerHTML = ultimo.length ? `${cargando}<ul class="c-lista">${ultimo.map(fila2).join('')}</ul>${enOFF}<button class="c-anadir" type="button" data-crear>${icono('mas')}Crear «${esc(q.trim())}» con tus números</button>`
@@ -289,9 +300,15 @@ export function esmayado({ fecha = hoy(), momento = null, modo = 'comer', alApun
 }
 
 // ── La ración: por medida, por tamaño o en gramos ────────
-export function racion(a, { fecha = hoy(), momento = null, comida = null, alApuntar } = {}) {
+export function racion(a0, { fecha = hoy(), momento = null, comida = null, alApuntar } = {}) {
   const sn = C.sinNumeros();
+  // v1.2.8 · Si tiene versión en crudo y ya hecha, un selector arriba cambia de una a otra sin cerrar la hoja (se quedan los gramos).
+  const { nodo, cerrar } = hoja('<div class="rd-racion" data-racion></div>');
+  const caja = nodo.querySelector('[data-racion]');
+  let mom = comida?.momento ?? momento ?? momentoAhora();
+  const pintar = (a, guardar = null) => {
   const p = a.por100;
+  const par = C.parDe(a);
   // Las formas de medir: las de la olla, los tamaños (USDA) o una ración; siempre «Gramos».
   const medidas = [];
   if (a.olla) {
@@ -317,19 +334,22 @@ export function racion(a, { fecha = hoy(), momento = null, comida = null, alApun
     if (previa) { med = previa; cant = Math.round(comida.gramos / previa.g * 2) / 2 || 1; } else { med = medidas.at(-1); cant = comida.gramos; }
   } else if (med.id === 'gramos') cant = 100;
   if (tam && !comida && !tam.una && !medidas.some((m) => m.mia)) { med = medidas.find((m) => m.id === 'm'); }
-  let mom = comida?.momento ?? momento ?? momentoAhora();
+  if (guardar) { med = medidas.find((m) => m.id === 'gramos') ?? med; cant = med.id === 'gramos' ? Math.round(guardar.g) : 1; }
   const gramos = () => (med.id === 'gramos' ? cant : cant * med.g);
   const medidaTxt = () => (med.id === 'gramos' ? `${Math.round(cant)} g` : `${cantidadTxt(cant)} ${cant === 1 ? med.uno : med.varios}`);
   const fuente = C.FUENTE[a.fuente] ?? '';
   const porRacion = soloRaciones ? G.aporteDe(p, medidas[0].g) : null;
-  const { nodo, cerrar } = hoja(`<div class="rd-racion"><div class="r-cab"><span class="c-dib" aria-hidden="true">${dibujo(a.dib, { tam: 30 })}</span><h2>${esc(a.nombre)}</h2></div><p class="sub">${fuente ? `${fuente}. ` : ''}${porRacion ? (sn ? `${num(porRacion.prot, 0)} g de proteína por ración` : `${Math.round(porRacion.kcal)} kcal y ${num(porRacion.prot, 0)} g de proteína por ración`) : sn ? `${num(p.prot, 1)} g de proteína por 100 g` : `${Math.round(p.kcal)} kcal y ${num(p.prot, 1)} g de proteína por 100 g`}.${tam ? ' ¿No la pesaste? Elige su tamaño.' : ''}</p>
+  const forma = par ? `<div class="segmentado c-forma" role="radiogroup" aria-label="Cómo lo pesaste"><button type="button" role="radio" data-forma="hecho" data-son="pop" aria-checked="${par.hecho === a}">Ya hecho</button><button type="button" role="radio" data-forma="crudo" data-son="pop" aria-checked="${par.crudo === a}">En crudo</button><span class="seg-fondo" aria-hidden="true"></span></div>` : '';
+  caja.innerHTML = `<div class="r-cab"><span class="c-dib" aria-hidden="true">${dibujo(a.dib, { tam: 30 })}</span><h2>${esc(a.nombre)}</h2></div><p class="sub">${fuente ? `${fuente}. ` : ''}${porRacion ? (sn ? `${num(porRacion.prot, 0)} g de proteína por ración` : `${Math.round(porRacion.kcal)} kcal y ${num(porRacion.prot, 0)} g de proteína por ración`) : sn ? `${num(p.prot, 1)} g de proteína por 100 g` : `${Math.round(p.kcal)} kcal y ${num(p.prot, 1)} g de proteína por 100 g`}.${tam ? ' ¿No la pesaste? Elige su tamaño.' : ''}</p>
+    ${forma}
     <div class="c-medidas" role="radiogroup">${medidas.length > 1 ? medidas.map((m) => `<button type="button" data-med="${m.id}" aria-pressed="${m === med}">${esc(m.nombre)}${m.id !== 'gramos' && !m.sinGramos ? `, ${Math.round(m.g)} g` : ''}</button>`).join('') : ''}${a.olla ? '' : '<button type="button" data-nueva-medida class="c-med-nueva">+ Medida</button>'}</div>
     <div class="r-papel"><div class="r-cont"><button class="r-menos" type="button" data-menos data-son="-1" aria-label="Menos">${icono('menos')}</button><div class="r-valor"><button type="button" data-escribir data-son="0" aria-label="Escribir la cantidad"><span class="cifra num" data-cant></span></button><span class="r-unidad" data-uni></span></div><button class="r-mas" type="button" data-mas data-son="1" aria-label="Más">${icono('mas')}</button></div>
       <div class="c-res">${sn ? '' : '<span><b class="cifra num" data-kcal></b><small>kcal</small></span>'}<span class="p"><b class="cifra num" data-prot></b><small>g de proteína</small></span></div></div>
     ${tam && med.tam !== false ? '<p class="c-nota r-nota" data-nota-tam>Tamaños medios de USDA. Si la pesas, mejor.</p>' : ''}
     <div class="c-momentos">${G.MOMENTOS.map((m) => `<button type="button" data-mom="${m}" aria-pressed="${m === mom}">${G.NOMBRE_MOMENTO[m]}</button>`).join('')}</div>
     <button class="boton" type="button" data-apuntar data-son="none">${comida ? 'Guardar' : 'Apuntar'}</button>
-    ${comida ? '<button class="boton plano" type="button" data-quitar>Quitar</button>' : ''}</div>`);
+    ${comida ? '<button class="boton plano" type="button" data-quitar>Quitar</button>' : ''}`;
+  const nodo = caja;
   // «hacia»: -1 o 1 cuando la cantidad baja o sube con los botones; la cifra entra por ese lado y las cuentas dan un bote.
   const ver = (hacia = 0) => {
     const g = gramos(); const ap = G.aporteDe(p, g);
@@ -366,11 +386,32 @@ export function racion(a, { fecha = hoy(), momento = null, comida = null, alApun
   });
   nodo.querySelectorAll('[data-mom]').forEach((b) => b.addEventListener('click', () => { mom = b.dataset.mom; nodo.querySelectorAll('[data-mom]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); pop(b, 1.06); }));
   nodo.querySelector('[data-apuntar]').addEventListener('click', async () => {
-    if (comida) await C.cambiarComida(comida, { gramos: gramos(), momento: mom, medida: medidaTxt() });
+    if (comida) await C.cambiarComida(comida, { gramos: gramos(), momento: mom, medida: medidaTxt(), alimento: a });
     else await C.apuntar({ fecha, momento: mom, ref: a.id, nombre: a.nombre, dib: a.dib, gramos: gramos(), medida: medidaTxt(), por100: { kcal: p.kcal ?? 0, prot: p.prot ?? 0, hc: p.hc ?? 0, grasa: p.grasa ?? 0 } });
     vibrar(); cerrar(); alApuntar?.();
   });
   nodo.querySelector('[data-quitar]')?.addEventListener('click', async () => { await C.borrarComida(comida); cerrar(); alApuntar?.(); avisar('Quitado.'); });
+  // La otra forma: misma hoja, mismos gramos; el fondo de millo se desliza de una a otra y el nombre cambia.
+  const seg = nodo.querySelector('.c-forma');
+  if (seg) {
+    const b = seg.querySelector('[aria-checked="true"]'), f = seg.querySelector('.seg-fondo');
+    const colocar = () => { f.style.transform = `translateX(${b.offsetLeft - 4}px)`; f.style.width = `${b.offsetWidth}px`; };
+    requestAnimationFrame(() => {
+      colocar();
+      const otroB = seg.querySelector('[aria-checked="false"]');
+      if (guardar && !reduceMovimiento()) f.animate([{ transform: `translateX(${otroB.offsetLeft - 4}px)`, width: `${otroB.offsetWidth}px` }, { transform: f.style.transform, width: f.style.width }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+    });
+  }
+  nodo.querySelectorAll('[data-forma]').forEach((b) => b.addEventListener('click', () => {
+    const otro = b.dataset.forma === 'hecho' ? par.hecho : par.crudo;
+    if (otro === a) return;
+    vibrar(); pintar(otro, { g: gramos() });
+    if (!reduceMovimiento()) caja.querySelectorAll('.r-cab, .sub, .c-res').forEach((x) => x.animate([{ opacity: 0.25, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' }));
+  }));
+  };
+  pintar(a0);
+  // Desde «Lo último» la base puede no estar abierta todavía: al abrirse, sale el selector si lo tiene.
+  if (!C.baseCargada()) C.cargarBase().then(() => { if (C.parDe(a0) && nodo.isConnected) pintar(a0); }).catch(() => {});
 }
 
 // ── G135 · Una medida tuya para cualquier alimento: la pesas una vez («una rebanada», «un yogur», «mi taza») ───
