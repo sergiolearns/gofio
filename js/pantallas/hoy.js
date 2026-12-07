@@ -204,13 +204,7 @@ export function hoyPantalla(params = {}, nav) {
       <div class="hoy-pie"><button class="boton" type="button" data-empezar data-son="none">${enCurso ? 'Seguir la molienda' : 'A moler'}</button></div>`;
   }
 
-  // v0.3 · ¿Te pesaste? (cada mañana, en casa): solo si hoy aún no y con números.
-  const chipPeso = !C.sinNumeros() && !C.pesoDe(fecha) ? `<button class="c-hoy-chip" type="button" data-pesarme data-son="0">${icono('comida')}¿Te pesaste? Apúntalo ›</button>` : '';
-  // v0.4 · Pega tus pasos (si usas el Atajo y faltan) y, del domingo a las 20:00 al lunes, tu semana (G191, G193).
-  const chipPasos = P.pideP(fecha) ? `<button class="c-hoy-chip" type="button" data-pegar-pasos data-son="0">${icono('pasos')}Pega tus pasos ›</button>` : '';
-  const lunesRev = P.semanaPendiente();
-  const chipSemana = lunesRev ? `<button class="c-hoy-chip" type="button" data-revision data-son="0">${icono('semana')}Tu semana, en un vistazo ›</button>` : '';
-  const chips = chipPeso || chipPasos || chipSemana ? `<div class="hoy-chips">${chipSemana}${chipPeso}${chipPasos}</div>` : '';
+  const { html: chips, conectar: conectarChips } = chipsDeHoy(fecha, nav);
   const nombreDia = G.NOMBRE_DIA[G.diaSemana(fecha)];
   const nodo = el(`<section class="hoy rd-hoy" aria-labelledby="titulo-hoy">
     <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
@@ -226,9 +220,7 @@ export function hoyPantalla(params = {}, nav) {
     <div class="hoy-cuerpo">${cuerpo}</div>
   </section>`);
 
-  nodo.querySelector('[data-pesarme]')?.addEventListener('click', () => { vibrar(); nav.ir('comida', { pesar: true }, { modo: 'pestana' }); });
-  nodo.querySelector('[data-pegar-pasos]')?.addEventListener('click', (e) => { vibrar(); pegarPasos({ alCambiar: () => { e.target.closest('button')?.remove(); } }); });
-  nodo.querySelector('[data-revision]')?.addEventListener('click', () => { vibrar(); nav.ir('revision', { lunes: lunesRev }); });
+  conectarChips(nodo);
   // v1.2 (G225) · «Por qué»: el porqué entero y lo que te falta en estos 7 días, en granos.
   nodo.querySelector('[data-porque]')?.addEventListener('click', () => {
     const cuandoTs = (ts) => { const f = G.hoyLocal(new Date(ts)); const d = G.diasEntre(fecha, f); return d <= 1 ? 'mañana' : d === 2 ? 'pasado' : G.NOMBRE_DIA[G.diaSemana(f)].slice(0, 3); };
@@ -715,6 +707,25 @@ function otroDia(plan, nav) {
 }
 
 /** v1.1 (tablero 51) · «Hoy, descanso»: hasta cuándo se recupera cada cosa, qué toca mañana y «Entrenar igual». */
+/**
+ * v0.3-v0.4 · Los avisos de Hoy: ¿Te pesaste?, Pega tus pasos y, del domingo a las 20:00 al lunes por la noche,
+ * «Tu semana, en un vistazo» (G191, G193). v1.2.6 · También en «Hoy, descanso»: antes ese día no salían, y la revisión
+ * del domingo se quedaba sin entrada cuando el domingo y el lunes eran de descanso.
+ */
+function chipsDeHoy(fecha, nav) {
+  const chipPeso = !C.sinNumeros() && !C.pesoDe(fecha) ? `<button class="c-hoy-chip" type="button" data-pesarme data-son="0">${icono('comida')}¿Te pesaste? Apúntalo ›</button>` : '';
+  const chipPasos = P.pideP(fecha) ? `<button class="c-hoy-chip" type="button" data-pegar-pasos data-son="0">${icono('pasos')}Pega tus pasos ›</button>` : '';
+  const lunesRev = P.semanaPendiente();
+  const chipSemana = lunesRev ? `<button class="c-hoy-chip" type="button" data-revision data-son="0">${icono('semana')}Tu semana, en un vistazo ›</button>` : '';
+  const html = chipPeso || chipPasos || chipSemana ? `<div class="hoy-chips">${chipSemana}${chipPeso}${chipPasos}</div>` : '';
+  const conectar = (nodo) => {
+    nodo.querySelector('[data-pesarme]')?.addEventListener('click', () => { vibrar(); nav.ir('comida', { pesar: true }, { modo: 'pestana' }); });
+    nodo.querySelector('[data-pegar-pasos]')?.addEventListener('click', (e) => { vibrar(); pegarPasos({ alCambiar: () => { e.target.closest('button')?.remove(); } }); });
+    nodo.querySelector('[data-revision]')?.addEventListener('click', () => { vibrar(); nav.ir('revision', { lunes: lunesRev }); });
+  };
+  return { html, conectar };
+}
+
 function hoyDescanso(plan, fecha, nav) {
   const rec = plan.recuperacion ?? G.recuperacion(seriesHechas(), Date.now());
   const PIERNA = ['cuadriceps', 'isquios', 'gluteo'];
@@ -750,12 +761,14 @@ function hoyDescanso(plan, fecha, nav) {
   const semana = sesionesHechas().filter((s) => s.fecha >= desde && s.fecha <= fecha);
   const dias = new Set(semana.map((s) => s.fecha)).size, series = semana.reduce((n, s) => n + seriesDe(s.id).length, 0);
   const nombreDia = G.NOMBRE_DIA[G.diaSemana(fecha)];
+  const { html: chips, conectar: conectarChips } = chipsDeHoy(fecha, nav);
   const nodo = el(`<section class="hoy rd-hoy hoy-descanso" aria-labelledby="titulo-hoy">
     <div class="rd-grano-caja" aria-hidden="true"><div class="rd-grano"><svg viewBox="-80 -92 160 184" preserveAspectRatio="none"><path transform="rotate(-14)" d="M0 -82C55 -82 72 -22 64 22C56 64 29 82 0 82C-29 82 -56 64 -64 22C-72 -22 -55 -82 0 -82Z"/></svg></div></div>
     <header class="hoy-cabeza">
       <div class="hoy-arriba"><b class="rd-fecha">${nombreDia[0].toUpperCase() + nombreDia.slice(1)} ${Number(fecha.slice(8))}</b></div>
       <h1 class="titulo-gigante hoy-titulo" id="titulo-hoy">Hoy, descanso.</h1>
       <div class="hoy-meta-fila"><p class="hoy-meta">${esc(corto)}</p>${botonPorQue()}</div>
+      ${chips}
     </header>
     <div class="hoy-cuerpo">
       <div class="rd-tarjeta descanso-tarjeta"><span class="rd-sobre">Descansar también es moler</span>
@@ -766,6 +779,7 @@ function hoyDescanso(plan, fecha, nav) {
       <div class="hoy-pie hoy-pie-descanso"><button class="boton oscuro" type="button" data-igual>Entrenar igual</button></div>
     </div>
   </section>`);
+  conectarChips(nodo);
   nodo.querySelector('[data-igual]').onclick = async () => { vibrar(); await ponerAjuste('entrenarIgual', fecha); nav.refrescar(); };
   // v1.2 (G225) · El porqué del descanso y lo que se recupera, a un toque.
   nodo.querySelector('[data-porque]').onclick = () => {
@@ -782,7 +796,7 @@ function hoyDescanso(plan, fecha, nav) {
       if (refresco || reduceMovimiento()) return;
       cuandoRevelada(() => {
         nodo.querySelector('.rd-grano').animate([{ transform: 'translateY(-46px) rotate(-5deg)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
-        nodo.querySelectorAll('.hoy-titulo, .hoy-por-que, .hoy-meta-fila').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80 + k * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+        nodo.querySelectorAll('.hoy-titulo, .hoy-por-que, .hoy-meta-fila, .c-hoy-chip').forEach((x, k) => x.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80 + k * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
         escalonar(nodo.querySelectorAll('.descanso-tarjeta, .descanso-vienes, .hoy-pie > *'), { desde: 320, retraso: 50 });
       });
     },
