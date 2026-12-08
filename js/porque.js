@@ -1,6 +1,6 @@
 // v1.2 (tablero 55, G225) · «Por qué»: en la pantalla, lo que es; el porqué, a un toque. Una píldora pequeña y una hoja
 // con la explicación, lo que te falta en granos y, al final, el capítulo de «Cómo piensa Gofio».
-import { esc, hoja, vibrar, escalonar } from './ui.js';
+import { esc, hoja, vibrar, escalonar, reduceMovimiento } from './ui.js';
 import { capitulo as capituloDe } from './guia.js';
 
 /** La píldora: un grano de millo y «Por qué». `clara` para fondos oscuros. */
@@ -52,6 +52,20 @@ export function hojaPorQue({ sobre = 'Por qué', titulo, texto = '', bloques = [
   </div>`;
   const { nodo, cerrar } = hoja(html);
   escalonar(nodo.querySelectorAll('.pq > *'), { desde: 60, retraso: 35 });
+  // G258 · Dentro de cada bloque, las filas llegan una detrás de otra; en «Para variar», el «en vez de…» un poco después del
+  // ejercicio de hoy, y en «Lo que te falta», los granos caen de uno en uno, como en la muela. Con «Reducir movimiento», ya están.
+  if (!reduceMovimiento()) {
+    const bloques = [...nodo.querySelectorAll('.pq > *')];
+    nodo.querySelectorAll('.pq-lista, .pq-falta').forEach((lista) => {
+      const base = 60 + bloques.indexOf(lista.closest('.pq-bloque')) * 35 + 120;
+      [...lista.children].forEach((li, i) => {
+        const t = base + i * 55;
+        li.animate([{ transform: 'translateX(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: t, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+        li.querySelector('small')?.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: t + 140, easing: 'ease-out', fill: 'backwards' });
+        li.querySelectorAll('.pq-g i').forEach((g, k) => g.animate([{ transform: 'rotate(-14deg) scale(0)' }, { transform: 'rotate(-14deg) scale(1.25)', offset: .6 }, { transform: 'rotate(-14deg) scale(1)' }], { duration: 300, delay: t + 80 + k * 22, easing: 'ease-out', fill: 'backwards' }));
+      });
+    });
+  }
   nodo.querySelector('[data-guia]')?.addEventListener('click', () => { cerrar(); setTimeout(() => nav.ir('guia', { cap: capitulo }), 180); });
   return { nodo, cerrar };
 }
