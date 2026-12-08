@@ -142,6 +142,24 @@ const PIERNA = new Set(['sentadilla', 'bisagra', 'flexion-rodilla', 'extension-r
 /** «a una mano» o «a una pierna», «alterno»; nada si es a dos. */
 export const ladoTexto = (ej) => (ej.alterno ? 'alterno' : ej.unilateral ? (PIERNA.has(ej.patron) ? 'a una pierna' : 'a una mano') : '');
 export const LADOS = { dos: 'A dos', una: 'A una', alterno: 'Alterno' };
+/**
+ * G258 · «Para variar»: qué cambia de un ejercicio a otro, en minúsculas («extensión de cuádriceps a una pierna en vez de con
+ * las dos»). Si cambia el material, se dice el material; si no, el lado y la postura, que es lo que de verdad cambia (antes
+ * salía «con máquina en vez de con máquina»).
+ */
+export const enVezDePartes = (a, b) => {
+  const min = (t) => t.charAt(0).toLowerCase() + t.slice(1);   // «remo en T», «Smith»: solo la primera letra
+  const na = min(CORTO[a.id] ?? a.nombre), nb = min(CORTO[b.id] ?? b.nombre);
+  if (na !== nb) return { hoy: na, antes: nb };
+  const ma = materialDe(a), mb = materialDe(b), mat = (m) => (m === 'Smith' ? m : min(m));
+  if (ma && mb && ma !== mb) return { hoy: `${na} con ${mat(ma)}`, antes: `con ${mat(mb)}` };
+  const ambos = (x, otro) => { const l = ladoTexto(otro); return l === 'alterno' ? 'a la vez' : l === 'a una pierna' ? 'con las dos piernas' : l === 'a una mano' ? 'con las dos manos' : ''; };
+  const rasgos = (x, otro) => [ladoTexto(x) || (ladoTexto(x) !== ladoTexto(otro) ? ambos(x, otro) : ''), x.postura !== otro.postura ? (x.postura ?? '') : ''].filter(Boolean).join(', ');
+  const ra = rasgos(a, b), rb = rasgos(b, a);
+  if (ra && rb) return { hoy: `${na} ${ra}`, antes: rb };
+  return { hoy: `${na} (${min(varianteDe(a))})`, antes: min(varianteDe(b)) };
+};
+export const enVezDe = (a, b) => { const p = enVezDePartes(a, b); return `${p.hoy} en vez de ${p.antes}`; };
 
 /**
  * G187 · Lo que sujeta (R9 v1.10, 🟠 práctica habitual + activación medida; sin estudios de crecimiento). Según el material,

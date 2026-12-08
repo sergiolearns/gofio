@@ -119,10 +119,12 @@ export function hoyPantalla(params = {}, nav) {
   else porque = esc(porQue(plan));
   // G219 · Si Gofio cambió algo para variar (lo hiciste hace nada), se dice.
   const variados = !enCurso && !mostrarHecho ? ejercicios.filter((e) => e.variando) : [];
-  if (variados.length && !diaMaloActivo) porque += ` <span class="hoy-varia">Para variar, ${esc(unir(variados.map((e) => { const a = G.ejercicio(e.ej), b = G.ejercicio(e.variando.de), mismo = nombreCorto(a) === nombreCorto(b); return mismo ? `${nombreCorto(a).toLowerCase()} con ${materialDe(a).toLowerCase()} en vez de con ${materialDe(b).toLowerCase()}` : `${nombreCorto(a).toLowerCase()} en vez de ${nombreCorto(b).toLowerCase()}`; })))}.</span>`;
+  // G258 · Lo que cambia para variar va en su propio bloque de la hoja «Por qué», una fila por ejercicio (antes era un párrafo).
+  const may = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const varia = variados.length && !diaMaloActivo ? `<ul class="pq-lista pq-varia">${variados.map((e) => { const p = G.enVezDePartes(G.ejercicio(e.ej), G.ejercicio(e.variando.de)); return `<li><b>${esc(may(p.hoy))}</b><small>en vez de ${esc(p.antes)}</small></li>`; }).join('')}</ul>` : '';
   // v1.2 (G225) · En la pantalla, solo lo que es: el estado (si hay uno especial) en una línea corta. El porqué entero,
   // con la variedad y lo que te falta, va a la hoja de «Por qué».
-  const porqueLargo = porque.replace(/<b>(.*?)<\/b>/g, '$1 ').replace(/<span class="hoy-varia">/, '<br><br>').replace(/<\/span>/g, '').replace(/\s+/g, ' ').trim();
+  const porqueLargo = porque.replace(/<b>(.*?)<\/b>/g, '$1 ').replace(/\s+/g, ' ').trim();
   const corto = (porque.match(/^<b>(.*?)<\/b>/) ?? [])[1] ?? (diaMaloActivo ? 'Día malo.' : eleccion ? 'Lo eliges tú.' : '');
   const titulo = mostrarHecho ? hechaHoy.nombre : sesion.nombre;
   const bajo = mostrarHecho && window.innerHeight < 720;
@@ -225,7 +227,7 @@ export function hoyPantalla(params = {}, nav) {
   nodo.querySelector('[data-porque]')?.addEventListener('click', () => {
     const cuandoTs = (ts) => { const f = G.hoyLocal(new Date(ts)); const d = G.diasEntre(fecha, f); return d <= 1 ? 'mañana' : d === 2 ? 'pasado' : G.NOMBRE_DIA[G.diaSemana(f)].slice(0, 3); };
     const falta = htmlFalta(faltaPorGrupo(plan), cuandoTs);
-    hojaPorQue({ sobre: 'Por qué hoy', titulo: `${titulo}.`, texto: porqueLargo, bloques: falta ? [{ titulo: 'Lo que te falta en estos 7 días', html: falta }] : [], capitulo: 'hoy', nav });
+    hojaPorQue({ sobre: 'Por qué hoy', titulo: `${titulo}.`, texto: porqueLargo, bloques: [varia && { titulo: 'Para variar', html: varia }, falta && { titulo: 'Lo que te falta en estos 7 días', html: falta }].filter(Boolean), capitulo: 'hoy', nav });
   });
 
   // Quitar (a la izquierda) y cambiar (a la derecha), solo para hoy.

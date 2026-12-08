@@ -38,6 +38,9 @@
 .pq-lista { list-style: none; margin: 0; padding: 0; }
 .pq-lista li { padding: 9px 0; border-bottom: 1px solid var(--basalto-3); font-size: var(--t15); line-height: 1.4; }
 .pq-lista li:last-child { border-bottom: 0; }
+.pq-varia li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; }
+.pq-varia b { font-size: var(--t17); font-weight: 700; }
+.pq-varia small { font-size: var(--t13); color: var(--piedra); }
 .pq-lista b { color: var(--millo); font-weight: 700; }
 .pq-guia {
   display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 24px; padding: 14px 16px;
