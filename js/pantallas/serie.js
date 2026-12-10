@@ -22,6 +22,15 @@ const falloDe = (s, k, n) => {
   return G.alFalloPorModo(modoEsfuerzo(s.plan[k].ej), n, s.plan[k].series, { suave });
 };
 
+/**
+ * G263 · Ir al fallo con el mismo peso son más repeticiones: las que ibas a dejar en reserva. Antes «al fallo» solo cambiaba
+ * la etiqueta y pedía las mismas reps que con margen. Lo que se suma es la reserva de en medio (deja 1-2 → 2; 2-3 → 3; 0-1 → 1).
+ */
+const extraFallo = (rir) => Math.max(1, Math.round(((rir?.min ?? 1) + (rir?.max ?? 2)) / 2));
+const rirDe = (ejId) => G.rirObjetivo(G.ejercicio(ejId).tipo);
+/** La siguiente preparada: si va al fallo («Cómo aprietas», semana a tope), con sus reps de más. */
+const conFallo = (pr, ejId) => (pr.fallo ? { ...pr, reps: pr.reps + extraFallo(rirDe(ejId)), gofio: { ...pr.gofio, reps: pr.gofio.reps + extraFallo(rirDe(ejId)) } } : pr);
+
 const sesionPorId = (id) => estado.sesiones.find((s) => s.id === id);
 const rango = (a, b) => (a === b ? `${a}` : `${a}-${b}`);
 const deja = (r) => (r.min === r.max ? `deja ${r.min}` : `deja ${r.min}-${r.max}`);
@@ -127,6 +136,7 @@ export function seriePantalla(params, nav) {
   // Moliendo a medias (iOS recargó la app a mitad de la serie) o pedido desde un aviso («¿Hecha?» abre «¿Cómo fue?»).
   const enMolienda = s.moliendo && s.moliendo.i === i && s.moliendo.n === n ? s.moliendo : null;
   if (enMolienda) { peso = enMolienda.peso; reps = enMolienda.reps; fallo = !!enMolienda.fallo; }
+  else if (fallo && !prep && reps != null) reps += extraFallo(p.rir);   // G263 · al fallo por «Cómo aprietas»: las de reserva también
   // G124 · Arrimando a medias (iOS recargó la app a mitad de una piedra): vuelve a Arrimando con esa piedra.
   const piedraEnCurso = enMolienda?.piedra ? enMolienda : null;
   const momento0 = params.momento ?? (enMolienda ? (window.gofioIr === 'como' ? 'como' : 'moliendo') : 'ahora');
@@ -148,7 +158,7 @@ export function seriePantalla(params, nav) {
   const totalPiedras = piedrasHechas.length + ar.piedras.length;
   if (arrimando && !piedraEnCurso) { peso = ar.piedras[0].peso; reps = ar.piedras[0].reps; }
   const vasFuerte = !arrimando && n === 0 && ar.vasFuerte && piedrasHechas.length > 0 && !prep?.arrimada;
-  const repsMeta = reps, pesoMeta = peso;
+  let repsMeta = reps; const pesoMeta = peso;   // G263: repsMeta se mueve con «al fallo»
   let aviso = avisoDe(p, slot, n);
   // G134 · A mitad del ejercicio manda lo de hoy (R29), no lo que decía el plan al empezar.
   const s29 = (prep ?? r29)?.senal;
@@ -366,14 +376,19 @@ export function seriePantalla(params, nav) {
   pildora?.addEventListener('click', () => {
     if (!ajuste('reservaDescubierta')) { ponerAjuste('reservaDescubierta', true); nodo.querySelectorAll('.ahora-deja.descubre').forEach((x) => x.classList.remove('descubre')); }
     const nota = G.falloBienVisto(slot.ej) ? 'Donde mejor va: la última, en máquina o aislamiento.' : 'En libres pesados, mejor con alguien que te ayude.';
+    // G263 · Lo que cambia de verdad: con el mismo peso, las reps de reserva también.
+    const ex = extraFallo(p.rir), conMargen = fallo ? Math.max(1, reps - ex) : reps;
+    const queFallo = () => (peso ? `Con ${kg(peso)} kg, unas ${conMargen + ex} en vez de ${conMargen}: hasta que no salga ni una más` : 'Hasta que no salga ni un fisco más');
     const { nodo: h, cerrar } = hoja(`<h2>¿Hasta dónde?</h2><p class="sub">Solo esta serie.</p>
       <ul class="opciones elegir">
         <li><button type="button" data-f="0" aria-pressed="${!fallo}"><span class="que"><b>${esc(dejaTxt)}</b><span>Lo que dice Gofio</span></span></button></li>
-        <li><button type="button" data-f="1" aria-pressed="${fallo}"><span class="que"><b>Al fallo</b><span>Hasta que no salga ni un fisco más</span></span></button></li>
+        <li><button type="button" data-f="1" aria-pressed="${fallo}"><span class="que"><b>Al fallo</b><span>${esc(queFallo())}</span></span></button></li>
       </ul><p class="sub nota-hoja">Al fallo no hace falta para crecer, ni resta. ${nota}</p>`);
     escalonar(h.querySelectorAll('.opciones li'), { desde: 100, retraso: 40 });
     h.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
+      const antes = fallo;
       fallo = b.dataset.f === '1';
+      if (fallo !== antes && reps != null) { const d = fallo ? ex : -ex; reps = Math.max(1, reps + d); if (repsMeta != null) repsMeta = Math.max(1, repsMeta + d); pintarReps(); }   // G263
       pildora.innerHTML = djHtml(fallo ? 'Al fallo' : dejaTxt); pildora.classList.toggle('fallo', fallo);
       pildora.setAttribute('aria-label', `Reserva: ${fallo ? 'al fallo' : dejaTxt}. Cambiar`);
       const md = nodo.querySelector('[data-mol-deja]'); if (md) md.textContent = fallo ? 'al fallo' : deja(p.rir);
@@ -596,7 +611,7 @@ export function seriePantalla(params, nav) {
         molienda(null); delete s.moliendo;
         s.calentamientos = [...(s.calentamientos ?? []), { i, peso, reps, ts: Date.now(), sobrada: true }];
         const r = G.siguienteSerie({ hecha: { peso, reps, rir, sobraban }, repsObjetivo: repsMeta, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej, undefined, comoHago(slot.ej, slot)), cuerpo: cuerpoDe(slot.ej), anteriores: seriesDelHueco(s, i) });
-        s.prep = { i, n, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n), senal: r.senal, gofio: { peso: r.peso, reps: r.reps }, arrimada: { peso, reps, sobraban } };
+        s.prep = conFallo({ i, n, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n), senal: r.senal, gofio: { peso: r.peso, reps: r.reps }, arrimada: { peso, reps, sobraban } }, slot.ej);
         await guardarSesion(s);
         nav.reemplazar('serie', { sesionId: s.id, i, arr: false, anima: true }, { sinAnimacion: true });
         return;
@@ -616,7 +631,7 @@ export function seriePantalla(params, nav) {
     if (n + 1 < slot.series) {
       const objetivo = p.reps[Math.min(n + 1, p.reps.length - 1)] ?? slot.repMin;
       const r = G.siguienteSerie({ hecha: { peso, reps, rir, sobraban }, repsObjetivo: objetivo, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej, undefined, comoHago(slot.ej, slot)), cuerpo: cuerpoDe(slot.ej), anteriores: seriesDelHueco(s, i).slice(0, -1) });
-      s.prep = { i, n: n + 1, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n + 1), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } };
+      s.prep = conFallo({ i, n: n + 1, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n + 1), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } }, slot.ej);
     } else delete s.prep;
     await vuelo;
     // v1.1 (tablero 50) · Superserie: del primero al segundo sin descanso; tras el segundo, el descanso y vuelta al primero.
@@ -976,7 +991,7 @@ export function descansoPantalla(params, nav) {
     prep = s.prep && s.prep.i === d.siguiente && s.prep.n === hechasSig ? s.prep : null;
     if (!prep && ultima) {
       const r = G.siguienteSerie({ hecha: ultima, repsObjetivo: objetivoSig, repMin: sig.repMin, repMax: sig.repMax, tipo: ejSig.tipo, escalon: escSig, mejorReciente: mejorReciente(sig.ej, undefined, comoHago(sig.ej, sig)), cuerpo: cuerpoDe(sig.ej), anteriores: hechasDesde.slice(0, -1) });
-      prep = s.prep = { i: d.siguiente, n: hechasSig, peso: r.peso, reps: r.reps, fallo: falloDe(s, d.siguiente, hechasSig), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } };
+      prep = s.prep = conFallo({ i: d.siguiente, n: hechasSig, peso: r.peso, reps: r.reps, fallo: falloDe(s, d.siguiente, hechasSig), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } }, s.plan[d.siguiente].ej);
       guardarSesion(s);
     }
     if (prep && !prep.gofio) prep.gofio = { peso: prep.peso, reps: prep.reps };
@@ -1252,7 +1267,8 @@ export function descansoPantalla(params, nav) {
     };
     seg.querySelectorAll('[data-hs-fallo]').forEach((b) => b.addEventListener('click', () => {
       const f = b.dataset.hsFallo === '1'; if (f === prep.fallo) return;
-      prep.fallo = f; vibrar(); colocar(true); pintarLinea(); sucio = true; guardarPrep();
+      const d = (f ? 1 : -1) * extraFallo(pSig.rir); prep.fallo = f; prep.reps = Math.max(1, prep.reps + d); prep.gofio = { ...prep.gofio, reps: Math.max(1, prep.gofio.reps + d) };   // G263
+      vibrar(); colocar(true); pintar('reps'); pintarLinea(); sucio = true; guardarPrep();
     }));
     h.querySelector('[data-hs-volver]').onclick = () => { prep.peso = prep.gofio.peso; prep.reps = prep.gofio.reps; vibrar(); pintar('peso'); };
     h.querySelector('[data-hs-borrar]')?.addEventListener('click', async () => {
@@ -1296,7 +1312,7 @@ export function descansoPantalla(params, nav) {
       const v = await pedirNumero({ titulo: 'Reps', sub: 'Para la siguiente.', valor: prep.reps, unidad: 'reps', decimal: false });
       if (v != null) { prep.reps = Math.max(1, Math.min(60, Math.round(v))); cambiaPrep('reps'); }
     };
-    nodo.querySelector('[data-pp-deja]').onclick = (e) => { prep.fallo = !prep.fallo; vibrar(); cambiaPrep(); if (!ajuste('reservaDescubierta')) ponerAjuste('reservaDescubierta', true); e.currentTarget.classList.remove('descubre'); pop(e.currentTarget, 1.08); };
+    nodo.querySelector('[data-pp-deja]').onclick = (e) => { prep.fallo = !prep.fallo; const d = (prep.fallo ? 1 : -1) * extraFallo(pSig.rir); prep.reps = Math.max(1, prep.reps + d); prep.gofio = { ...prep.gofio, reps: Math.max(1, prep.gofio.reps + d) }; vibrar(); cambiaPrep('reps'); if (!ajuste('reservaDescubierta')) ponerAjuste('reservaDescubierta', true); e.currentTarget.classList.remove('descubre'); pop(e.currentTarget, 1.08); };
     nodo.querySelector('[data-pp-volver]').onclick = () => { prep.peso = prep.gofio.peso; prep.reps = prep.gofio.reps; vibrar(); cambiaPrep('peso'); };
     nodo.querySelector('[data-por-que]').onclick = () => nodo.querySelector('[data-libreta]').click();
     pintarPapel();
@@ -1358,7 +1374,7 @@ export function descansoPantalla(params, nav) {
     desde.series += 1; desde.extra = (desde.extra ?? 0) + 1;
     const pD = prescripcion(desde);
     const r = G.siguienteSerie({ hecha: ultima, repsObjetivo: pD.reps[Math.min(hechasDesde.length, pD.reps.length - 1)] ?? desde.repMin, repMin: desde.repMin, repMax: desde.repMax, tipo: ejDesde.tipo, escalon: escalonDe(desde.ej), mejorReciente: mejorReciente(desde.ej, undefined, comoHago(desde.ej, desde)), cuerpo: cuerpoDe(desde.ej), anteriores: hechasDesde.slice(0, -1) });
-    s.prep = { i: d.desde, n: hechasDesde.length, peso: r.peso, reps: r.reps, fallo: falloDe(s, d.desde, hechasDesde.length), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } };
+    s.prep = conFallo({ i: d.desde, n: hechasDesde.length, peso: r.peso, reps: r.reps, fallo: falloDe(s, d.desde, hechasDesde.length), senal: r.senal, gofio: { peso: r.peso, reps: r.reps } }, s.plan[d.desde].ej);
     d.siguiente = d.desde;
     await guardarSesion(s);
     S.suena('punado'); vibrar();

@@ -676,7 +676,7 @@ function avisoVariante(slot, p, cambio) {
     return `<b>Primera vez así.</b> Con ${esc(G.varianteDe(d).toLowerCase())} haces ${kg(p.desde.peso)} × ${p.desde.reps}: empieza con ${kg(p.peso)} kg${cada}. Después de la primera serie, Gofio afina.`;
   }
   if (!uv && G.hermanos(slot.ej).length > 1) return `<b>Primera vez así.</b> Elige un peso que te deje ${slot.repMin}; después de la primera serie, Gofio afina.`;
-  if (cambio && uv) return `<b>Otro historial.</b> La última vez así, ${kg(uv.peso)} kg × ${uv.series.at(-1).reps}.`;
+  if (cambio && uv) return `<b>Otro historial.</b> La última vez así, ${pesoPorSerie(uv.series)}.`;   // G259: todas las series, no solo la última
   return '';
 }
 /** «Otro día»: elegir otra sesión de la plantilla, o el día malo (R21). */
