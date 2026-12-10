@@ -3,7 +3,7 @@
 // R9: 1 = músculo principal (serie directa); 0,5 = músculo que ayuda (serie indirecta).
 // carga (máquinas, G123): 'discos' si se carga con discos a los dos lados; si no, placas. Se cambia en la libreta
 // («Se carga con»), así una misma máquina vale para los dos tipos y no se duplican ejercicios.
-import { musculosDePartes } from './musculos.js';
+import { musculosDePartes, NOMBRE_MUSCULO } from './musculos.js';
 
 // G222 · Con el cuerpo (equipo «lastre»), siempre se apunta como lastre: kilos extra, 0 sin lastre (antes las
 // elevaciones de piernas colgado pedían «kilos en total»).
@@ -71,7 +71,6 @@ export const EJERCICIOS = [
   E('cruces-polea-alta', 'Cruces en polea alta', 'aperturas', 'aislamiento', 'polea', { pecho: 1 }),
   E('aperturas-mancuernas', 'Aperturas con mancuernas', 'aperturas', 'aislamiento', 'mancuernas', { pecho: 1 }),
   E('pullover-polea', 'Pullover en polea alta', 'pullover', 'aislamiento', 'polea', { dorsal: 1 }),
-  E('jalon-brazos-rectos', 'Jalón con brazos rectos', 'pullover', 'aislamiento', 'polea', { dorsal: 1 }),
   E('pullover-mancuerna', 'Pullover con mancuerna', 'pullover', 'aislamiento', 'mancuernas', { dorsal: 1 }, { unaMancuerna: true }),
   E('pullover-maquina', 'Pullover en máquina', 'pullover', 'aislamiento', 'maquina', { dorsal: 1 }),
   // Brazos
@@ -238,6 +237,8 @@ export const UNIDOS = {
   'jalon-estrecho-neutro': { a: 'jalon-pecho', como: { agarre: 'Neutro', manos: 'Juntas' } },
   'dominadas-supinas-lastradas': { a: 'dominadas-lastradas', como: { agarre: 'Supino' } },
   'extension-triceps-barra': { a: 'extension-triceps-cuerda', como: { mango: 'Barra' } },
+  // G261 · «Jalón con brazos rectos» y «Pullover en polea alta» eran el mismo: de pie, polea alta, brazos rectos.
+  'jalon-brazos-rectos': { a: 'pullover-polea', como: { mango: 'Barra' } },
 };
 export const idDeAhora = (id) => UNIDOS[id]?.a ?? id;
 /**
@@ -304,6 +305,26 @@ export function varianteCon(id, { equipo, lado, postura } = {}) {
   return pool.find((h) => h.postura === ps) ?? pool[0];
 }
 /** G187 · Los movimientos de una lista de ejercicios, en su orden: [{ nombre, variantes: [ej…] }]. Para elegir una fila por movimiento. */
+/**
+ * G261 · Buscar un ejercicio por lo que escribas: nombre, nombre corto, material, cómo se hace (lado, postura) y lo que
+ * más trabaja. Sin acentos ni mayúsculas, todas las palabras tienen que estar («jalon maquina» → Jalón en máquina). Lo que
+ * empieza por lo escrito va primero.
+ */
+const sinTilde = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const VACIAS = new Set(['en', 'con', 'de', 'del', 'la', 'el', 'los', 'las', 'a', 'al', 'y', 'un', 'una']);
+const SINONIMOS = { pulldown: 'jalon', pullover: 'pullover', dorsales: 'dorsal', espalda: 'dorsal', pectoral: 'pecho', biceps: 'biceps', triceps: 'triceps', gluteos: 'gluteo', piernas: 'pierna', hombros: 'hombro', polea: 'polea', cable: 'polea', maquinas: 'maquina', mancuerna: 'mancuern', mancuernas: 'mancuern', barra: 'barra', disco: 'disco', discos: 'disco' };
+// Los nombres de antes de unirse (G182, G261) y otros con los que se busca, para que también los encuentre.
+const TAMBIEN = { 'pullover-polea': 'jalon con brazos rectos straight arm', 'jalon-pecho': 'jalon al pecho estrecho neutro lat pulldown', 'jalon-maquina': 'lat pulldown',
+  'extension-triceps-cuerda': 'triceps con cuerda triceps con barra pushdown', 'dominadas-lastradas': 'dominadas supinas pull ups' };
+export function buscarEjercicios(texto, lista = EJERCICIOS) {
+  const palabras = sinTilde(texto).split(/[\s,.;]+/).filter((w) => w && !VACIAS.has(w)).map((w) => SINONIMOS[w] ?? w);
+  if (!palabras.length) return [];
+  const texto0 = (e) => sinTilde([e.nombre, CORTO[e.id], TAMBIEN[e.id], materialDe(e), varianteDe(e), ...Object.entries(e.musculos ?? {}).filter(([, f]) => f === 1).map(([m]) => `${m} ${NOMBRE_MUSCULO[m] ?? ''}`)].join(' '));
+  const n0 = sinTilde(palabras[0]);
+  return lista.filter((e) => { const t = texto0(e); return palabras.every((w) => t.includes(w)); })
+    .map((e) => ({ e, p: sinTilde(e.nombre).startsWith(n0) ? 0 : sinTilde(CORTO[e.id] ?? '').startsWith(n0) ? 1 : 2 }))
+    .sort((a, b) => a.p - b.p || a.e.nombre.localeCompare(b.e.nombre, 'es')).map((x) => x.e);
+}
 export function movimientos(lista = EJERCICIOS) {
   const m = new Map();
   for (const e of lista) { const k = e.propio ? e.id : `${e.patron}|${familia(e)}`; if (!m.has(k)) m.set(k, { id: e.id, nombre: e.propio ? e.nombre : familia(e), variantes: [] }); m.get(k).variantes.push(e); }
@@ -350,6 +371,7 @@ export function opcionesDe(ej) {
   const o = [];
   if (ej.patron === 'tiron-vertical' || ej.patron === 'tiron-horizontal') { o.push(ej.equipo === 'barra' ? ['agarre', 'Agarre', ['Prono', 'Supino'], 'Prono'] : ['agarre', 'Agarre', AGARRE, ej.patron === 'tiron-vertical' && !ej.unilateral ? 'Prono' : 'Neutro']); if (!ej.unilateral && ej.equipo !== 'mancuernas') o.push(['manos', 'Manos', MANOS, 'A los hombros']); }
   if (ej.id === 'extension-triceps-cuerda') o.push(['mango', 'Mango', ['Cuerda', 'Barra'], 'Cuerda']);
+  if (ej.id === 'pullover-polea') o.push(['mango', 'Mango', ['Barra', 'Cuerda'], 'Barra']);   // G261
   if (ej.patron?.startsWith('empuje')) {
     if (ej.equipo === 'barra' || ej.equipo === 'smith') o.push(['manos', 'Manos', MANOS, 'A los hombros']);
     if (ej.equipo === 'mancuernas') o.push(['agarre', 'Agarre', ['Prono', 'Neutro'], 'Prono']);

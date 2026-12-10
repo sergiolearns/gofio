@@ -12,7 +12,7 @@ import { descansoEnCurso, molienda } from '../avisos.js';
 import { aLaBrega } from '../amoler.js';
 import { hojaMolienda, hojaSerie, granoTocado } from './molienda.js';
 import { abrirLibreta } from './libreta.js';
-import { hojaComo, hojaCrear, hojaCuerpo, listaMovimientos, hojaMolesta } from './ejercicio.js';
+import { hojaComo, hojaCrear, hojaCuerpo, listaMovimientos, hojaMolesta, buscadorEjercicios } from './ejercicio.js';
 
 /** G178 · ¿Esta serie va al fallo por «Cómo aprietas»? Nunca en descarga, vuelta de un parón ni día malo. */
 // v1.1 (tablero 52) · En la semana a tope, la última serie de cada ejercicio va al fallo (salvo lo suave, que manda).
@@ -762,6 +762,7 @@ export function otraMana(s, k, alCambiar) {
     ${slot.original ? `<ul class="opciones"><li><button type="button" data-vuelta>${iconoMaterial(G.ejercicio(slot.original))}<span class="que"><b>El de tu rutina</b><span>${esc(nombreCorto(G.ejercicio(slot.original)))}, ${esc(G.varianteDe(G.ejercicio(slot.original)).toLowerCase())}</span></span></button></li></ul>` : ''}
     ${mismoMov.length ? grupo(`${esc(nombreCorto(actual))}, de otra forma`, 'mismo') : ''}${patron.length ? grupo('El mismo movimiento', 'patron') : ''}${musculo.length ? grupo('El mismo músculo', 'musculo') : ''}`);
   const elegir = async (id) => { await cambiaEj(s, k, id); cerrar(); vibrar(); S.toque('barrido'); setTimeout(alCambiar, 200); };
+  buscadorEjercicios(h, h.querySelector('.sub'), { excluir: [slot.ej], alElegir: elegir, textoBoton: () => 'Cambiar a este' });   // G261
   if (mismoMov.length) listaMovimientos(h.querySelector('[data-mismo]'), [{ id: actual.id, nombre: nombreCorto(actual), variantes: G.hermanos(slot.ej) }], { alElegir: elegir, textoBoton: (v) => (v.id === slot.ej ? 'Seguir con este' : 'Cambiar a este'), preferida: slot.ej });
   if (patron.length) listaMovimientos(h.querySelector('[data-patron]'), patron, { alElegir: elegir, textoBoton: () => 'Cambiar a este' });
   if (musculo.length) listaMovimientos(h.querySelector('[data-musculo]'), musculo, { alElegir: elegir, textoBoton: () => 'Cambiar a este' });
@@ -848,6 +849,7 @@ export function hojaTolva({ plan, alElegir, grupo = 'pecho', sub = 'Va al final 
     <button class="tolva-crear" type="button" data-crear><span>¿No está?</span><b>Crea el tuyo</b></button>`);
   const ul = h.querySelector('[data-tolva]'), nota = h.querySelector('[data-tolva-nota]'), fig = h.querySelector('[data-fig]');
   const elegir = async (id, cfg) => { cerrar(); S.toque('barrido'); vibrar(); await alElegir({ ...G.slotNuevo(id), ...cfg }); };
+  buscadorEjercicios(h, h.querySelector('.sub'), { excluir: enPlan, alElegir: elegir, conSeries: true, textoBoton: () => 'Añadir' });   // G261
   const pintaGrupo = (desde) => {
     listaMovimientos(ul, movsDe(grupo), { alElegir: elegir, conSeries: true, textoBoton: () => 'Añadir' });
     const n = notaDe(grupo); nota.innerHTML = n; nota.hidden = !n;

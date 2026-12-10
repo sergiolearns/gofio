@@ -131,6 +131,6 @@ test('Tablero 52 · la semana a tope: a las 8 semanas, desde el lunes, con la de
 test('G226 · al cambiar un ejercicio: misma clase, mismo rango; otra clase, el rango de la nueva', () => {
   const hueco = { ej: 'dominadas-lastradas', series: 4, repMin: 6, repMax: 8 };
   assert.deepEqual(G.cambiarHueco(hueco, 'jalon-pecho'), { ...hueco, ej: 'jalon-pecho' });
-  const a = G.cambiarHueco(hueco, 'jalon-brazos-rectos');
+  const a = G.cambiarHueco(hueco, 'pullover-polea');
   assert.equal(a.repMin, 10); assert.equal(a.repMax, 15); assert.equal(a.series, 4);
 });

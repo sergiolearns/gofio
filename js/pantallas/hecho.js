@@ -2,6 +2,7 @@
 // «Hecho gofio.» y tres datos. Movimiento: el sello cae y se estampa, el título sube, los números cuentan, los granos
 // caen escalonados, la sierra se dibuja de izquierda a derecha y «Lo más fino» entra al final. Sonido: G83.
 import * as G from '../cerebro/index.js';
+import { buscadorEjercicios } from './ejercicio.js';
 import { estado, resumen, planDeHoy, seriesDe, ponerSensacion, quedaAlgo, seguirMoliendo, siguienteHueco, hoy, moverSeries, borrarSesion } from '../logica.js';
 import { el, esc, kg, num, grano, contar, vibrar, reduceMovimiento, escalonar, avisar, hoja, icono, confirmar, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo, PIE_VOLVER } from '../ui.js';
 import { hojaSerie } from './molienda.js';
@@ -49,6 +50,12 @@ function noEraEste(s, k, alCambiar) {
     <div class="fila-chips grupos-tolva"><button class="chip" type="button" data-g="parecidos" aria-pressed="true">Parecidos</button>${G.GRUPOS.map(([id, nombre]) => `<button class="chip" type="button" data-g="${id}" aria-pressed="false">${nombre}</button>`).join('')}</div>
     <ul class="opciones" data-lista>${pintar('parecidos')}</ul>`);
   const lista = h.querySelector('[data-lista]');
+  // G261 · Buscar el que era, si no está entre los parecidos ni en su grupo.
+  buscadorEjercicios(h, h.querySelector('.sub'), { excluir: [de.id], textoBoton: () => 'Era este', alElegir: async (id) => {
+    const a = G.ejercicio(id); const n = await moverSeries(s, k, a.id); vibrar(); cerrar();
+    avisar(`${n === 1 ? '1 serie pasada' : `${n} series pasadas`} a ${nombreCorto(a)} (${materialDe(a).toLowerCase()}).`);
+    setTimeout(alCambiar, 220);
+  } });
   const enganchar = () => lista.querySelectorAll('[data-ej]').forEach((b) => b.addEventListener('click', async () => {
     const a = G.ejercicio(b.dataset.ej);
     const n = await moverSeries(s, k, a.id); vibrar(); cerrar();

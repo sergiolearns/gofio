@@ -252,6 +252,34 @@ export function ultimaVariante(variantes, preferida = null) {
   return (s && variantes.find((v) => v.id === s.ejercicioId)) ?? (preferida && variantes.find((v) => v.id === preferida)) ?? variantes[0];
 }
 /**
+ * G261 · El buscador de ejercicios de las hojas (A la tolva, Cambiar, Otra maña, «No era este»). Se pone debajo de `despuesDe`;
+ * al escribir, lo demás de la hoja se esconde y salen los ejercicios del catálogo que casan, por movimiento, como en la lista.
+ * Al borrarlo, vuelve lo de antes. `excluir`: ids que no salen. Lo de `listaMovimientos` (alElegir, textoBoton, conSeries) igual.
+ */
+const LUPA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.4 15.4L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+export function buscadorEjercicios(h, despuesDe, { excluir = [], ...opciones }) {
+  const caja = document.createElement('div');
+  caja.className = 'ej-busca';
+  caja.innerHTML = `<label class="c-buscar ej-buscar">${LUPA}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Busca: jalón, máquina, pecho…" aria-label="Buscar un ejercicio"></label><ul class="ej-resultados" hidden></ul>`;
+  despuesDe.after(caja);
+  const input = caja.querySelector('input'), ul = caja.querySelector('ul');
+  const resto = () => { const xs = []; let n = caja.nextElementSibling; while (n) { if (!n.matches('[data-crear]')) xs.push(n); n = n.nextElementSibling; } return xs; };
+  let escondidos = null, ultimo = '';
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    if (q === ultimo) return;
+    ultimo = q;
+    if (!q) { ul.hidden = true; ul.innerHTML = ''; (escondidos ?? []).forEach((n) => { n.hidden = n.dataset.estabaOculto === '1'; delete n.dataset.estabaOculto; }); escondidos = null; return; }
+    if (!escondidos) { escondidos = resto(); escondidos.forEach((n) => { n.dataset.estabaOculto = n.hidden ? '1' : '0'; n.hidden = true; }); }
+    const fuera = new Set(excluir);
+    const movs = G.movimientos(G.buscarEjercicios(q).filter((e) => !fuera.has(e.id)));
+    ul.hidden = false;
+    if (movs.length) { listaMovimientos(ul, movs, opciones); escalonar(ul.querySelectorAll('.mov-fila'), { desde: 0, retraso: 22 }); }
+    else ul.innerHTML = `<li class="vacio-tolva">Nada con «${esc(q)}». Prueba con otra palabra (máquina, polea, pecho…).</li>`;
+  });
+  return input;
+}
+/**
  * Pinta la lista de movimientos en `ul`. Cada fila se abre al tocarla: material, lado y postura (solo lo que tiene ese
  * movimiento), y con `conSeries`, series y repes. `alElegir(id, { series, repMin, repMax })`. `textoBoton(ej)`.
  */

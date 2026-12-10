@@ -109,7 +109,7 @@ test('R29 v1.9 · tras una serie al fallo no hay holgura: la siguiente, con marg
 });
 
 test('G182 · los que llevaban el agarre en el nombre se unen con su ejercicio: el catálogo ya no los lista, pero se siguen leyendo', () => {
-  assert.equal(G.EJERCICIOS.length, 94);   // G187: 82 + 12 variantes nuevas
+  assert.equal(G.EJERCICIOS.length, 93);   // G187: 82 + 12 variantes nuevas; G261: brazos rectos, con el pullover
   for (const [viejo, v] of Object.entries(G.UNIDOS)) {
     assert.ok(!G.EJERCICIOS.some((e) => e.id === viejo), viejo);
     assert.equal(G.ejercicio(viejo).id, v.a);                       // un id viejo suelto no rompe nada
@@ -191,7 +191,7 @@ test('G182 · un ejercicio tuyo borrado sale de las listas y su historial se sig
   assert.ok(!G.ejerciciosDeGrupo('brazos').some((x) => x.id === 'mio-borrar'));
   assert.ok(!G.sustitutos('curl-polea').some((x) => x.id === 'mio-borrar'));
   assert.equal(G.ejercicio('mio-borrar').nombre, 'De prueba');     // lo apuntado con él no se rompe
-  assert.equal(G.EJERCICIOS.length, 94);   // G187: 82 + 12 variantes nuevas
+  assert.equal(G.EJERCICIOS.length, 93);   // G187: 82 + 12 variantes nuevas; G261: brazos rectos, con el pullover
 });
 
 test('G183 · el peso mira la última vez que lo hiciste así: cada agarre, su historial; lo antiguo sin etiqueta vale para todos', () => {

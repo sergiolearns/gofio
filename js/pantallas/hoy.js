@@ -8,7 +8,7 @@ import { pesoPorSerie, el, esc, kg, icono, triangulo, grano, granos, ajustarTitu
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
 import { hojaTolva } from './serie.js';
-import { pintaCuerpo, htmlComo, htmlVariante, activaComo, hojaEsfuerzo, nombreModo, listaMovimientos } from './ejercicio.js';
+import { pintaCuerpo, htmlComo, htmlVariante, activaComo, hojaEsfuerzo, nombreModo, listaMovimientos, buscadorEjercicios } from './ejercicio.js';
 import { reordenable } from '../reordenar.js';
 import { botonPorQue, hojaPorQue, faltaPorGrupo, htmlFalta } from '../porque.js';
 import { hojaCompartir } from '../compartir.js';
@@ -606,6 +606,7 @@ function cambiarHoy(slot, yaHoy, elegir) {
     ${slot.original ? `<ul class="opciones"><li><button type="button" data-vuelta>${iconoMaterial(G.ejercicio(slot.original))}<span class="que"><b>El de tu rutina</b><span>${esc(nombreCorto(G.ejercicio(slot.original)))}, ${esc(G.varianteDe(G.ejercicio(slot.original)).toLowerCase())}</span></span></button></li></ul>` : ''}
     ${mismoMov.length ? grupo(`${esc(nombreCorto(actual))}, de otra forma`, 'mismo') : ''}${patron.length ? grupo('El mismo movimiento', 'patron') : ''}${musculo.length ? grupo('El mismo músculo', 'musculo') : ''}`);
   const va = (id) => { cerrar(); elegir(id); };
+  buscadorEjercicios(h, h.querySelector('.sub'), { excluir: [slot.ej, ...yaHoy], alElegir: va, textoBoton: () => 'Cambiar a este' });   // G261
   if (mismoMov.length) listaMovimientos(h.querySelector('[data-mismo]'), [{ id: actual.id, nombre: nombreCorto(actual), variantes: G.hermanos(slot.ej) }], { alElegir: va, textoBoton: (v) => (v.id === slot.ej ? 'Seguir con este' : 'Cambiar a este'), preferida: slot.ej });
   if (patron.length) listaMovimientos(h.querySelector('[data-patron]'), patron, { alElegir: va, textoBoton: () => 'Cambiar a este' });
   if (musculo.length) listaMovimientos(h.querySelector('[data-musculo]'), musculo, { alElegir: va, textoBoton: () => 'Cambiar a este' });

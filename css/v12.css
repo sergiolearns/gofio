@@ -172,3 +172,9 @@
 @keyframes dj-brillo { 0%, 45% { background-position: 120% 0; } 75%, 100% { background-position: -20% 0; } }
 @keyframes dj-ico { 0%, 50% { transform: rotate(0); } 70% { transform: rotate(180deg); } 100% { transform: rotate(180deg); } }
 @media (prefers-reduced-motion: reduce) { .ahora-deja.descubre, .ahora-deja.descubre::before, .ahora-deja.descubre .dj-ico { animation: none; } }
+
+/* G261 · El buscador de ejercicios en las hojas: arriba, y al escribir solo salen los que casan. */
+.ej-busca { margin: 6px 0 14px; }
+.ej-busca .ej-buscar { margin-top: 0; height: 48px; border: 1.5px solid transparent; transition: border-color .2s ease; }
+.ej-busca .ej-buscar:focus-within { border-color: var(--millo); }
+.ej-resultados { margin-top: 10px; }
