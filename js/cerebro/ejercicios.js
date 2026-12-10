@@ -206,15 +206,16 @@ export function ejercicio(id, catalogo = CATALOGO) {
 // y debajo en pequeño. Así «Press inclinado» con mancuernas, en Smith o en máquina no se confunden por el final del nombre.
 const MATERIAL = { mancuernas: 'Mancuernas', maquina: 'Máquina', barra: 'Barra', polea: 'Polea', smith: 'Smith', lastre: 'Lastre' };
 const CORTO = {
+  'peck-deck-inverso': 'Pájaros',   // G265
   'encogimientos-mancuernas': 'Encogimientos', 'encogimientos-barra': 'Encogimientos', 'encogimientos-maquina': 'Encogimientos', 'curl-muneca-mancuernas': 'Curl de muñeca',
   'curl-muneca-barra': 'Curl de muñeca', 'extension-lumbar-maquina': 'Extensión lumbar', 'extension-lumbar-banco': 'Extensión lumbar', 'aductores-maquina': 'Aductores', 'aductores-polea': 'Aductores', 'tibial-maquina': 'Tibial', 'tibial-polea': 'Tibial',
-  'remo-maquina-pecho': 'Remo con apoyo', 'remo-t-apoyo': 'Remo en T', 'remo-barra': 'Remo', 'remo-polea-sentado': 'Remo Gironda', 'remo-mancuerna': 'Remo',
-  'press-inclinado-mancuernas': 'Press inclinado', 'press-convergente': 'Press convergente', 'press-smith-inclinado': 'Press inclinado',
-  'press-plano-mancuernas': 'Press plano', 'press-militar-maquina': 'Press militar', 'press-militar-mancuernas': 'Press militar',
+  'remo-maquina-pecho': 'Remo', 'remo-t-apoyo': 'Remo en T', 'remo-barra': 'Remo', 'remo-polea-sentado': 'Remo', 'remo-mancuerna': 'Remo',
+  'press-inclinado-mancuernas': 'Press inclinado', 'press-convergente': 'Press inclinado', 'press-smith-inclinado': 'Press inclinado',
+  'press-plano-mancuernas': 'Press de banca', 'press-militar-maquina': 'Press militar', 'press-militar-mancuernas': 'Press militar',
   'sentadilla-smith': 'Sentadilla', 'peso-muerto-rumano-mancuernas': 'Peso muerto rumano', 'laterales-polea': 'Elevación lateral', 'laterales-mancuernas': 'Elevación lateral',
   'pajaros-mancuernas': 'Pájaros', 'cruces-polea-baja': 'Cruces bajas', 'aperturas-maquina': 'Aperturas', 'pullover-polea': 'Pullover', 'pullover-mancuerna': 'Pullover',
   'curl-alterno': 'Curl', 'curl-polea': 'Curl', 'press-frances-polea': 'Press francés', 'crunch-polea': 'Crunch', 'crunch-maquina': 'Crunch',
-  'press-inclinado-barra': 'Press inclinado', 'press-banca-smith': 'Press de banca', 'press-pecho-maquina': 'Press de pecho', 'press-militar-barra': 'Press militar', 'press-militar-smith': 'Press militar',
+  'press-inclinado-barra': 'Press inclinado', 'press-banca-smith': 'Press de banca', 'press-pecho-maquina': 'Press de banca', 'press-militar-barra': 'Press militar', 'press-militar-smith': 'Press militar',
   'jalon-pecho': 'Jalón', 'jalon-maquina': 'Jalón', 'jalon-unilateral': 'Jalón', 'remo-polea-unilateral': 'Remo', 'remo-mancuernas': 'Remo', 'remo-smith': 'Remo',
   'laterales-mancuerna-una': 'Elevación lateral', 'curl-mancuernas': 'Curl', 'curl-polea-una': 'Curl', 'extension-triceps-una': 'Extensión de tríceps', 'prensa-una': 'Prensa',
   'gemelos-de-pie-una': 'Gemelos de pie', 'curl-femoral-tumbado-una': 'Curl femoral tumbado', 'curl-femoral-sentado-una': 'Curl femoral sentado',
@@ -227,7 +228,18 @@ const CORTO = {
 export const nombreCorto = (ej) => CORTO[ej.id] ?? ej.nombre;
 export const materialDe = (ej) => MATERIAL[ej.equipo] ?? '';
 /** G187 · La variante en pocas palabras: «Mancuernas, a una mano», «Barra, de pie». */
-export const varianteDe = (ej) => [materialDe(ej), ladoTexto(ej), ej.postura ?? ''].filter(Boolean).join(', ');
+/**
+ * G265 · El nombre es siempre el del movimiento (el mismo en la lista y una vez elegido); lo que hace especial a una
+ * variante va aquí, junto al material: «Remo · Polea, sentado (Gironda)». Antes salía «Remo» en la lista y «Remo Gironda»
+ * al elegirlo.
+ */
+const VARIANTE_TXT = {
+  'remo-polea-sentado': 'Polea, sentado (Gironda)', 'remo-maquina-pecho': 'Máquina, con apoyo en el pecho',
+  'press-convergente': 'Máquina convergente', 'peck-deck-inverso': 'Máquina (peck-deck)',
+};
+/** G265 · Lo especial de una variante, si lo tiene («Polea, sentado (Gironda)»), para enseñarlo al elegirla. */
+export const detalleVariante = (ej) => VARIANTE_TXT[ej.id] ?? '';
+export const varianteDe = (ej) => VARIANTE_TXT[ej.id] ?? [materialDe(ej), ladoTexto(ej), ej.postura ?? ''].filter(Boolean).join(', ');
 
 // ── G182 · Los que eran el mismo ejercicio con el agarre en el nombre ─────────────────────────────────────
 // «Jalón estrecho neutro» es un jalón en polea con agarre neutro y manos juntas; «Dominadas supinas», unas dominadas con
@@ -314,7 +326,8 @@ const sinTilde = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f
 const VACIAS = new Set(['en', 'con', 'de', 'del', 'la', 'el', 'los', 'las', 'a', 'al', 'y', 'un', 'una']);
 const SINONIMOS = { pulldown: 'jalon', pullover: 'pullover', dorsales: 'dorsal', espalda: 'dorsal', pectoral: 'pecho', biceps: 'biceps', triceps: 'triceps', gluteos: 'gluteo', piernas: 'pierna', hombros: 'hombro', polea: 'polea', cable: 'polea', maquinas: 'maquina', mancuerna: 'mancuern', mancuernas: 'mancuern', barra: 'barra', disco: 'disco', discos: 'disco' };
 // Los nombres de antes de unirse (G182, G261) y otros con los que se busca, para que también los encuentre.
-const TAMBIEN = { 'pullover-polea': 'jalon con brazos rectos straight arm', 'jalon-pecho': 'jalon al pecho estrecho neutro lat pulldown', 'jalon-maquina': 'lat pulldown',
+const TAMBIEN = { 'remo-polea-sentado': 'remo gironda sentado polea baja', 'remo-maquina-pecho': 'remo con apoyo en el pecho', 'press-convergente': 'press convergente',
+  'press-plano-mancuernas': 'press plano', 'press-pecho-maquina': 'press de pecho', 'peck-deck-inverso': 'peck deck inverso pec deck', 'pullover-polea': 'jalon con brazos rectos straight arm', 'jalon-pecho': 'jalon al pecho estrecho neutro lat pulldown', 'jalon-maquina': 'lat pulldown',
   'extension-triceps-cuerda': 'triceps con cuerda triceps con barra pushdown', 'dominadas-lastradas': 'dominadas supinas pull ups' };
 export function buscarEjercicios(texto, lista = EJERCICIOS) {
   const palabras = sinTilde(texto).split(/[\s,.;]+/).filter((w) => w && !VACIAS.has(w)).map((w) => SINONIMOS[w] ?? w);
@@ -372,6 +385,8 @@ export function opcionesDe(ej) {
   if (ej.patron === 'tiron-vertical' || ej.patron === 'tiron-horizontal') { o.push(ej.equipo === 'barra' ? ['agarre', 'Agarre', ['Prono', 'Supino'], 'Prono'] : ['agarre', 'Agarre', AGARRE, ej.patron === 'tiron-vertical' && !ej.unilateral ? 'Prono' : 'Neutro']); if (!ej.unilateral && ej.equipo !== 'mancuernas') o.push(['manos', 'Manos', MANOS, 'A los hombros']); }
   if (ej.id === 'extension-triceps-cuerda') o.push(['mango', 'Mango', ['Cuerda', 'Barra'], 'Cuerda']);
   if (ej.id === 'pullover-polea') o.push(['mango', 'Mango', ['Barra', 'Cuerda'], 'Barra']);   // G261
+  // G265 · El Gironda de siempre es con el triángulo: agarre neutro, manos juntas.
+  if (ej.id === 'remo-polea-sentado') for (const x of o) { if (x[0] === 'agarre') x[3] = 'Neutro'; if (x[0] === 'manos') x[3] = 'Juntas'; }
   if (ej.patron?.startsWith('empuje')) {
     if (ej.equipo === 'barra' || ej.equipo === 'smith') o.push(['manos', 'Manos', MANOS, 'A los hombros']);
     if (ej.equipo === 'mancuernas') o.push(['agarre', 'Agarre', ['Prono', 'Neutro'], 'Prono']);

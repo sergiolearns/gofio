@@ -49,3 +49,25 @@ export function alternativaCuidando(id, partes = [], { excluir = [] } = {}, list
   if (mismo.length) return mismo[0].id;
   return sustitutos(id, lista, catalogo).find(libre)?.id ?? null;
 }
+
+/**
+ * G266 · Al cambiar a mitad de molienda un ejercicio por otro de otro movimiento (remo con apoyo → jalón), si otro hueco
+ * que aún no has empezado ya hacía ese movimiento (dominadas), se repetiría y el que quitaste se quedaría sin hacer. Devuelve
+ * qué hueco cambiar y por cuál: uno del movimiento que se fue (un remo), que no esté ya en el plan ni sea el que quitaste
+ * (estaría ocupado); primero el que hiciste más recientemente (`conHistoria`: id → última vez, en ms), luego el más parecido. O null.
+ */
+export function reequilibrar(plan, k, antesId, { empezados = new Set(), conHistoria = new Map() } = {}, catalogo = CATALOGO) {
+  const A = ejercicio(antesId, catalogo), B = ejercicio(plan[k].ej, catalogo);
+  if (!A || !B || A.patron === B.patron) return null;
+  const j = plan.findIndex((h, i) => i !== k && !empezados.has(i) && ejercicio(h.ej, catalogo)?.patron === B.patron);
+  if (j < 0) return null;
+  // Si ese hueco ya venía de otro cambio y el suyo de antes es del movimiento que se fue, vuelve a ese (deshacer a mano).
+  const suyo = plan[j].original;
+  if (suyo && suyo !== A.id && ejercicio(suyo, catalogo)?.patron === A.patron) return { j, de: plan[j].ej, a: suyo };
+  const enPlan = new Set(plan.map((h) => h.ej));
+  const cands = sustitutos(A.id, undefined, catalogo).filter((x) => x.mismoPatron && !enPlan.has(x.id) && x.id !== A.id);
+  if (!cands.length) return null;
+  const hechos = cands.filter((x) => conHistoria.has(x.id)).sort((x, y) => conHistoria.get(y.id) - conHistoria.get(x.id));
+  const a = hechos[0] ?? cands[0];
+  return { j, de: plan[j].ej, a: a.id };
+}

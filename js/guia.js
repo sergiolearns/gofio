@@ -49,6 +49,7 @@ export const CAPITULOS = [
       'Para crecer valen de <b>5 a 30 repeticiones</b> si acabas cerca del fallo. Para la fuerza máxima, mejor pesado.',
       '<b>Dejar 1 o 2 en reserva</b> es parar cuando aún podrías hacer 1 o 2 más. En los ejercicios pequeños, 0 o 1. No hace falta llegar al fallo.',
       'Cuando llegas al tope de repeticiones en todas las series, <b>sube el peso</b> y vuelves abajo del rango. Si no, una repetición más. Y si una serie sale peor, la siguiente se ajusta con lo que acabas de hacer.',
+      'Si eliges <b>ir al fallo</b> en una serie, con el mismo peso salen más: Gofio suma las que ibas a dejar en reserva. Si al fallo llegas al tope del rango, cuenta para subir; si no llegas ni al mínimo, el peso pesa y baja.',
     ],
     fuentes: [
       { cert: 'verde', texto: 'Acabar más cerca del fallo ayuda al músculo; a la fuerza le importa más el peso.', cita: 'Robinson y cols., 2024, Sports Medicine', url: 'https://doi.org/10.1007/s40279-024-02069-2' },
@@ -62,6 +63,7 @@ export const CAPITULOS = [
       'Un músculo trabajado fuerte necesita unos días. Mientras se recupera, Gofio no lo pone de principal: <b>el músculo crece mientras descansas</b>.',
       'Se <b>arrima</b> antes del primer ejercicio de cada músculo, nunca más de 3 series ligeras. Si el músculo ya viene caliente de otro ejercicio, no hace falta.',
       'Cambiar algún ejercicio de vez en cuando ayuda; cambiarlo todo a menudo, no. Por eso Gofio solo cambia los pequeños, por otro que trabaje lo mismo, y siempre lo decides tú.',
+      'Si cambias tú uno por otro <b>de otro movimiento</b> (el remo por un jalón), el nuevo trae sus repeticiones, no las del que quitaste. Y si con eso hoy repites un movimiento (jalón y dominadas), Gofio cambia el que repite por uno del que quitaste, y te deja deshacerlo.',
     ],
     fuentes: [
       { cert: 'amarilla', texto: 'Variar con orden puede ayudar; rotar sin control muchos ejercicios puede restar.', cita: 'Kassiano y cols., 2022, J Strength Cond Res', url: 'https://doi.org/10.1519/JSC.0000000000004258' },

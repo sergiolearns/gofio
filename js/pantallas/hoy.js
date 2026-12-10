@@ -1,13 +1,13 @@
 // «Hoy»: la casa, antes de moler (lienzo: Hoy.dc.html; G76, G87-G89). Qué toca y por qué (R15), «Otro día»,
 // vuelta tras días sin ir (R14) y modo «día malo» (R21). Arriba, la muela gigante: un círculo de verdad que gira.
 import * as G from '../cerebro/index.js';
-import { estado, ajuste, hoy, planDeHoy, unidadPeso, cadaUna, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
+import { rangoEnTuRutina, estado, ajuste, hoy, planDeHoy, unidadPeso, cadaUna, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
   siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion, comoHago, modoEsfuerzo,
   empezarLibre, ideaCambioHoy, aceptarCambio, apartarCambio, ideaTopeHoy, aceptarTope, apartarTope, topeActivo, seriesHechas } from '../logica.js';
 import { pesoPorSerie, el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe, colocarGrano } from '../ui.js';
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
-import { hojaTolva } from './serie.js';
+import { hojaTolva, ultimasVeces, avisarReparto } from './serie.js';
 import { pintaCuerpo, htmlComo, htmlVariante, activaComo, hojaEsfuerzo, nombreModo, listaMovimientos, buscadorEjercicios } from './ejercicio.js';
 import { reordenable } from '../reordenar.js';
 import { botonPorQue, hojaPorQue, faltaPorGrupo, htmlFalta } from '../porque.js';
@@ -251,7 +251,11 @@ export function hoyPantalla(params = {}, nav) {
     const id = idBase(ejercicios[i]); const cambios = { ...rt.cambios };
     // G188 · Si Gofio lo había cambiado para cuidar una zona y eliges el de tu rutina, se queda (cambios[id] = id): se respeta.
     if (nuevo === id && !ejercicios[i].cuidando && !ejercicios[i].variando) delete cambios[id]; else cambios[id] = nuevo;
+    // G266 · Lo mismo que en la molienda: si el nuevo repite el movimiento de otro de hoy, ese pasa a uno del que se fue.
+    const r = nuevo !== ejercicios[i].ej ? G.reequilibrar(ejercicios.map((e, k) => ({ ej: k === i ? nuevo : e.ej, original: e.original })), i, ejercicios[i].ej, { conHistoria: ultimasVeces() }) : null;
+    if (r) cambios[idBase(ejercicios[r.j])] = r.a;
     await ponerRetoques(fecha, clave, { ...rt, cambios }); vibrar(); nav.refrescar();
+    if (r) avisarReparto(r, nuevo, async () => { const c = { ...cambios }; delete c[idBase(ejercicios[r.j])]; await ponerRetoques(fecha, clave, { ...rt, cambios: c }); nav.refrescar(); });
   };
   const acciones = (i) => (editable ? { quitar: () => quitar(i), cambiar: () => cambiar(i), cambiarA: (id) => cambiarA(i, id), reabrir: () => { fichaPendiente = i; } } : null);
   const abrirFicha = (i, opciones = {}) => fichaEjercicio(ejercicios[i], presc[i], acciones(i), nav, opciones);
@@ -510,13 +514,13 @@ function aplicarRetoques(lista, rt) {
     if (!cuidar.length) return e;
     const zonas = G.zonasQueCarga(e.ej, cuidar); if (!zonas.length) return e;
     const alt = G.alternativaCuidando(e.ej, cuidar, { excluir: enLista });
-    return alt ? { ...G.cambiarHueco(e, alt), original: e.ej, cuidando: { de: e.ej, partes: zonas } } : e;
+    return alt ? { ...G.cambiarHueco(e, alt, undefined, { rangoDe: rangoEnTuRutina }), original: e.ej, cuidando: { de: e.ej, partes: zonas } } : e;
   };
   // G219 · Lo que hiciste hace 3 días o menos, con otro del mismo movimiento (si no carga lo que cuidas). Lo de tu rutina, si lo eliges.
   const variado = new Map(G.variar(lista.filter((e) => !e.variedadDe), seriesHechas(), hoy()).filter((e) => e.variando && !G.zonasQueCarga(e.ej, cuidar).length).map((e) => [e.original, e]));
   const varia = (e) => { const c = cuida(e); return c !== e ? c : variado.get(e.ej) ?? e; };
   const out = [...lista, ...extras].filter((e) => !rt.quitados.includes(e.ej))
-    .map((e) => (rt.cambios[e.ej] === e.ej ? { ...e, elegido: true } : rt.cambios[e.ej] ? { ...G.cambiarHueco(e, rt.cambios[e.ej]), original: e.ej } : varia(e)));
+    .map((e) => (rt.cambios[e.ej] === e.ej ? { ...e, elegido: true } : rt.cambios[e.ej] ? { ...G.cambiarHueco(e, rt.cambios[e.ej], undefined, { rangoDe: rangoEnTuRutina }), original: e.ej } : varia(e)));
   // G125 · El orden que dejaste arrastrando en Hoy (por el ejercicio de la rutina, aunque lo cambies de maña).
   if (!rt.orden?.length) return out;
   const pos = (e) => { const k = rt.orden.indexOf(e.original ?? e.ej); return k < 0 ? 1e3 + lista.findIndex((x) => x.ej === (e.original ?? e.ej)) : k; };

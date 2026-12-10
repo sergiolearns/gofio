@@ -186,3 +186,6 @@
 .c-buscar .busca-borrar:active { transform: scale(.88); }
 .c-buscar .busca-borrar[hidden] { display: none; }
 .c-buscar > svg { flex: none; }
+
+/* G265 · Lo especial de la variante elegida (Gironda, con apoyo, convergente, peck-deck), al elegirla. */
+.mov-abre .sub.mov-detalle { margin: 10px 0 0; color: var(--millo); font-weight: 600; }

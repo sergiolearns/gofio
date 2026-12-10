@@ -3,7 +3,7 @@
 // Basalto, números grandes y pocas palabras. Guardar una serie: los números se hacen grano, el grano vuela a su hueco
 // y la muela del descanso llega rodando (storyboard y prototipo v5). Sonidos: G83.
 import * as G from '../cerebro/index.js';
-import { estado, prescripcion, seriesDe, unidadPeso, mancuernasJuntas, modoMancuernas, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
+import { rangoEnTuRutina, estado, prescripcion, seriesDe, unidadPeso, mancuernasJuntas, modoMancuernas, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
   escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe, pesoCuerpo, topeActivo } from '../logica.js';
 import { el, esc, kg, mmss, icono, aparecer, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
   pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe, PUNTOS, hojaOpciones } from '../ui.js';
@@ -678,7 +678,7 @@ export function seriePantalla(params, nav) {
   // G188 · «Me molesta»: dónde, y cambiar por uno que no lo cargue, bajar el peso (en «Ahora») o dejarlo por hoy.
   nodo.querySelectorAll('[data-molesta]').forEach((b) => { b.onclick = () => hojaMolesta({
     ejId: slot.ej,
-    alCambiar: async (id) => { await cambiaEj(s, i, id); S.toque('barrido'); setTimeout(alCambiar, 200); },
+    alCambiar: async (id) => { await cambiarEnMolienda(s, i, id, alCambiar); S.toque('barrido'); setTimeout(alCambiar, 200); },
     alBajar: nodo.dataset.momento === 'ahora' && peso != null ? () => nodo.querySelector('[data-a="peso"][data-dir="-1"]')?.click() : null,
     alDejar: async () => {
       if (nodo.dataset.momento === 'moliendo') { molienda(null); delete s.moliendo; }
@@ -778,7 +778,7 @@ export function otraMana(s, k, alCambiar) {
   const { nodo: h, cerrar } = hoja(`<h2>Otra maña</h2><p class="sub">¿Máquina ocupada? Mismo trabajo.</p>
     ${slot.original ? `<ul class="opciones"><li><button type="button" data-vuelta>${iconoMaterial(G.ejercicio(slot.original))}<span class="que"><b>El de tu rutina</b><span>${esc(nombreCorto(G.ejercicio(slot.original)))}, ${esc(G.varianteDe(G.ejercicio(slot.original)).toLowerCase())}</span></span></button></li></ul>` : ''}
     ${mismoMov.length ? grupo(`${esc(nombreCorto(actual))}, de otra forma`, 'mismo') : ''}${patron.length ? grupo('El mismo movimiento', 'patron') : ''}${musculo.length ? grupo('El mismo músculo', 'musculo') : ''}`);
-  const elegir = async (id) => { await cambiaEj(s, k, id); cerrar(); vibrar(); S.toque('barrido'); setTimeout(alCambiar, 200); };
+  const elegir = async (id) => { cerrar(); vibrar(); S.toque('barrido'); await cambiarEnMolienda(s, k, id, alCambiar); setTimeout(alCambiar, 200); };
   buscadorEjercicios(h, h.querySelector('.sub'), { excluir: [slot.ej], alElegir: elegir, textoBoton: () => 'Cambiar a este' });   // G261
   if (mismoMov.length) listaMovimientos(h.querySelector('[data-mismo]'), [{ id: actual.id, nombre: nombreCorto(actual), variantes: G.hermanos(slot.ej) }], { alElegir: elegir, textoBoton: (v) => (v.id === slot.ej ? 'Seguir con este' : 'Cambiar a este'), preferida: slot.ej });
   if (patron.length) listaMovimientos(h.querySelector('[data-patron]'), patron, { alElegir: elegir, textoBoton: () => 'Cambiar a este' });
@@ -786,12 +786,36 @@ export function otraMana(s, k, alCambiar) {
   h.querySelector('[data-vuelta]')?.addEventListener('click', () => elegir(slot.original));
   escalonar(h.querySelectorAll('.mov-fila, [data-vuelta]'), { desde: 120, retraso: 30 });
 }
+/**
+ * G266 · Cambiar un ejercicio en plena molienda (Otra maña, Me molesta): el cambio (con el rango que le toca, G264) y, si el
+ * nuevo repite el movimiento de otro hueco sin empezar, ese pasa a uno del movimiento que se fue (con «Deshacer»).
+ */
+export async function cambiarEnMolienda(s, k, id, alCambiar = () => {}) {
+  const antes = s.plan[k].ej;
+  await cambiaEj(s, k, id);
+  const empezados = new Set(seriesDe(s.id).map((x) => x.slot));
+  const r = G.reequilibrar(s.plan, k, antes, { empezados, conHistoria: ultimasVeces() });
+  if (!r) return null;
+  await cambiaEj(s, r.j, r.a);
+  avisarReparto(r, id, async () => { await cambiaEj(s, r.j, r.de); alCambiar(); });
+  return r;
+}
+/** id → la última vez que lo hiciste (ms), para elegir el que ya haces. */
+export const ultimasVeces = () => { const m = new Map(); for (const x of estado.series) m.set(x.ejercicioId, Math.max(m.get(x.ejercicioId) ?? 0, x.ts)); return m; };
+export function avisarReparto(r, id, deshacer) {
+  const min = (t) => t.charAt(0).toLowerCase() + t.slice(1), ej = (x) => G.ejercicio(x);
+  avisar(`${nombreCorto(ej(r.de))} pasa a ${min(nombreCorto(ej(r.a)))} (${min(G.varianteDe(ej(r.a)))}): ${min(nombreCorto(ej(id)))} ya trabaja lo mismo.`, { texto: 'Deshacer', hacer: deshacer });
+}
 /** Cambiar el ejercicio del hueco k por otro (R22), solo en esta molienda. Lo preparado y las piedras eran del de antes. */
 export async function cambiaEj(s, k, id) {
   const slot = s.plan[k];
   slot.original = slot.original ?? slot.ej;
-  slot.ej = id;
-  if (slot.ej === slot.original) delete slot.original;
+  // G264 · Otra maña no es solo cambiar el nombre: si cambia el movimiento, el rango es el del nuevo (de tu rutina o el suyo).
+  // Se guarda el del hueco para volver a él si vuelves al de la rutina.
+  if (!slot.rangoRutina) slot.rangoRutina = { repMin: slot.repMin, repMax: slot.repMax };
+  const c = G.cambiarHueco({ ...slot, ej: slot.original, ...slot.rangoRutina }, id, undefined, { rangoDe: rangoEnTuRutina });
+  slot.ej = id; slot.repMin = c.repMin; slot.repMax = c.repMax;
+  if (slot.ej === slot.original) { delete slot.original; delete slot.rangoRutina; }
   if (s.prep?.i === k) delete s.prep;
   s.calentamientos = (s.calentamientos ?? []).filter((c) => c.i !== k);
   await guardarSesion(s);

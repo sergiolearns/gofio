@@ -303,18 +303,22 @@ export function listaMovimientos(ul, movs, { alElegir, conSeries = false, textoB
       const lados = G.ordenLados(m.variantes.filter((x) => x.equipo === v.equipo).map(G.ladoDe));
       const posturas = [...new Set(m.variantes.filter((x) => x.equipo === v.equipo && G.ladoDe(x) === G.ladoDe(v) && x.postura).map((x) => x.postura))];
       const rangos = RANGOS.some(([a, b]) => a === rango[0] && b === rango[1]) ? RANGOS : [...RANGOS, rango].sort((a, b) => a[0] - b[0]);
-      const uv = ultimaVez(v.id);
+      // G265 · El agarre, las manos, el banco… también aquí, al elegirlo (antes solo en la serie, y no se veía).
+      const ops = G.opcionesDe(v), mio = G.comoDe(v, comoElegido(v.id));
+      const uv = ultimaVez(v.id, Infinity, { como: G.comoTexto(v, comoElegido(v.id)) });
       caja.innerHTML = `${mats.length > 1 ? `<p class="como-et">Material</p><div class="fila-chips como-chips mov-chips">${mats.map((x) => `<button class="chip" type="button" data-eq="${x}" aria-pressed="${x === v.equipo}" data-son="pop">${ETIQUETA_MAT[x]}</button>`).join('')}</div>` : ''}
         ${lados.length > 1 ? `<p class="como-et">Lado</p><div class="segmento" role="radiogroup" aria-label="Lado">${lados.map((x) => `<button type="button" role="radio" data-lado="${x}" aria-checked="${x === G.ladoDe(v)}" data-son="pop">${G.LADOS[x]}</button>`).join('')}</div>` : ''}
         ${posturas.length > 1 ? `<p class="como-et">Postura</p><div class="segmento" role="radiogroup" aria-label="Postura">${posturas.map((x) => `<button type="button" role="radio" data-postura="${x}" aria-checked="${x === v.postura}" data-son="pop">${x === 'de pie' ? 'De pie' : 'Sentado'}</button>`).join('')}</div>` : ''}
+        ${G.detalleVariante(v) ? `<p class="sub mov-detalle">${esc(G.detalleVariante(v))}</p>` : ''}${ops.map(([k, t, xs]) => `<p class="como-et">${esc(t)}</p><div class="fila-chips como-chips mov-chips">${xs.map((x) => `<button class="chip" type="button" data-op-mov="${k}" data-v="${esc(x)}" aria-pressed="${x === mio[k]}" data-son="pop">${esc(x)}</button>`).join('')}</div>`).join('')}
         ${conSeries ? `<div class="mov-sr"><div><p class="como-et">Series</p><div class="mov-paso"><button type="button" class="mini" data-series="-1" data-son="-1" aria-label="Una serie menos">${icono('menos')}</button><b class="cifra num" data-series-v>${series}</b><button type="button" class="mini" data-series="1" data-son="1" aria-label="Una serie más">${icono('mas')}</button></div></div>
           <div class="mov-rep"><p class="como-et">Repes</p><div class="fila-chips como-chips mov-chips">${rangos.map(([a, b]) => `<button class="chip" type="button" data-rango="${a}-${b}" aria-pressed="${a === rango[0] && b === rango[1]}" data-son="pop">${rangoTxt(a, b)}</button>`).join('')}</div></div></div>` : ''}
-        <p class="sub mov-ultima">${uv ? `La última vez así: ${pesoPorSerie(uv.series)}.` : 'Primera vez así.'}</p>
+        <p class="sub mov-ultima">${uv ? (uv.otroComo != null ? `Así, primera vez. La última, ${uv.otroComo ? esc(uv.otroComo) : 'de otra forma'}: ${pesoPorSerie(uv.series)}.` : `La última vez así: ${pesoPorSerie(uv.series)}.`) : 'Primera vez así.'}</p>
         <button class="boton mov-boton" type="button" data-elegir data-son="barrido">${esc(textoBoton(v))}</button>`;
       caja.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { if (b.dataset.eq === v.equipo) return; v = G.varianteCon(v.id, { equipo: b.dataset.eq }); vibrar(); repinta('data-eq'); }; });
       caja.querySelectorAll('[data-lado]').forEach((b) => { b.onclick = () => { if (b.dataset.lado === G.ladoDe(v)) return; v = G.varianteCon(v.id, { equipo: v.equipo, lado: b.dataset.lado }); vibrar(); repinta('data-lado'); }; });
       caja.querySelectorAll('[data-postura]').forEach((b) => { b.onclick = () => { if (b.dataset.postura === v.postura) return; v = G.varianteCon(v.id, { equipo: v.equipo, lado: G.ladoDe(v), postura: b.dataset.postura }); vibrar(); repinta('data-postura'); }; });
       caja.querySelectorAll('[data-series]').forEach((b) => { b.onclick = () => { const antes = series; series = Math.max(1, Math.min(6, series + Number(b.dataset.series))); if (series === antes) return; const c = caja.querySelector('[data-series-v]'); c.textContent = series; cambiaCifra(c, Number(b.dataset.series)); vibrar(); }; });
+      caja.querySelectorAll('[data-op-mov]').forEach((b) => { b.onclick = async () => { if (b.getAttribute('aria-pressed') === 'true') return; await ponerComo(v.id, b.dataset.opMov, b.dataset.v); vibrar(); repinta('data-op-mov'); }; });
       caja.querySelectorAll('[data-rango]').forEach((b) => { b.onclick = () => { rango = b.dataset.rango.split('-').map(Number); caja.querySelectorAll('[data-rango]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vibrar(); }; });
       caja.querySelector('[data-elegir]').onclick = () => { vibrar(); alElegir(v.id, { series, repMin: rango[0], repMax: rango[1] }); };
     };

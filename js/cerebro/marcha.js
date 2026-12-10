@@ -46,14 +46,16 @@ export function slotNuevo(ejId, catalogo = CATALOGO) {
   return { ej: ejId, series: 3, repMin, repMax, anadido: true };
 }
 
-/** G226 · Cambiar el ejercicio de un hueco por otro. Si es de la misma clase (multiarticular, aislamiento o
- *  aislamiento con el cuerpo), el hueco se queda con su rango: es el de su sitio en el día o el que pusiste tú. Si
- *  cambia de clase, el rango por defecto de la nueva (R25): un aislamiento no se hace a 6-8. */
-export function cambiarHueco(hueco, nuevoId, catalogo = CATALOGO) {
+/** G226 · Cambiar el ejercicio de un hueco por otro.
+ *  G264 · El hueco solo se queda con su rango si el nuevo es el mismo movimiento (mismo patrón) y de la misma clase
+ *  (multiarticular, aislamiento o con el cuerpo): dominadas → jalón, press de banca → press con mancuernas. Si cambia el
+ *  movimiento (dominadas → remo), el rango es el del nuevo: el que tiene en tu rutina (`rangoDe(id)`) o, si no está, su rango
+ *  por defecto (R25). Antes bastaba con la misma clase, y el remo heredaba el 6-8 de las dominadas: solo cambiaba el nombre. */
+export function cambiarHueco(hueco, nuevoId, catalogo = CATALOGO, { rangoDe = null } = {}) {
   const clase = (e) => (e.tipo === 'multi' ? 'multi' : e.lastre ? 'lastre' : 'aislamiento');
   const antes = catalogo[hueco.ej] ?? ejercicio(hueco.ej), ahora = catalogo[nuevoId] ?? ejercicio(nuevoId);
-  if (!antes || !ahora || clase(antes) === clase(ahora)) return { ...hueco, ej: nuevoId };
-  const { repMin, repMax } = slotNuevo(nuevoId, catalogo);
+  if (!antes || !ahora || (clase(antes) === clase(ahora) && antes.patron === ahora.patron)) return { ...hueco, ej: nuevoId };
+  const { repMin, repMax } = rangoDe?.(nuevoId) ?? slotNuevo(nuevoId, catalogo);
   return { ...hueco, ej: nuevoId, repMin, repMax };
 }
 

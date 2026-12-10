@@ -29,7 +29,7 @@ test('G178 · a una mano: la pareja va y vuelve, y es otro ejercicio (otro histo
 test('G178 · cómo lo haces: opciones con su valor de siempre, y la frase corta', () => {
   const remo = G.ejercicio('remo-polea-sentado');
   assert.deepEqual(G.opcionesDe(remo).map(([k]) => k), ['agarre', 'manos']);
-  assert.deepEqual(G.comoDe(remo), { agarre: 'Neutro', manos: 'A los hombros' });
+  assert.deepEqual(G.comoDe(remo), { agarre: 'Neutro', manos: 'Juntas' });   // G265: el Gironda, con el triángulo
   assert.equal(G.comoTexto(remo, { manos: 'Juntas' }), 'agarre neutro, manos juntas');
   // Un valor que no existe no se cuela: vuelve al de siempre.
   assert.equal(G.comoDe(remo, { agarre: 'Con los pies' }).agarre, 'Neutro');

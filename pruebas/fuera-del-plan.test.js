@@ -114,7 +114,7 @@ test('G139 · el nombre dice el movimiento y el material va aparte: los tres pre
   const m = G.ejercicio('press-inclinado-mancuernas'), s = G.ejercicio('press-smith-inclinado'), c = G.ejercicio('press-convergente');
   assert.deepEqual([G.nombreCorto(m), G.materialDe(m)], ['Press inclinado', 'Mancuernas']);
   assert.deepEqual([G.nombreCorto(s), G.materialDe(s)], ['Press inclinado', 'Smith']);
-  assert.deepEqual([G.nombreCorto(c), G.materialDe(c)], ['Press convergente', 'Máquina']);
+  assert.deepEqual([G.nombreCorto(c), G.materialDe(c), G.varianteDe(c)], ['Press inclinado', 'Máquina', 'Máquina convergente']);   // G265
   assert.deepEqual([G.nombreCorto(G.ejercicio('remo-barra')), G.materialDe(G.ejercicio('remo-barra'))], ['Remo', 'Barra']);
   assert.equal(G.nombreCorto(G.ejercicio('sentadilla-hack')), 'Sentadilla hack');   // el que no cambia, se queda
 });

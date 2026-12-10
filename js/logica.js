@@ -374,9 +374,14 @@ export function destinoDe(sesion, k, aEj) {
   const otro = (sesion.plan ?? []).findIndex((p, i) => i !== k && p.ej === aEj);
   return otro >= 0 ? { slot: otro, cambiaPlan: false } : { slot: k, cambiaPlan: true };
 }
+/** G264 · El rango con el que está un ejercicio en tu rutina (el primero que aparezca), o null si no está. */
+export function rangoEnTuRutina(ejId) {
+  for (const d of ajuste('plantilla')?.dias ?? []) for (const e of d.ejercicios ?? []) if (e.ej === ejId && e.repMin != null) return { repMin: e.repMin, repMax: e.repMax };
+  return null;
+}
 /** Lo que le pasa al hueco del plan cuando sus series eran de otro ejercicio: igual que «Otra maña» (recuerda el de la rutina). */
 export function huecoCorregido(hueco, aEj) {
-  const p = { ...G.cambiarHueco(hueco, aEj), original: hueco.original ?? hueco.ej };
+  const p = { ...G.cambiarHueco(hueco, aEj, undefined, { rangoDe: rangoEnTuRutina }), original: hueco.original ?? hueco.ej };
   if (p.original === aEj) delete p.original;
   return p;
 }
