@@ -1,7 +1,7 @@
 // Ajustes: copia de seguridad (exportar e importar), escalones de carga, cómo entreno, mis datos, rutina y créditos.
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
-import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas, propuestas, ideasCambio, ideasTope, topeActivo, mancuernasJuntas } from '../logica.js';
+import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas, propuestas, ideasCambio, ideasTope, topeActivo, mancuernasJuntas, seriesConMancuernas, cambiarModoMancuernas } from '../logica.js';
 import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as P from '../pasos.js';
 import { cambiarMeta, hojaAtajo } from './pasos.js';
@@ -205,7 +205,17 @@ ${instalacionVieja() ? `
     $('[data-tictac]').disabled = !e.target.checked;
     if (e.target.checked) S.toque(1);
   };
-  $('[data-juntas]').onchange = async (e) => { vibrar(); await ponerAjuste('mancuernasJuntas', e.target.checked); };
+  // G259 · Al cambiarlo, si hay mancuernas apuntadas, se pregunta cómo estaban: si eran de la otra forma, se convierten.
+  $('[data-juntas]').onchange = async (e) => {
+    vibrar();
+    const juntas = e.target.checked, hay = seriesConMancuernas();
+    if (!hay.length) { await cambiarModoMancuernas(juntas, juntas ? 'dos' : 'cada'); return; }
+    const antes = await preguntarModoMancuernas(hay, juntas);
+    if (!antes) { e.target.checked = !juntas; return; }
+    const r = await cambiarModoMancuernas(juntas, antes);
+    avisar(r.factor === 1 ? (juntas ? 'Hecho: tus pesos ya eran de las dos.' : 'Hecho: tus pesos ya eran de cada una.')
+      : `Hecho: ${r.convertidas} ${r.convertidas === 1 ? 'serie pasada' : 'series pasadas'} a ${juntas ? 'las dos juntas' : 'cada una'}.`);
+  };
   $('[data-tostar]').onchange = async (e) => {
     vibrar(); await ponerAjuste('tostar', e.target.checked);
     if (e.target.checked) { await ponerAjuste('tostarSaltos', 0); await ponerAjuste('tostarPreguntado', false); }
@@ -300,6 +310,24 @@ ${instalacionVieja() ? `
 }
 
 /** v1.0 (tablero 46) · Exportar a una tabla: un CSV por cosa, para Excel o Google Sheets. Salen juntos por Compartir. */
+/**
+ * G259 · Al cambiar «Mancuernas: apuntas las dos juntas» con mancuernas ya apuntadas: ¿cómo estaban? Devuelve 'cada',
+ * 'dos' o null (cerrada: no se cambia nada). Con la última serie de ejemplo, para que se vea qué pasará con los números.
+ */
+function preguntarModoMancuernas(hay, juntas) {
+  return new Promise((ok) => {
+    const ult = [...hay].sort((a, b) => b.ts - a.ts)[0], w = ult.peso, nom = nombreCorto(G.ejercicio(ult.ejercicioId));
+    const k = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+    const fila = (id, titulo, que) => `<li><button type="button" data-modo="${id}"><span class="ej-mat" aria-hidden="true">${icono('m-mancuernas')}</span><span class="ej-nom"><b>${esc(titulo)}</b><small>${esc(que)}</small></span></button></li>`;
+    const pasa = juntas ? `Los paso a las dos juntas: ${k(w)} kg pasa a ${k(w * 2)} kg.` : `Los paso a cada una: ${k(w)} kg pasa a ${k(w / 2)} kg.`;
+    const queda = `Se quedan como están: ${k(w)} kg ${juntas ? 'las dos' : 'cada una'}.`;
+    const { nodo, cerrar } = hoja(`<div class="rd-opciones"><h2>¿Cómo apuntaste las mancuernas hasta hoy?</h2>
+      <p class="sub">Tienes ${hay.length} ${hay.length === 1 ? 'serie' : 'series'} con mancuernas; la última, ${esc(nom.toLowerCase())} con ${k(w)} kg. Gofio no sabe si era el peso de cada una o el de las dos.</p>
+      <ul>${fila('cada', 'El de cada una', juntas ? pasa : queda)}${fila('dos', 'El de las dos juntas', juntas ? queda : pasa)}</ul></div>`, { alCerrar: (v) => ok(v ?? null) });
+    nodo.querySelectorAll('[data-modo]').forEach((b) => { b.onclick = () => { vibrar(); cerrar(b.dataset.modo); }; });
+  });
+}
+
 function hojaCsv() {
   const datos = { series: estado.series, comidas: estado.comidas, pesos: estado.pesos, pasos: estado.pasos };
   const hoyF = G.hoyLocal();

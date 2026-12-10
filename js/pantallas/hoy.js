@@ -58,7 +58,9 @@ export function hoyPantalla(params = {}, nav) {
   // Una molienda empezada sin ninguna serie guardada no cuenta: se deshace al volver a casa (no se pierde nada).
   const mantener = params.mantener; delete params.mantener;   // la que acaba de abrir el primer arranque
   // G117: tampoco se deshace si ya tostaste, arrimaste alguna piedra o estabas moliendo la primera (iOS pudo recargar la app).
-  const empezada = (x) => seriesDe(x.id).length || x.descanso || x.moliendo || x.tostado || x.tostados?.length || x.calentamientos?.length || (x.libre && x.plan.length);
+  // G259 · Ni si saltaste las piedras, cambiaste el orden o preparaste la siguiente: al salir y volver, todo sigue como lo dejaste.
+  const empezada = (x) => seriesDe(x.id).length || x.descanso || x.moliendo || x.tostado || x.tostados?.length || x.calentamientos?.length || (x.libre && x.plan.length)
+    || x.arrimarSaltado?.length || x.orden?.length || x.prep;
   if (enCurso && enCurso.id !== mantener && !empezada(enCurso)) { descartarSesion(enCurso); enCurso = null; }
   const hechaHoy = sesionesHechas().filter((s) => s.fecha === fecha).at(-1);
   const mostrarHecho = !!hechaHoy && !enCurso && !eleccion && !diaMaloActivo;

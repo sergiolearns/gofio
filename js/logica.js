@@ -93,6 +93,32 @@ export const escalonDe = (ejId) => {
 export const unidadPeso = (ej) => (ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? 'kg las dos' : 'kg cada mancuerna') : 'kg');
 /** «cada una» o «las dos», detrás de un peso de mancuernas. */
 export const cadaUna = (ej) => (ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? ' las dos' : ' cada una') : '');
+/** G259 · Las series con mancuernas que hay guardadas (también las de una molienda a medias). */
+export const seriesConMancuernas = () => estado.series.filter((x) => G.ejercicio(x.ejercicioId)?.equipo === 'mancuernas' && x.peso != null);
+/**
+ * G259 · Cambiar «Mancuernas: apuntas las dos juntas». Lo guardado no lleva cómo se apuntó, así que se pregunta: `antes`
+ * es cómo estaban apuntadas hasta hoy ('cada' o 'dos'). Si no coincide con lo nuevo, se pasan todas (series, bajadas y
+ * pesos de partida) a lo nuevo: ×2 de cada una a las dos, ÷2 al revés. Si coincide, no se toca nada (solo se corrige la
+ * etiqueta). Antes el interruptor solo cambiaba la etiqueta: «50 kg las dos» se leía como «50 kg cada una».
+ */
+export async function cambiarModoMancuernas(juntas, antes) {
+  const f = antes === (juntas ? 'cada' : 'dos') ? (juntas ? 2 : 0.5) : 1;
+  let n = 0;
+  if (f !== 1) {
+    const r = (w) => Math.round(w * f * 100) / 100;
+    for (const x of seriesConMancuernas()) {
+      x.peso = r(x.peso);
+      if (x.bajadas?.length) x.bajadas = x.bajadas.map((b) => ({ ...b, peso: b.peso != null ? r(b.peso) : b.peso }));
+      await D.guardar('series', x); n++;
+    }
+    const ci = { ...ajuste('cargasIniciales') };
+    for (const k of Object.keys(ci)) if (G.ejercicio(k)?.equipo === 'mancuernas' && ci[k] != null) ci[k] = r(ci[k]);
+    await ponerAjuste('cargasIniciales', ci);
+  }
+  await ponerAjuste('mancuernasJuntas', juntas);
+  await ponerAjuste('planFijo', null);
+  return { convertidas: n, factor: f };
+}
 /** G123 · Cómo se carga un ejercicio ('discos', 'placas' o null si no es una máquina). */
 export const cargaDe = (ejId) => { const e = G.ejercicio(ejId); return e.equipo === 'maquina' ? (ajuste('cargas')[ejId] ?? e.carga ?? 'placas') : null; };
 // G201 · En tu rutina hecha a mano, cada ejercicio puede llevar su descanso: «largo» o «corto» (los dos de Ajustes).
