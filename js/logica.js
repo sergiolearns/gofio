@@ -83,18 +83,20 @@ export const seriesHechas = () => { const ids = idsHechas(); return estado.serie
 // G229 · Mancuernas «las dos juntas»: quien apunta la suma de las dos (Ajustes). Los pesos se guardan como los apuntas;
 // lo que cambia es el salto (el doble: cada mancuerna sube a la vez) y el texto. Por defecto, cada una.
 export const mancuernasJuntas = () => ajuste('mancuernasJuntas') === true;
-const juntasEn = (ej) => ej?.equipo === 'mancuernas' && mancuernasJuntas();
+const juntasEn = (ej) => ej?.equipo === 'mancuernas' && !G.unaMancuerna(ej) && mancuernasJuntas();
+/** G259 · Cómo se apunta el peso de unas mancuernas: 'una' (una sola mancuerna), 'dos' (las dos juntas), 'cada' o null. */
+export const modoMancuernas = (ej) => (ej?.equipo !== 'mancuernas' ? null : G.unaMancuerna(ej) ? 'una' : mancuernasJuntas() ? 'dos' : 'cada');
 export const escalonDe = (ejId) => {
   const ej = G.ejercicio(ejId), e = G.escalonDeEjercicio(ej, ajuste('material'), ajuste('cargas')[ejId]);
   if (!juntasEn(ej)) return e;
   return Array.isArray(e) ? e.map((x) => x * 2) : typeof e === 'number' ? e * 2 : e;
 };
 /** La unidad del peso de un ejercicio, como se apunta. */
-export const unidadPeso = (ej) => (ej.lastre ? 'kg de lastre' : ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? 'kg las dos' : 'kg cada mancuerna') : 'kg');
+export const unidadPeso = (ej) => (ej.lastre ? 'kg de lastre' : ({ una: 'kg la mancuerna', dos: 'kg las dos', cada: 'kg cada mancuerna' })[modoMancuernas(ej)] ?? 'kg');
 /** «cada una» o «las dos», detrás de un peso de mancuernas. */
-export const cadaUna = (ej) => (ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? ' las dos' : ' cada una') : '');
+export const cadaUna = (ej) => ({ dos: ' las dos', cada: ' cada una' })[modoMancuernas(ej)] ?? '';
 /** G259 · Las series con mancuernas que hay guardadas (también las de una molienda a medias). */
-export const seriesConMancuernas = () => estado.series.filter((x) => G.ejercicio(x.ejercicioId)?.equipo === 'mancuernas' && x.peso != null);
+export const seriesConMancuernas = () => estado.series.filter((x) => { const e = G.ejercicio(x.ejercicioId); return e?.equipo === 'mancuernas' && !G.unaMancuerna(e) && x.peso != null; });
 /**
  * G259 · Cambiar «Mancuernas: apuntas las dos juntas». Lo guardado no lleva cómo se apuntó, así que se pregunta: `antes`
  * es cómo estaban apuntadas hasta hoy ('cada' o 'dos'). Si no coincide con lo nuevo, se pasan todas (series, bajadas y
@@ -112,7 +114,7 @@ export async function cambiarModoMancuernas(juntas, antes) {
       await D.guardar('series', x); n++;
     }
     const ci = { ...ajuste('cargasIniciales') };
-    for (const k of Object.keys(ci)) if (G.ejercicio(k)?.equipo === 'mancuernas' && ci[k] != null) ci[k] = r(ci[k]);
+    for (const k of Object.keys(ci)) { const e = G.ejercicio(k); if (e?.equipo === 'mancuernas' && !G.unaMancuerna(e) && ci[k] != null) ci[k] = r(ci[k]); }
     await ponerAjuste('cargasIniciales', ci);
   }
   await ponerAjuste('mancuernasJuntas', juntas);

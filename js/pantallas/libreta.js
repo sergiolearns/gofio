@@ -2,7 +2,7 @@
 // una hoja de harina que abres si quieres. Cuatro pestañas: la otra vez, por qué este peso, la maña y del molino.
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, ponerAjuste, ultimaVez, historialArrimar, cargaDe } from '../logica.js';
-import { hoja, esc, kg, escalonar, vibrar, ejEnLinea } from '../ui.js';
+import { pesoPorSerie, hoja, esc, kg, escalonar, vibrar, ejEnLinea } from '../ui.js';
 import * as S from '../sonidos.js';
 import { pintaCuerpo } from './ejercicio.js';
 
@@ -40,7 +40,7 @@ export function abrirLibreta({ ejId, porque = [], pestana = 'porque' }) {
       <p data-carga-txt>${c === 'discos' ? `Discos a los dos lados: sube de ${kg(2 * ajuste('material').disco)} en ${kg(2 * ajuste('material').disco)} y solo propone pesos que se montan.` : `Placas: sube de ${kg(ajuste('material').placas)} en ${kg(ajuste('material').placas)}.`}</p>`;
   };
   const paginas = {
-    otra: uv ? `<p class="lb-grande num">${kg(uv.peso)} kg × ${uv.series.map((x) => x.reps).join(', ')}</p><p>Dejando ${[...new Set(uv.series.map((x) => (x.rir === 4 ? '4 o más' : x.rir)))].join(', ')}. ${esc(uv.fecha ? `El ${uv.fecha.slice(8)}/${uv.fecha.slice(5, 7)}.` : '')}</p>` : '<p>Aún no lo has hecho nunca. Lo que apuntes hoy será la otra vez.</p>',
+    otra: uv ? `<p class="lb-grande num">${pesoPorSerie(uv.series)}</p><p>Dejando ${[...new Set(uv.series.map((x) => (x.rir === 4 ? '4 o más' : x.rir)))].join(', ')}. ${esc(uv.fecha ? `El ${uv.fecha.slice(8)}/${uv.fecha.slice(5, 7)}.` : '')}</p>` : '<p>Aún no lo has hecho nunca. Lo que apuntes hoy será la otra vez.</p>',
     porque: [...porque.map((f) => `<p>${f}</p>`),
       estilo?.n > 0 ? `<p><b>Tu jeito:</b> arrimas con ${estilo.n === 1 ? 'una piedra' : `${estilo.n} piedras`}, al ${estilo.fracs.map((f) => Math.round(f * 100)).join(', ').replace(/, (\d+)$/, ' y $1')} %.</p>`
         : estilo?.n === 0 ? '<p><b>Tu jeito:</b> aquí no sueles arrimar, así que Gofio no te lo propone (el botón sigue ahí).</p>' : ''].join(''),

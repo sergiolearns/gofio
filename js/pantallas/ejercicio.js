@@ -1,7 +1,7 @@
 // G178 · Los ejercicios y el esfuerzo (tablero 35): el cuerpo, «Cómo lo haces», «Tu ejercicio» y «Cómo aprietas».
 import * as G from '../cerebro/index.js';
 import { ponerAjuste, ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo, estado, ultimaVez, esfuerzoFijo } from '../logica.js';
-import { hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe, icono, kg, reduceMovimiento, deslizar, aparecer, desaparecer, cambiaCifra, pop } from '../ui.js';
+import { pesoPorSerie, hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe, icono, kg, reduceMovimiento, deslizar, aparecer, desaparecer, cambiaCifra, pop } from '../ui.js';
 import * as S from '../sonidos.js';
 
 const sexo = () => (ajuste('perfil')?.sexo === 'mujer' ? 'mujer' : 'hombre');
@@ -281,7 +281,7 @@ export function listaMovimientos(ul, movs, { alElegir, conSeries = false, textoB
         ${posturas.length > 1 ? `<p class="como-et">Postura</p><div class="segmento" role="radiogroup" aria-label="Postura">${posturas.map((x) => `<button type="button" role="radio" data-postura="${x}" aria-checked="${x === v.postura}" data-son="pop">${x === 'de pie' ? 'De pie' : 'Sentado'}</button>`).join('')}</div>` : ''}
         ${conSeries ? `<div class="mov-sr"><div><p class="como-et">Series</p><div class="mov-paso"><button type="button" class="mini" data-series="-1" data-son="-1" aria-label="Una serie menos">${icono('menos')}</button><b class="cifra num" data-series-v>${series}</b><button type="button" class="mini" data-series="1" data-son="1" aria-label="Una serie más">${icono('mas')}</button></div></div>
           <div class="mov-rep"><p class="como-et">Repes</p><div class="fila-chips como-chips mov-chips">${rangos.map(([a, b]) => `<button class="chip" type="button" data-rango="${a}-${b}" aria-pressed="${a === rango[0] && b === rango[1]}" data-son="pop">${rangoTxt(a, b)}</button>`).join('')}</div></div></div>` : ''}
-        <p class="sub mov-ultima">${uv ? `La última vez así: ${uv.peso ? `${kg(uv.peso)} kg × ` : ''}${uv.series.map((x) => x.reps).join(', ')}.` : 'Primera vez así.'}</p>
+        <p class="sub mov-ultima">${uv ? `La última vez así: ${pesoPorSerie(uv.series)}.` : 'Primera vez así.'}</p>
         <button class="boton mov-boton" type="button" data-elegir data-son="barrido">${esc(textoBoton(v))}</button>`;
       caja.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { if (b.dataset.eq === v.equipo) return; v = G.varianteCon(v.id, { equipo: b.dataset.eq }); vibrar(); repinta('data-eq'); }; });
       caja.querySelectorAll('[data-lado]').forEach((b) => { b.onclick = () => { if (b.dataset.lado === G.ladoDe(v)) return; v = G.varianteCon(v.id, { equipo: v.equipo, lado: b.dataset.lado }); vibrar(); repinta('data-lado'); }; });

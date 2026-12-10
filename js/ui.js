@@ -3,6 +3,15 @@ import { nombreCorto, materialDe, varianteDe } from './cerebro/ejercicios.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const kg = (x) => (x == null || Number.isNaN(x) ? '—' : (Math.round(x * 100) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 }));
+/**
+ * G259 · Peso y repeticiones de varias series. Con el mismo peso, «60 kg × 4, 5, 8, 6»; si cambió entre series, cada una con
+ * el suyo: «60 × 4, 55 × 5, 50 × 8, 50 × 6». Antes salía solo el peso de la primera y parecía que todas eran con 60.
+ */
+export function pesoPorSerie(xs, { conKg = true } = {}) {
+  const ps = xs.map((x) => x.peso ?? null);
+  if (ps.every((p) => p === ps[0])) return `${ps[0] != null ? `${kg(ps[0])}${conKg ? ' kg' : ''} × ` : ''}${xs.map((x) => x.reps).join(', ')}`;
+  return xs.map((x) => `${x.peso != null ? `${kg(x.peso)} × ` : ''}${x.reps}`).join(', ');
+}
 export const num = (x, d = 1) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString('es-ES', { maximumFractionDigits: d });
 export const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export const reduceMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -4,7 +4,7 @@ import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, planDeHoy, unidadPeso, cadaUna, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
   siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion, comoHago, modoEsfuerzo,
   empezarLibre, ideaCambioHoy, aceptarCambio, apartarCambio, ideaTopeHoy, aceptarTope, apartarTope, topeActivo, seriesHechas } from '../logica.js';
-import { el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe, colocarGrano } from '../ui.js';
+import { pesoPorSerie, el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe, colocarGrano } from '../ui.js';
 import { aMoler } from '../amoler.js';
 import { tocaTostar } from './tostar.js';
 import { hojaTolva } from './serie.js';
@@ -642,7 +642,7 @@ function fichaEjercicio(slot, p, acciones = null, nav = null, { cambio = false }
   const pintaPesos = (q) => {
     nodo.querySelector('[data-hoy-peso]').textContent = q.peso == null ? 'Lo pones tú' : `${kg(q.peso)} kg${cadaUna(ej)}`;
     const uv = q.otraVez; nodo.querySelector('[data-ultima-fila]').hidden = !uv;
-    if (uv) { nodo.querySelector('[data-ultima]').textContent = `${kg(uv.peso)} × ${uv.series.map((x) => x.reps).join(', ')}`; nodo.querySelector('[data-ultima-txt]').textContent = `La última vez${uv.otroComo ? `, con ${uv.otroComo}` : ''}`; }
+    if (uv) { nodo.querySelector('[data-ultima]').textContent = pesoPorSerie(uv.series, { conKg: false }); nodo.querySelector('[data-ultima-txt]').textContent = `La última vez${uv.otroComo ? `, con ${uv.otroComo}` : ''}`; }
   };
   pintaPesos(p);
   escalonar(nodo.querySelectorAll('.opciones li:not([hidden])'), { desde: 120, retraso: 40 });

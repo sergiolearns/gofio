@@ -4,7 +4,7 @@
 import * as G from '../cerebro/index.js';
 import { estado, ajuste, hoy, fuerzaEjercicios, propuestaDescarga, descargaActiva, empezarDescarga, terminarDescarga, apartarDescarga,
   cambiarEnPlantilla, cambiarRango, rangoEnPlantilla, huecoDe, prescripcion, ponerAjuste } from '../logica.js';
-import { el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo, PIE_VOLVER } from '../ui.js';
+import { pesoPorSerie, el, esc, kg, num, icono, hoja, avisar, vibrar, escalonar, contar, reduceMovimiento, ejConMaterial, iconoMaterial, nombreCorto, materialDe, colocarGrano, ajustarTitulo, PIE_VOLVER } from '../ui.js';
 import { porqueDe } from './serie.js';
 import { pintaCuerpo } from './ejercicio.js';
 import { bloqueFuerza, abrirCono } from './futuro.js';
@@ -191,7 +191,7 @@ export function ejercicioPantalla({ ej }, nav) {
   }
   const ultimas = (f?.todas ?? []).slice(-3).reverse().map((s) => {
     const xs = estado.series.filter((x) => x.sesionId === s.sesionId && x.ejercicioId === ej).sort((a, b) => a.ts - b.ts);
-    return `<li><span>${fechaCorta(s.fecha)}</span><b>${kg(xs[0]?.peso)} × ${xs.map((x) => x.reps).join(', ')}</b></li>`;
+    return `<li><span>${fechaCorta(s.fecha)}</span><b>${pesoPorSerie(xs, { conKg: false })}</b></li>`;
   }).join('');
   const chipCambio = cambio == null ? '' : cambio > 0
     ? `<p class="chip-cambio">${icono('sube')}+${cambio} kg en ${SEMANAS} semanas</p>`

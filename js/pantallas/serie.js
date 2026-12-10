@@ -3,7 +3,7 @@
 // Basalto, números grandes y pocas palabras. Guardar una serie: los números se hacen grano, el grano vuela a su hueco
 // y la muela del descanso llega rodando (storyboard y prototipo v5). Sonidos: G83.
 import * as G from '../cerebro/index.js';
-import { estado, prescripcion, seriesDe, unidadPeso, mancuernasJuntas, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
+import { estado, prescripcion, seriesDe, unidadPeso, mancuernasJuntas, modoMancuernas, seriesDelHueco, siguienteHueco, siguienteTras, hastaAqui, guardarSerie, borrarSerie, guardarSesion, terminarSesion,
   escalonDe, descansoDe, ponerNota, musculoCorto, ajuste, ponerAjuste, historialArrimar, mejorReciente, modoEsfuerzo, comoHago, cuerpoDe, pesoCuerpo, topeActivo } from '../logica.js';
 import { el, esc, kg, mmss, icono, aparecer, grano, granos, ajustarTitulo, hoja, pedirNumero, vibrar, reduceMovimiento, escalonar, pop, avisar,
   pintadera, coronaGranos, piedra, vibrarTambor, encajar, vigilarChips, iconoMaterial, ejEnLinea, nombreCorto, materialDe, PUNTOS, hojaOpciones } from '../ui.js';
@@ -187,7 +187,10 @@ export function seriePantalla(params, nav) {
   // G146 · Debajo del papel, lo de la última vez (si la hay), para no tener que abrir la libreta.
   const uvS = p.otraVez?.series ?? [];
   const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : `${xs[0]}`);
-  const ultimaTxt = !arrimando && uvS.length ? `La última vez${uvS[0].peso ? `, con ${kg(uvS[0].peso)} kg,` : ''} hiciste ${lista(uvS.map((x) => x.reps))}.` : '';
+  // G259 · Si cambiaste de peso entre series, cada una con el suyo: «con 60, 55, 50 y 50 kg, hiciste 4, 5, 8 y 6».
+  const pesosUv = uvS.map((x) => x.peso), mismoPeso = pesosUv.every((w) => w === pesosUv[0]);
+  const conPeso = uvS[0]?.peso ? `, con ${mismoPeso ? kg(uvS[0].peso) : lista(pesosUv.map((w) => kg(w)))} kg,` : '';
+  const ultimaTxt = !arrimando && uvS.length ? `La última vez${conPeso} hiciste ${lista(uvS.map((x) => x.reps))}.` : '';
   // Las piedras de Arrimar, de la chica a la grande (levantamiento de la piedra, Turismo de Gran Canaria).
   const esc_ = (w) => 0.78 + 0.4 * Math.min(1, w / (trabajo || 1));
   const filaPiedras = arrimando ? `<div class="piedras" role="img" aria-label="Arrimar: piedra ${piedrasHechas.length + 1} de ${totalPiedras}, y luego ${kg(trabajo)} kg">
@@ -328,7 +331,7 @@ export function seriePantalla(params, nav) {
   };
   // −/+ : un toque, un escalón (o una rep); mantenido, repite y, al rato, de cuatro en cuatro (G106).
   function pasoPeso(dir, veces = 1) {
-    if (peso == null) peso = (PESO_DE_PARTIDA[lastre ? 'lastre' : ej.equipo] ?? 10) * (ej.equipo === 'mancuernas' && mancuernasJuntas() ? 2 : 1);
+    if (peso == null) peso = (PESO_DE_PARTIDA[lastre ? 'lastre' : ej.equipo] ?? 10) * (modoMancuernas(ej) === 'dos' ? 2 : 1);
     else for (let k = 0; k < veces; k++) peso = Math.max(0, G.siguienteEscalon(peso, escalon, dir));
     pintarPeso();
   }
@@ -339,7 +342,7 @@ export function seriePantalla(params, nav) {
   nodo.querySelectorAll('[data-a="peso"]').forEach((b) => repetir(b, (v) => pasoPeso(Number(b.dataset.dir), v)));
   nodo.querySelectorAll('[data-a="reps"]').forEach((b) => repetir(b, (v) => pasoReps(Number(b.dataset.dir), v)));
   async function escribirPeso() {
-    const v = await pedirNumero({ titulo: lastre ? 'Lastre' : 'Peso', sub: lastre ? 'Kilos extra (0 sin lastre).' : ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? 'Kilos de las dos juntas.' : 'Kilos de cada mancuerna.') : 'Kilos en total.', valor: peso ?? '' });
+    const v = await pedirNumero({ titulo: lastre ? 'Lastre' : 'Peso', sub: lastre ? 'Kilos extra (0 sin lastre).' : ({ una: 'Kilos de la mancuerna.', dos: 'Kilos de las dos juntas.', cada: 'Kilos de cada mancuerna.' })[modoMancuernas(ej)] ?? 'Kilos en total.', valor: peso ?? '' });
     if (v != null) { peso = v; pintarPeso(); }
   }
   nodo.querySelector('[data-escribir-peso]').onclick = escribirPeso;

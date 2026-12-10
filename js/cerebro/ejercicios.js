@@ -21,7 +21,7 @@ export const EJERCICIOS = [
   E('remo-t-apoyo', 'Remo en T con apoyo en el pecho', 'tiron-horizontal', 'multi', 'maquina', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }, { carga: 'discos' }),
   E('remo-barra', 'Remo con barra', 'tiron-horizontal', 'multi', 'barra', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }),
   E('remo-polea-sentado', 'Remo Gironda, sentado en polea baja', 'tiron-horizontal', 'multi', 'polea', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }),
-  E('remo-mancuerna', 'Remo con mancuerna a una mano', 'tiron-horizontal', 'multi', 'mancuernas', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }, { unilateral: true }),
+  E('remo-mancuerna', 'Remo con mancuerna a una mano', 'tiron-horizontal', 'multi', 'mancuernas', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }, { unilateral: true, unaMancuerna: true }),
   E('remo-polea-unilateral', 'Remo en polea a una mano', 'tiron-horizontal', 'multi', 'polea', { dorsal: 1, biceps: 0.5, 'hombro-posterior': 0.5 }, { unilateral: true }),
   // Empujes
   E('press-inclinado-mancuernas', 'Press inclinado con mancuernas', 'empuje-inclinado', 'multi', 'mancuernas', { pecho: 1, triceps: 0.5, 'hombro-anterior': 0.5 }),
@@ -72,7 +72,7 @@ export const EJERCICIOS = [
   E('aperturas-mancuernas', 'Aperturas con mancuernas', 'aperturas', 'aislamiento', 'mancuernas', { pecho: 1 }),
   E('pullover-polea', 'Pullover en polea alta', 'pullover', 'aislamiento', 'polea', { dorsal: 1 }),
   E('jalon-brazos-rectos', 'Jalón con brazos rectos', 'pullover', 'aislamiento', 'polea', { dorsal: 1 }),
-  E('pullover-mancuerna', 'Pullover con mancuerna', 'pullover', 'aislamiento', 'mancuernas', { dorsal: 1 }),
+  E('pullover-mancuerna', 'Pullover con mancuerna', 'pullover', 'aislamiento', 'mancuernas', { dorsal: 1 }, { unaMancuerna: true }),
   E('pullover-maquina', 'Pullover en máquina', 'pullover', 'aislamiento', 'maquina', { dorsal: 1 }),
   // Brazos
   E('curl-alterno', 'Curl alterno con mancuernas', 'curl', 'aislamiento', 'mancuernas', { biceps: 1 }, { alterno: true }),
@@ -123,7 +123,7 @@ const VARIANTE = (base, id, nombre, extra) => {
 const NUEVAS = [
   ['remo-barra', 'remo-mancuernas', 'Remo con mancuernas', { equipo: 'mancuernas' }],
   ['remo-barra', 'remo-smith', 'Remo en Smith', { equipo: 'smith' }],
-  ['laterales-mancuernas', 'laterales-mancuerna-una', 'Elevación lateral a una mano', { unilateral: true }],
+  ['laterales-mancuernas', 'laterales-mancuerna-una', 'Elevación lateral a una mano', { unilateral: true, unaMancuerna: true }],
   ['curl-alterno', 'curl-mancuernas', 'Curl con mancuernas', {}],
   ['curl-polea', 'curl-polea-una', 'Curl en polea a una mano', { unilateral: true }],
   ['extension-triceps-cuerda', 'extension-triceps-una', 'Extensión de tríceps a una mano', { unilateral: true }],
@@ -387,6 +387,9 @@ export function ejercicioPropio({ id, nombre, equipo, parecidoA, principal = [],
  * G183 · ¿Esta serie se hizo así («agarre neutro, manos juntas»)? El peso que se propone mira la última vez que se hizo de la
  * misma forma. Una serie antigua sin etiqueta vale para cualquiera (no se sabe cómo se hizo), y sin etiqueta que buscar, todas.
  */
+/** G259 · Ejercicios con una sola mancuerna (pullover, remo y lateral a una mano): su peso es el de esa, con «las dos
+ * juntas» o sin él. */
+export const unaMancuerna = (ej) => ej?.equipo === 'mancuernas' && ej.unaMancuerna === true;
 export const hechoAsi = (como) => (serie) => como == null || como === '' || serie.como == null || serie.como === como;
 /** Mete (o cambia) un ejercicio propio en el catálogo, para que salga en «Cambiar», «Otra maña» y «Añadir ejercicio». */
 export function registrarEjercicio(e) {

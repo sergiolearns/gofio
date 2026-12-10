@@ -1,7 +1,7 @@
 // Ajustes: copia de seguridad (exportar e importar), escalones de carga, cómo entreno, mis datos, rutina y créditos.
 import * as G from '../cerebro/index.js';
 import * as D from '../datos.js';
-import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas, propuestas, ideasCambio, ideasTope, topeActivo, mancuernasJuntas, seriesConMancuernas, cambiarModoMancuernas } from '../logica.js';
+import { estado, ajuste, ponerAjuste, arrancar, misEjercicios, sesionesHechas, propuestas, ideasCambio, ideasTope, topeActivo, mancuernasJuntas, modoMancuernas, seriesConMancuernas, cambiarModoMancuernas } from '../logica.js';
 import { el, esc, kg, mmss, icono, hoja, confirmar, avisar, vibrar, escalonar, pop, reduceMovimiento, colocarGrano, GRANO_GRANDE, pedirNumero, nombreCorto, materialDe } from '../ui.js';
 import * as P from '../pasos.js';
 import { cambiarMeta, hojaAtajo } from './pasos.js';
@@ -11,7 +11,7 @@ import { hojaPalabras } from './palabras.js';
 import { fuentes } from './comida.js';
 import { hojaEsfuerzo, nombreModo, hojaMisEjercicios, hojaCuidar, textoCuidar } from './ejercicio.js';
 
-export const VERSION = '1.2.10';
+export const VERSION = '1.2.11';
 
 /** Exporta la copia completa: hoja de Compartir en el iPhone (Archivos, iCloud…) o descarga. */
 export async function exportarCopia() {
@@ -454,7 +454,7 @@ export function formularioCargas({ soloPrimerDia = false } = {}) {
   // G200 · En el primer arranque, solo los del primer día: una pared de 26 casillas no la rellena nadie.
   return (soloPrimerDia ? plantilla.dias.slice(0, 1) : plantilla.dias).map((d) => `<h3 class="mat-titulo">${esc(d.nombre)}</h3>` + d.ejercicios.filter((e) => !vistos.has(e.ej) && vistos.add(e.ej)).map((e) => {
     const ej = G.ejercicio(e.ej);
-    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'El lastre que te cuelgas.' : ej.equipo === 'mancuernas' ? (mancuernasJuntas() ? 'Mancuernas, las dos juntas.' : 'Mancuernas, cada una.') : `${materialDe(ej)}.`}</small></span><span class="campo-u"><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}" aria-label="${esc(nombreCorto(ej))}, en kilos"><small>kg</small></span></label>`;
+    return `<label class="fila"><span class="que">${esc(nombreCorto(ej))}<small>${ej.lastre ? 'El lastre que te cuelgas.' : ej.equipo === 'mancuernas' ? ({ una: 'Una mancuerna.', dos: 'Mancuernas, las dos juntas.', cada: 'Mancuernas, cada una.' })[modoMancuernas(ej)] : `${materialDe(ej)}.`}</small></span><span class="campo-u"><input class="campo" data-carga="${e.ej}" inputmode="decimal" placeholder="—" value="${cargas[e.ej] ?? ''}" aria-label="${esc(nombreCorto(ej))}, en kilos"><small>kg</small></span></label>`;
   }).join('')).join('');
 }
 export async function guardarCargas(nodo) {
