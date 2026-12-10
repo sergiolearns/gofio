@@ -129,7 +129,8 @@ export function proximaVez({ peso, series, repMin, repMax, tipo, escalon, previs
   }
   // 1) Todas las series en el tope del rango, con el RIR objetivo o con más margen → siguiente escalón y parte baja del rango.
   //    «Todas» son las que tocaban (G136): si hiciste 1 de 4 y lo dejaste, esa sola no sube el peso.
-  const todasArriba = series.every((s) => s.reps >= repMax && s.rir >= rir.min) && !(previstas > series.length);
+  // G263 · Una serie al fallo a propósito (`fallo`) no deja reserva por definición: cuenta si llegó al tope del rango.
+  const todasArriba = series.every((s) => s.reps >= repMax && (s.rir >= rir.min || s.fallo === true)) && !(previstas > series.length);
   if (todasArriba) {
     const nuevo = pesoDeSubida(peso, { repMin, repMax, tipo, escalon });
     if (nuevo > peso) return { accion: 'subir', peso: nuevo, reps: series.map(() => repMin), rir };

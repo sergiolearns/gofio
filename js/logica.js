@@ -345,9 +345,10 @@ export const quitarPorHoy = hastaAqui;
 /** G124 · «Luego»: el ejercicio va al final del orden. */
 export function mandarAlFinal(sesion, k) { sesion.orden = [...ordenDe(sesion).filter((x) => x !== k), k]; }
 
-export async function guardarSerie(sesion, i, { peso, reps, rir, sobraban = null, bajadas = null }) {
+export async function guardarSerie(sesion, i, { peso, reps, rir, sobraban = null, bajadas = null, fallo = false }) {
   const s = { id: D.id(), sesionId: sesion.id, slot: i, ejercicioId: sesion.plan[i].ej, fecha: sesion.fecha, ts: Date.now(), peso, reps, rir };
   if (bajadas?.length) s.bajadas = bajadas.map((b) => ({ peso: b.peso, reps: b.reps }));   // v1.1 · la descendente (tablero 50)
+  if (fallo && rir === 0) s.fallo = true;   // G263 · al fallo a propósito: la próxima vez no se lee como «no pudo con más»
   if (sobraban > 4) s.sobraban = sobraban;   // G183 · «¿Cuántas más?»: lo usa la siguiente serie (R29); la fuerza estimada sigue con el 4
   const como = comoHago(s.ejercicioId, sesion.plan?.[i]); if (como) s.como = como;   // G178 · el agarre, las manos o los pies de esa serie
   estado.series.push(s);

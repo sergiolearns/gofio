@@ -159,6 +159,8 @@ export function seriePantalla(params, nav) {
   if (arrimando && !piedraEnCurso) { peso = ar.piedras[0].peso; reps = ar.piedras[0].reps; }
   const vasFuerte = !arrimando && n === 0 && ar.vasFuerte && piedrasHechas.length > 0 && !prep?.arrimada;
   let repsMeta = reps; const pesoMeta = peso;   // G263: repsMeta se mueve con «al fallo»
+  // G263 · Lo que la siguiente serie toma como objetivo es el de siempre (con margen): las de más del fallo eran de esta.
+  const repsConMargen = () => (fallo && repsMeta != null ? Math.max(1, repsMeta - extraFallo(p.rir)) : repsMeta);
   let aviso = avisoDe(p, slot, n);
   // G134 · A mitad del ejercicio manda lo de hoy (R29), no lo que decía el plan al empezar.
   const s29 = (prep ?? r29)?.senal;
@@ -593,7 +595,7 @@ export function seriePantalla(params, nav) {
     // R29 v1.8 (G174) · Sobrada: «4 o más» y con mucho margen. Tú decides si cuenta o si fue arrimar (no en descarga,
     // vuelta o día malo, donde el margen es a propósito).
     if (!p.descarga && !['larga', 'media'].includes(p.vuelta) && !slot.diaMalo
-      && G.serieSobrada({ reps, rir }, { repsObjetivo: repsMeta, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo })) {
+      && G.serieSobrada({ reps, rir }, { repsObjetivo: repsConMargen(), repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo })) {
       const que = await new Promise((ok) => {
         // v1.9 (G183) · «4 o más» no decía cuánto sobraba: aquí se pregunta, y la siguiente sale de ese número.
         const { nodo: h, cerrar } = hoja(`<h2>Ibas sobrado</h2><p class="sub">${kg(peso)} kg × ${reps} y te quedaban muchas. ¿Cuántas más?</p>
@@ -610,7 +612,7 @@ export function seriePantalla(params, nav) {
         guardando = true; vibrar(); S.suena('piedra', 0, 1);
         molienda(null); delete s.moliendo;
         s.calentamientos = [...(s.calentamientos ?? []), { i, peso, reps, ts: Date.now(), sobrada: true }];
-        const r = G.siguienteSerie({ hecha: { peso, reps, rir, sobraban }, repsObjetivo: repsMeta, repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej, undefined, comoHago(slot.ej, slot)), cuerpo: cuerpoDe(slot.ej), anteriores: seriesDelHueco(s, i) });
+        const r = G.siguienteSerie({ hecha: { peso, reps, rir, sobraban }, repsObjetivo: repsConMargen(), repMin: slot.repMin, repMax: slot.repMax, tipo: ej.tipo, escalon, mejorReciente: mejorReciente(slot.ej, undefined, comoHago(slot.ej, slot)), cuerpo: cuerpoDe(slot.ej), anteriores: seriesDelHueco(s, i) });
         s.prep = conFallo({ i, n, peso: r.peso, reps: r.reps, fallo: falloDe(s, i, n), senal: r.senal, gofio: { peso: r.peso, reps: r.reps }, arrimada: { peso, reps, sobraban } }, slot.ej);
         await guardarSesion(s);
         nav.reemplazar('serie', { sesionId: s.id, i, arr: false, anima: true }, { sinAnimacion: true });
@@ -626,7 +628,7 @@ export function seriePantalla(params, nav) {
     // Storyboard «guardar serie»: los números se hacen grano, el grano vuela a su hueco y cae con un destello.
     const vuelo = hacerseGrano(nodo.querySelector('[data-numeros]'), nodo.querySelectorAll('.serie-cabeza .grano')[n]);
     molienda(null); delete s.moliendo;
-    await guardarSerie(s, i, { peso, reps, rir, sobraban, bajadas: nodo.querySelector('[data-bajada]')?.hidden === false ? bajadas : null });
+    await guardarSerie(s, i, { peso, reps, rir, sobraban, fallo, bajadas: nodo.querySelector('[data-bajada]')?.hidden === false ? bajadas : null });   // G263: si ibas al fallo a propósito
     // R29 · La siguiente del mismo ejercicio, ya preparada con la que acabas de hacer (se cambia en el descanso).
     if (n + 1 < slot.series) {
       const objetivo = p.reps[Math.min(n + 1, p.reps.length - 1)] ?? slot.repMin;

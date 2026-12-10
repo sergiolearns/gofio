@@ -26,3 +26,12 @@ test('G261 · el buscador de ejercicios: sin tildes, todas las palabras y los no
   assert.ok(n('press inclinado').every((id) => id.includes('inclinado')));
   assert.deepEqual(n(''), []); assert.deepEqual(n('xyz'), []);
 });
+
+test('G263 · una serie al fallo a propósito no frena la subida si llegó al tope; sin el «a propósito», sí', () => {
+  const base = { peso: 50, repMin: 8, repMax: 10, tipo: 'multi', escalon: 5, previstas: 3 };
+  const s = (fallo) => [{ peso: 50, reps: 10, rir: 2 }, { peso: 50, reps: 10, rir: 2 }, { peso: 50, reps: 12, rir: 0, ...(fallo ? { fallo: true } : {}) }];
+  assert.equal(G.proximaVez({ ...base, series: s(true) }).accion, 'subir');
+  assert.equal(G.proximaVez({ ...base, series: s(false) }).accion, 'mantener');
+  // Al fallo sin llegar al mínimo del rango: el peso pesa, se baja igual.
+  assert.equal(G.proximaVez({ ...base, series: [{ peso: 50, reps: 6, rir: 0, fallo: true }] }).accion, 'bajar');
+});
