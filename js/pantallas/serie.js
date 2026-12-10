@@ -25,6 +25,12 @@ const falloDe = (s, k, n) => {
 const sesionPorId = (id) => estado.sesiones.find((s) => s.id === id);
 const rango = (a, b) => (a === b ? `${a}` : `${a}-${b}`);
 const deja = (r) => (r.min === r.max ? `deja ${r.min}` : `deja ${r.min}-${r.max}`);
+/**
+ * G260 · La píldora de la reserva se toca (abre «¿Hasta dónde?»: lo de Gofio o al fallo), pero parecía un texto. Lleva el
+ * icono de cambiar y, hasta que la abres por primera vez, un brillo que la recorre de vez en cuando.
+ */
+const djHtml = (txt) => `<span class="dj-t">${esc(txt)}</span><span class="dj-ico" aria-hidden="true">${icono('cambiar')}</span>`;
+const djDescubrir = () => (ajuste('reservaDescubierta') ? '' : ' descubre');
 /** G146 · La reserva, escrita como se dice: «Deja 1 o 2 en reserva». */
 const dejaLargo = (r) => (r.min === r.max ? `Deja ${r.min} en reserva` : r.max - r.min === 1 ? `Deja ${r.min} o ${r.max} en reserva` : `Deja de ${r.min} a ${r.max} en reserva`);
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -219,7 +225,7 @@ export function seriePantalla(params, nav) {
     <div class="ahora rd-papel ahora-solo moliendo-tambien" data-ahora>
       <span class="ahora-etiqueta">${arrimando ? 'Con calma' : 'Vas a por'}</span>
       ${ahoraNumeros}
-      ${arrimando ? '<p class="papel-abajo">Suave: no cuenta como serie</p>' : `<p class="ahora-cambio" data-ahora-cambio hidden></p><button class="ahora-deja papel-abajo${fallo ? ' fallo' : ''}" type="button" data-deja data-son="pop" aria-label="Reserva: ${esc(fallo ? 'al fallo' : dejaTxt)}. Cambiar">${esc(fallo ? 'Al fallo' : dejaTxt)}</button>`}
+      ${arrimando ? '<p class="papel-abajo">Suave: no cuenta como serie</p>' : `<p class="ahora-cambio" data-ahora-cambio hidden></p><button class="ahora-deja papel-abajo${fallo ? ' fallo' : ''}${djDescubrir()}" type="button" data-deja data-son="pop" aria-label="Reserva: ${esc(fallo ? 'al fallo' : dejaTxt)}. Cambiar">${djHtml(fallo ? 'Al fallo' : dejaTxt)}</button>`}
     </div>
     <div class="rd-zona ahora-solo">${ultimaTxt ? `<p class="zona-ultima">${esc(ultimaTxt)}</p>` : ''}${ej.unilateral && !arrimando ? `<p class="zona-ultima zona-lados">Un lado y luego el otro: el descanso, al acabar los dos. En tu semana cuenta una.</p>` : ''}${!arrimando && sePuedeArrimar ? `<button class="zona-pildora" type="button" data-arrimar>${icono('piedra')}Arrimar antes</button>` : ''}${sinDescanso}</div>
     <div class="moliendo moliendo-solo" aria-live="polite">
@@ -358,6 +364,7 @@ export function seriePantalla(params, nav) {
   // R27 · La píldora de la reserva: deja lo de Gofio o al fallo, solo esta serie.
   const pildora = nodo.querySelector('[data-deja]');
   pildora?.addEventListener('click', () => {
+    if (!ajuste('reservaDescubierta')) { ponerAjuste('reservaDescubierta', true); nodo.querySelectorAll('.ahora-deja.descubre').forEach((x) => x.classList.remove('descubre')); }
     const nota = G.falloBienVisto(slot.ej) ? 'Donde mejor va: la última, en máquina o aislamiento.' : 'En libres pesados, mejor con alguien que te ayude.';
     const { nodo: h, cerrar } = hoja(`<h2>¿Hasta dónde?</h2><p class="sub">Solo esta serie.</p>
       <ul class="opciones elegir">
@@ -367,7 +374,7 @@ export function seriePantalla(params, nav) {
     escalonar(h.querySelectorAll('.opciones li'), { desde: 100, retraso: 40 });
     h.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
       fallo = b.dataset.f === '1';
-      pildora.textContent = fallo ? 'Al fallo' : dejaTxt; pildora.classList.toggle('fallo', fallo);
+      pildora.innerHTML = djHtml(fallo ? 'Al fallo' : dejaTxt); pildora.classList.toggle('fallo', fallo);
       pildora.setAttribute('aria-label', `Reserva: ${fallo ? 'al fallo' : dejaTxt}. Cambiar`);
       const md = nodo.querySelector('[data-mol-deja]'); if (md) md.textContent = fallo ? 'al fallo' : deja(p.rir);
       vibrar(); cerrar(); setTimeout(() => pop(pildora, 1.12), 180);
@@ -1043,7 +1050,7 @@ export function descansoPantalla(params, nav) {
       <div class="papel-arriba"><span class="papel-sobre">${vivo ? `La siguiente: serie ${hechasSig + 1} de ${sig.series}` : `Ahora viene: ${esc(nombreCorto(ejSig))}, ${esc(materialDe(ejSig).toLowerCase())}`}</span>${vivo ? `<button class="por-que" type="button" data-por-que data-son="0">${SENAL_FRASE[prep.senal] ?? 'Igual que antes'}</button>` : ''}</div>
       ${pesoPapel == null ? `<b class="titular ahora-texto">Un peso que te deje ${objetivoSig}</b><p class="ahora-pista">Lo apuntas al acabar.</p>`
         : `<div class="papel-nums">${colPapel('peso', kg(pesoPapel), lastreSig ? 'kg de lastre' : 'kg')}${colPapel('reps', repsPapel, ejSig.unilateral ? 'por lado' : 'repeticiones')}</div>`}
-      ${vivo ? `<button class="ahora-cambio" type="button" data-pp-volver data-son="-1" hidden></button><button class="ahora-deja papel-abajo" type="button" data-pp-deja data-son="pop"></button>`
+      ${vivo ? `<button class="ahora-cambio" type="button" data-pp-volver data-son="-1" hidden></button><button class="ahora-deja papel-abajo${djDescubrir()}" type="button" data-pp-deja data-son="pop"></button>`
         : `<p class="papel-abajo">${nPiedras ? `Antes, ${nPiedras === 1 ? '1 piedra' : `${nPiedras} piedras`} para arrimar` : esc(dejaLargo(pSig.rir))}</p>`}
     </div>`;
   const quedTxt = ultima ? (ultima.rir === 4 ? 'te quedaban 4 o más' : ultima.rir === 0 ? 'fuiste al fallo' : ultima.rir === 1 ? 'te quedaba 1' : `te quedaban ${ultima.rir}`) : '';
@@ -1267,7 +1274,7 @@ export function descansoPantalla(params, nav) {
     const v = nodo.querySelector('[data-pp-volver]');
     v.hidden = !(cp || cr); v.innerHTML = `Gofio: <s>${kg(prep.gofio.peso)} × ${prep.gofio.reps}</s>. <u>Volver</u>`;
     const dj = nodo.querySelector('[data-pp-deja]');
-    dj.textContent = prep.fallo ? 'Al fallo' : dejaLargo(pSig.rir); dj.classList.toggle('fallo', !!prep.fallo);
+    dj.innerHTML = djHtml(prep.fallo ? 'Al fallo' : dejaLargo(pSig.rir)); dj.classList.toggle('fallo', !!prep.fallo);
     dj.setAttribute('aria-label', `Reserva: ${prep.fallo ? 'al fallo' : dejaLargo(pSig.rir)}. Cambiar`);
     encajar(ppPeso);
   }
@@ -1287,7 +1294,7 @@ export function descansoPantalla(params, nav) {
       const v = await pedirNumero({ titulo: 'Reps', sub: 'Para la siguiente.', valor: prep.reps, unidad: 'reps', decimal: false });
       if (v != null) { prep.reps = Math.max(1, Math.min(60, Math.round(v))); cambiaPrep('reps'); }
     };
-    nodo.querySelector('[data-pp-deja]').onclick = () => { prep.fallo = !prep.fallo; vibrar(); cambiaPrep(); };
+    nodo.querySelector('[data-pp-deja]').onclick = (e) => { prep.fallo = !prep.fallo; vibrar(); cambiaPrep(); if (!ajuste('reservaDescubierta')) ponerAjuste('reservaDescubierta', true); e.currentTarget.classList.remove('descubre'); pop(e.currentTarget, 1.08); };
     nodo.querySelector('[data-pp-volver]').onclick = () => { prep.peso = prep.gofio.peso; prep.reps = prep.gofio.reps; vibrar(); cambiaPrep('peso'); };
     nodo.querySelector('[data-por-que]').onclick = () => nodo.querySelector('[data-libreta]').click();
     pintarPapel();

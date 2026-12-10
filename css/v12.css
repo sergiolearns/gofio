@@ -154,3 +154,21 @@
 .tm-mini-cal i.luego { background: transparent; }
 .tm-mini.luego b { color: #B5A890; }
 .tm-cifras > span b { white-space: nowrap; }
+
+/* G260 · La píldora de la reserva se nota que se toca: icono de cambiar, reacción al pulsar y, hasta que la abres por
+   primera vez, un brillo que la recorre cada pocos segundos. Con «Reducir movimiento», sin brillo. */
+.ahora-deja { display: inline-flex; align-items: center; gap: 8px; transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .18s cubic-bezier(.22,1,.36,1); overflow: hidden; isolation: isolate; }
+.ahora-deja .dj-ico { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, currentColor 12%, transparent); }
+.ahora-deja .dj-ico svg { width: 14px; height: 14px; fill: currentColor; }
+.ahora-deja:active { transform: scale(.96); }
+@media (hover: hover) { .ahora-deja:hover { transform: translateY(-1px); } .ahora-deja:hover .dj-ico { transform: rotate(180deg); } }
+.ahora-deja .dj-ico { transition: transform .4s cubic-bezier(.22,1,.36,1); }
+.ahora-deja.descubre::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--millo) 55%, transparent) 48%, transparent 68%); background-size: 260% 100%; background-position: 120% 0;
+  animation: dj-brillo 3.2s ease-in-out .8s infinite; }
+.ahora-deja.descubre .dj-ico { animation: dj-ico 3.2s ease-in-out .8s infinite; }
+.ahora-deja.descubre { animation: dj-aro 3.2s ease-in-out .8s infinite; }
+@keyframes dj-aro { 0%, 45% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--millo) 0%, transparent); } 65% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--millo) 45%, transparent); } 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--millo) 0%, transparent); } }
+@keyframes dj-brillo { 0%, 45% { background-position: 120% 0; } 75%, 100% { background-position: -20% 0; } }
+@keyframes dj-ico { 0%, 50% { transform: rotate(0); } 70% { transform: rotate(180deg); } 100% { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .ahora-deja.descubre, .ahora-deja.descubre::before, .ahora-deja.descubre .dj-ico { animation: none; } }
