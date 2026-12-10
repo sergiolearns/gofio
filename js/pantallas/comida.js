@@ -3,7 +3,7 @@
 // tus números. Las cuentas son del cerebro (R1-R8, R17, R31); aquí solo se pintan.
 import * as G from '../cerebro/index.js';
 import { ajuste, hoy } from '../logica.js';
-import { el, esc, num, icono, hoja, avisar, vibrar, pop, escalonar, reduceMovimiento, pedirNumero, confirmar, contar, ajustarTitulo, colocarGrano } from '../ui.js';
+import { cruzBuscar, el, esc, num, icono, hoja, avisar, vibrar, pop, escalonar, reduceMovimiento, pedirNumero, confirmar, contar, ajustarTitulo, colocarGrano } from '../ui.js';
 import * as S from '../sonidos.js';
 import * as C from '../comida/cocina.js';
 import * as P from '../pasos.js';
@@ -18,7 +18,6 @@ const kgTxt = (x) => num(x, 1);
 export const EXTRA = {
   codigo: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h2v16H3zM6.5 4h1v16h-1zM9 4h2.5v16H9zM13 4h1v16h-1zM15.5 4h2.5v16h-2.5zM19.5 4h1.5v16h-1.5z"/></svg>',
   foto: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.5 4h7l1.6 2.5H21v13.5H3V6.5h3.9zM12 9a4.2 4.2 0 1 0 0 8.4A4.2 4.2 0 0 0 12 9z"/></svg>',
-  lupa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
   borrar: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5h13v14H8l-6-7zm3.4 3.6L10 10l2 2l-2 2l1.4 1.4l2-2l2 2l1.4-1.4l-2-2l2-2l-1.4-1.4l-2 2z"/></svg>',
 };
 const IC = (n) => EXTRA[n] ?? icono(n);
@@ -238,6 +237,7 @@ export function esmayado({ fecha = hoy(), momento = null, modo = 'comer', alApun
   }
   const res = nodo.querySelector('[data-res]'), inicio = nodo.querySelector('[data-inicio]');
   const input = nodo.querySelector('.c-buscar input');
+  cruzBuscar(nodo.querySelector('.c-buscar'));   // G262
   let ultimo = [];
   let enLinea = []; // lo encontrado en Open Food Facts para esta búsqueda
   const pintarRes = () => {

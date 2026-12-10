@@ -155,22 +155,22 @@
 .tm-mini.luego b { color: #B5A890; }
 .tm-cifras > span b { white-space: nowrap; }
 
-/* G260 · La píldora de la reserva se nota que se toca: icono de cambiar, reacción al pulsar y, hasta que la abres por
-   primera vez, un brillo que la recorre cada pocos segundos. Con «Reducir movimiento», sin brillo. */
-.ahora-deja { display: inline-flex; align-items: center; gap: 8px; transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .18s cubic-bezier(.22,1,.36,1); overflow: hidden; isolation: isolate; }
-.ahora-deja .dj-ico { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, currentColor 12%, transparent); }
+/* G260 · La píldora de la reserva se nota que se toca: la flecha de «abre algo» (G262, la misma de las filas), reacción al
+   pulsar y, hasta que la abres por primera vez, un brillo que la recorre cada pocos segundos. Con «Reducir movimiento», sin brillo. */
+.ahora-deja { display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .18s cubic-bezier(.22,1,.36,1); overflow: hidden; isolation: isolate; }
+.ahora-deja .dj-ico { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: -4px; opacity: .55; transition: transform .3s cubic-bezier(.22,1,.36,1), opacity .2s ease; }
 .ahora-deja .dj-ico svg { width: 14px; height: 14px; fill: currentColor; }
 .ahora-deja:active { transform: scale(.96); }
-@media (hover: hover) { .ahora-deja:hover { transform: translateY(-1px); } .ahora-deja:hover .dj-ico { transform: rotate(180deg); } }
-.ahora-deja .dj-ico { transition: transform .4s cubic-bezier(.22,1,.36,1); }
+.ahora-deja:active .dj-ico { transform: translateX(3px); opacity: 1; }
+@media (hover: hover) { .ahora-deja:hover .dj-ico { transform: translateX(3px); opacity: 1; } }
 .ahora-deja.descubre::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--millo) 55%, transparent) 48%, transparent 68%); background-size: 260% 100%; background-position: 120% 0;
   animation: dj-brillo 3.2s ease-in-out .8s infinite; }
 .ahora-deja.descubre .dj-ico { animation: dj-ico 3.2s ease-in-out .8s infinite; }
 .ahora-deja.descubre { animation: dj-aro 3.2s ease-in-out .8s infinite; }
-@keyframes dj-aro { 0%, 45% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--millo) 0%, transparent); } 65% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--millo) 45%, transparent); } 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--millo) 0%, transparent); } }
 @keyframes dj-brillo { 0%, 45% { background-position: 120% 0; } 75%, 100% { background-position: -20% 0; } }
-@keyframes dj-ico { 0%, 50% { transform: rotate(0); } 70% { transform: rotate(180deg); } 100% { transform: rotate(180deg); } }
+@keyframes dj-ico { 0%, 50%, 100% { transform: none; opacity: .55; } 65% { transform: translateX(4px); opacity: 1; } 80% { transform: none; } }
+@keyframes dj-aro { 0%, 45% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--millo) 0%, transparent); } 65% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--millo) 45%, transparent); } 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--millo) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .ahora-deja.descubre, .ahora-deja.descubre::before, .ahora-deja.descubre .dj-ico { animation: none; } }
 
 /* G261 · El buscador de ejercicios en las hojas: arriba, y al escribir solo salen los que casan. */
@@ -178,3 +178,11 @@
 .ej-busca .ej-buscar { margin-top: 0; height: 48px; border: 1.5px solid transparent; transition: border-color .2s ease; }
 .ej-busca .ej-buscar:focus-within { border-color: var(--millo); }
 .ej-resultados { margin-top: 10px; }
+
+/* G262 · Los buscadores: la lupa y la cruz de Gofio; la del sistema, fuera. */
+.c-buscar input::-webkit-search-cancel-button, .c-buscar input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.c-buscar .busca-borrar { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-right: -6px; border: 0; border-radius: 50%; background: var(--basalto-3); color: var(--harina-texto); transition: transform .15s ease, background-color .2s ease; }
+.c-buscar .busca-borrar svg { width: 12px; height: 12px; fill: currentColor; }
+.c-buscar .busca-borrar:active { transform: scale(.88); }
+.c-buscar .busca-borrar[hidden] { display: none; }
+.c-buscar > svg { flex: none; }

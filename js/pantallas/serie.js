@@ -26,10 +26,10 @@ const sesionPorId = (id) => estado.sesiones.find((s) => s.id === id);
 const rango = (a, b) => (a === b ? `${a}` : `${a}-${b}`);
 const deja = (r) => (r.min === r.max ? `deja ${r.min}` : `deja ${r.min}-${r.max}`);
 /**
- * G260 · La píldora de la reserva se toca (abre «¿Hasta dónde?»: lo de Gofio o al fallo), pero parecía un texto. Lleva el
- * icono de cambiar y, hasta que la abres por primera vez, un brillo que la recorre de vez en cuando.
+ * G260 · La píldora de la reserva se toca (abre «¿Hasta dónde?»: lo de Gofio o al fallo), pero parecía un texto. Lleva la
+ * flecha de las filas que abren algo (G262: antes, el icono de cambiar) y, hasta que la abres por primera vez, un brillo que la recorre de vez en cuando.
  */
-const djHtml = (txt) => `<span class="dj-t">${esc(txt)}</span><span class="dj-ico" aria-hidden="true">${icono('cambiar')}</span>`;
+const djHtml = (txt) => `<span class="dj-t">${esc(txt)}</span><span class="dj-ico" aria-hidden="true">${icono('sigue')}</span>`;
 const djDescubrir = () => (ajuste('reservaDescubierta') ? '' : ' descubre');
 /** G146 · La reserva, escrita como se dice: «Deja 1 o 2 en reserva». */
 const dejaLargo = (r) => (r.min === r.max ? `Deja ${r.min} en reserva` : r.max - r.min === 1 ? `Deja ${r.min} o ${r.max} en reserva` : `Deja de ${r.min} a ${r.max} en reserva`);

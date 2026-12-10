@@ -1,7 +1,7 @@
 // G178 · Los ejercicios y el esfuerzo (tablero 35): el cuerpo, «Cómo lo haces», «Tu ejercicio» y «Cómo aprietas».
 import * as G from '../cerebro/index.js';
 import { ponerAjuste, ajuste, ponerComo, guardarEjercicioPropio, borrarEjercicioPropio, misEjercicios, comoElegido, modoEsfuerzo, ponerEsfuerzo, estado, ultimaVez, esfuerzoFijo } from '../logica.js';
-import { pesoPorSerie, hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe, icono, kg, reduceMovimiento, deslizar, aparecer, desaparecer, cambiaCifra, pop } from '../ui.js';
+import { cruzBuscar, pesoPorSerie, hoja, esc, vibrar, avisar, confirmar, escalonar, iconoMaterial, nombreCorto, materialDe, icono, kg, reduceMovimiento, deslizar, aparecer, desaparecer, cambiaCifra, pop } from '../ui.js';
 import * as S from '../sonidos.js';
 
 const sexo = () => (ajuste('perfil')?.sexo === 'mujer' ? 'mujer' : 'hombre');
@@ -256,13 +256,13 @@ export function ultimaVariante(variantes, preferida = null) {
  * al escribir, lo demás de la hoja se esconde y salen los ejercicios del catálogo que casan, por movimiento, como en la lista.
  * Al borrarlo, vuelve lo de antes. `excluir`: ids que no salen. Lo de `listaMovimientos` (alElegir, textoBoton, conSeries) igual.
  */
-const LUPA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.4 15.4L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 export function buscadorEjercicios(h, despuesDe, { excluir = [], ...opciones }) {
   const caja = document.createElement('div');
   caja.className = 'ej-busca';
-  caja.innerHTML = `<label class="c-buscar ej-buscar">${LUPA}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Busca: jalón, máquina, pecho…" aria-label="Buscar un ejercicio"></label><ul class="ej-resultados" hidden></ul>`;
+  caja.innerHTML = `<label class="c-buscar ej-buscar">${icono('lupa')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Busca: jalón, máquina, pecho…" aria-label="Buscar un ejercicio"></label><ul class="ej-resultados" hidden></ul>`;
   despuesDe.after(caja);
   const input = caja.querySelector('input'), ul = caja.querySelector('ul');
+  cruzBuscar(caja.querySelector('label'));
   const resto = () => { const xs = []; let n = caja.nextElementSibling; while (n) { if (!n.matches('[data-crear]')) xs.push(n); n = n.nextElementSibling; } return xs; };
   let escondidos = null, ultimo = '';
   input.addEventListener('input', () => {

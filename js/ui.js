@@ -54,6 +54,10 @@ const I = {
   // Del sistema: se tienen que reconocer (G86: el botón de compartir de iOS no se toca).
   compartir: '<path d="M12 2l4.6 4.6l-1.4 1.4L13 5.8V15h-2V5.8L8.8 8L7.4 6.6zM5 10h3v2H7v8h10v-8h-1v-2h3v12H5z"/>',
   check: '<path d="M9.5 16.2L4.8 11.5l-1.6 1.6l6.3 6.3L21 7.9l-1.6-1.6z"/>',
+  // G262 · La lupa y la cruz de los buscadores, del mismo sello que los demás (llenas, con vaciado): antes eran de trazo
+  // fino (la lupa) y la cruz azul del sistema.
+  lupa: '<path fill-rule="evenodd" d="M10 2.2a7.8 7.8 0 1 0 0 15.6a7.8 7.8 0 1 0 0-15.6zM10 5.6a4.4 4.4 0 1 1 0 8.8a4.4 4.4 0 1 1 0-8.8zM14.6 16.8l2.2-2.2l5.6 5.6l-2.2 2.2z"/>',
+  cerrar: '<path transform="rotate(45 12 12)" d="M10.4 3h3.2v7.4H21v3.2h-7.4V21h-3.2v-7.4H3v-3.2h7.4z"/>',
   // La brega (G115): la piedra del levantamiento (Arrimar) y el tostador (Tostar).
   piedra: '<path d="M4.5 9.2C5.6 5.4 9.8 4.2 13.4 4.6c4.3.5 7.1 3.4 6.6 7.6c-.4 4.2-3.8 7.4-8.2 7.3C7.4 19.4 3.4 16.6 3.6 12.8c0-1.3.4-2.6.9-3.6z"/>',
   // La libreta: un cuaderno con goma (lo que se lee, no lo que se suda).
@@ -214,6 +218,21 @@ export function pedirNumero({ titulo, sub = '', valor = '', unidad = 'kg', decim
       cerrar(Number.isFinite(v) && v >= 0 ? v : null);
     };
   });
+}
+
+/**
+ * G262 · La cruz para borrar lo escrito en un buscador (`label` con su `input[type=search]`): la del sistema, azul y fina,
+ * no casaba. Sale solo con algo escrito; al tocarla, borra, avisa al buscador y deja el cursor ahí.
+ */
+export function cruzBuscar(label) {
+  const input = label?.querySelector('input');
+  if (!input || label.querySelector('.busca-borrar')) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'busca-borrar'; b.setAttribute('aria-label', 'Borrar lo escrito'); b.dataset.son = '-1'; b.hidden = !input.value;
+  b.innerHTML = icono('cerrar');
+  label.append(b);
+  input.addEventListener('input', () => { b.hidden = !input.value; });
+  b.addEventListener('click', (e) => { e.preventDefault(); input.value = ''; b.hidden = true; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus(); });
 }
 
 /** Confirmación en una hoja. */
