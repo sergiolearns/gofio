@@ -12,6 +12,7 @@ import { redondearAEscalon } from './progresion.js';
 
 export const MAX_SERIES_EJ = 5;        // R25
 export const MIN_SERIES_EJ = 2;        // R25
+export const MARGEN_TIEMPO = 10;       // G270 (⚪): un día pasa de tu tiempo si se va más de 10 min
 export const OBJETIVO_ENFOQUE = 18;    // R9: cerca de lo alto de la franja (10-20)
 export const MINIMO_RESTO = FRANJA.min; // R9: lo demás, en su mínimo (10)
 
@@ -33,16 +34,17 @@ function aislamientoPara(m, p, { cuidar = [], lista = EJERCICIOS, catalogo = CAT
   return ok.sort((a, b) => (a.unilateral ? 1 : 0) - (b.unilateral ? 1 : 0) || (a.lastre ? 1 : 0) - (b.lastre ? 1 : 0))[0] ?? null;
 }
 /** Qué día le va mejor a un ejercicio nuevo para `m`: el que ya trabaja algo ese músculo o sus vecinos, con tiempo y sin pasar R10. */
-function mejorDia(p, nuevo, minutos, cat) {
+function mejorDia(p, nuevo, minutos, cat, porSerie = 3) {
   const ms = Object.keys(ejercicio(nuevo.ej, cat).musculos);
   const cands = p.dias.map((d, k) => {
     const prueba = [...d.ejercicios, nuevo];
     const afin = d.ejercicios.reduce((s, e) => s + ms.reduce((t, m) => t + (ejercicio(e.ej, cat).musculos[m] ?? 0), 0), 0);
     const mismoPatron = d.ejercicios.some((e) => ejercicio(e.ej, cat).patron === ejercicio(nuevo.ej, cat).patron);
-    return { k, afin, mismoPatron, cabe: cabeR10(prueba, cat), min: minutosDe(prueba, cat) };
+    return { k, afin, mismoPatron, cabe: cabeR10(prueba, cat), min: minutosDe(prueba, cat, porSerie) };
   }).filter((x) => x.cabe && !x.mismoPatron);
   const conTiempo = cands.filter((x) => x.min <= minutos);
-  const pool = conTiempo.length ? conTiempo : cands;
+  // G270 · Si ninguno cabe en tu tiempo, solo uno que se pase poco (lo que avisa «no cabe»): no se propone alargar más un día largo.
+  const pool = conTiempo.length ? conTiempo : cands.filter((x) => x.min <= minutos + MARGEN_TIEMPO);
   return pool.sort((a, b) => b.afin - a.afin || a.min - b.min)[0] ?? null;
 }
 
@@ -51,10 +53,28 @@ function mejorDia(p, nuevo, minutos, cat) {
  * pequeño) y lo que pasa de 20 (una serie menos de lo que más lo carga). Cada propuesta lleva sus cambios; tú decides.
  * `minutos`: los de cada sesión (Ajustes). `cuidar`: las partes marcadas en «Algo que cuidar» (G188).
  */
-export function propuestasRutina(plantilla, { minutos = 75, cuidar = [], lista = EJERCICIOS, catalogo = CATALOGO, max = 4 } = {}) {
+export function propuestasRutina(plantilla, { minutos = 75, porSerie = 3, cuidar = [], lista = EJERCICIOS, catalogo = CATALOGO, max = 4 } = {}) {
   const p = plantilla, d = p.dias.length, v = semana(p, catalogo);
   if (!d || !p.dias.some((x) => x.ejercicios.length)) return [];
   const out = [];
+  const mins = (ejs) => minutosDe(ejs, catalogo, porSerie);   // G268: a tu ritmo
+  // 0) G270 · Un día que, a tu ritmo, pasa de tu tiempo en más de 10 minutos (⚪): una serie menos de lo que más sobra en la
+  // semana (frente a su objetivo, R25), nunca por debajo de 2 por ejercicio, hasta quedar en tu tiempo. Lo que no cabe, no se hace
+  // (el 10 dic se quedaron el curl y el tríceps): mejor una serie menos en la rutina que un ejercicio entero fuera.
+  p.dias.forEach((dia, k) => {
+    const antes = mins(dia.ejercicios);
+    if (antes <= minutos + MARGEN_TIEMPO) return;
+    const q = copia(p), ejs = q.dias[k].ejercicios, quita = new Map();
+    while (mins(ejs) > minutos + 1e-9) {
+      const vq = semana(q, catalogo);
+      const sobra = (e) => Math.max(...principales(e.ej, catalogo).map((m) => vq[m] - objetivoMusculo(m, d)), -99);
+      const c = ejs.map((e, i) => ({ e, i })).filter(({ e }) => e.series > MIN_SERIES_EJ).sort((a, b) => sobra(b.e) - sobra(a.e) || b.e.series - a.e.series)[0];
+      if (!c) break;
+      c.e.series -= 1; quita.set(c.i, (quita.get(c.i) ?? 0) - 1);
+    }
+    const cambios = [...quita].map(([i, delta]) => ({ d: k, i, ej: ejs[i].ej, delta }));
+    if (cambios.length) out.push({ id: `largo-${k}`, tipo: 'largo', dia: k, nombre: dia.nombre, antes: Math.round(antes), despues: Math.round(mins(ejs)), cambios, accion: 'Recortar' });
+  });
   // 1) Lo que pasa de 20: una serie menos en cada ejercicio que lo tiene de principal (con 3 o más), hasta quedar en 20.
   for (const m of IDS_MUSCULOS.filter((x) => v[x] > FRANJA.max)) {
     const q = copia(p), cambios = [];
@@ -79,7 +99,7 @@ export function propuestasRutina(plantilla, { minutos = 75, cuidar = [], lista =
       let puestas = 0;
       while (semana(q, catalogo)[m] < objetivoMusculo(m, d) && c.e.series < MAX_SERIES_EJ) {
         c.e.series += 1;
-        if (!cabeR10(c.dia.ejercicios, catalogo) || minutosDe(c.dia.ejercicios, catalogo) > Math.max(minutos, minutosDe(p.dias[c.k].ejercicios, catalogo))) { c.e.series -= 1; break; }
+        if (!cabeR10(c.dia.ejercicios, catalogo) || mins(c.dia.ejercicios) > minutos + MARGEN_TIEMPO) { c.e.series -= 1; break; }
         puestas += 1;
       }
       if (puestas) cambios.push({ d: c.k, i: c.i, ej: c.e.ej, delta: puestas });
@@ -92,7 +112,7 @@ export function propuestasRutina(plantilla, { minutos = 75, cuidar = [], lista =
         const resta = objetivoMusculo(m, d) - semana(q, catalogo)[m];
         const [repMin, repMax] = e.lastre ? [8, 12] : [10, 15];   // R25
         const nuevo = { ej: e.id, series: resta <= 2 ? 2 : 3, repMin, repMax, descanso: 'corto' };
-        const dia = mejorDia(q, nuevo, minutos, catalogo);
+        const dia = mejorDia(q, nuevo, minutos, catalogo, porSerie);
         if (dia) { q.dias[dia.k].ejercicios.push(nuevo); cambios.push({ d: dia.k, ej: e.id, delta: nuevo.series, nuevo }); }
       }
     }
@@ -100,7 +120,7 @@ export function propuestasRutina(plantilla, { minutos = 75, cuidar = [], lista =
     const despues = semana(q, catalogo)[m];
     if (despues <= v[m]) continue;
     out.push({ id: `corto-${m}`, tipo: 'corto', musculo: m, antes: v[m], despues, falta, cambios, accion: cambios.some((c) => c.nuevo) ? 'Añadir' : 'Subir',
-      minutos: Math.max(...q.dias.map((x) => minutosDe(x.ejercicios, catalogo))) });
+      minutos: Math.max(...q.dias.map((x) => mins(x.ejercicios))) });
   }
   return out.slice(0, max);
 }
@@ -130,12 +150,12 @@ export const musculosDeFoco = (foco) => FOCOS.find(([id]) => id === foco)?.[2] ?
  * sube lo que ya tienes; si no cabe más, un ejercicio pequeño nuevo. Devuelve la rutina nueva y los cambios por ejercicio,
  * para enseñarlos antes de hacerlos.
  */
-export function enfocar(plantilla, foco, { minutos = 75, cuidar = [], lista = EJERCICIOS, catalogo = CATALOGO } = {}) {
+export function enfocar(plantilla, foco, { minutos = 75, porSerie = 3, cuidar = [], lista = EJERCICIOS, catalogo = CATALOGO } = {}) {
   const elegidos = Array.isArray(foco) ? foco : musculosDeFoco(foco);
   const ms = [...elegidos], nuevos = new Set();
   const q = copia(plantilla), v0 = semana(plantilla, catalogo);
-  const limite = (k) => Math.max(minutos, minutosDe(plantilla.dias[k].ejercicios, catalogo));
-  const cabe = (k) => cabeR10(q.dias[k].ejercicios, catalogo) && minutosDe(q.dias[k].ejercicios, catalogo) <= limite(k);
+  const limite = (k) => Math.max(minutos, minutosDe(plantilla.dias[k].ejercicios, catalogo, porSerie));
+  const cabe = (k) => cabeR10(q.dias[k].ejercicios, catalogo) && minutosDe(q.dias[k].ejercicios, catalogo, porSerie) <= limite(k);
   // Quien puede ceder una serie en un día: no toca lo elegido, va por encima de 2 series y todo lo suyo sigue en 10 o más.
   const donante = (k) => {
     const v = semana(q, catalogo);
@@ -177,7 +197,7 @@ export function enfocar(plantilla, foco, { minutos = 75, cuidar = [], lista = EJ
       const [repMin, repMax] = e.lastre ? [8, 12] : [10, 15];   // R25
       const nuevo = { ej: e.id, series: 3, repMin, repMax, descanso: 'corto' };
       const dias = q.dias.map((x, k) => k).filter((k) => !q.dias[k].ejercicios.some((x) => ejercicio(x.ej, catalogo).patron === e.patron))
-        .sort((a, b) => minutosDe(q.dias[a].ejercicios, catalogo) - minutosDe(q.dias[b].ejercicios, catalogo));
+        .sort((a, b) => minutosDe(q.dias[a].ejercicios, catalogo, porSerie) - minutosDe(q.dias[b].ejercicios, catalogo, porSerie));
       for (const k of dias) {
         q.dias[k].ejercicios.push(nuevo);
         if (cabe(k) || hacerSitio(k, 3)) { hecho = true; nuevos.add(m); break; }
@@ -189,7 +209,7 @@ export function enfocar(plantilla, foco, { minutos = 75, cuidar = [], lista = EJ
   const v1 = semana(q, catalogo);
   return {
     musculos: elegidos, antes: Object.fromEntries(elegidos.map((m) => [m, v0[m]])), despues: Object.fromEntries(elegidos.map((m) => [m, v1[m]])),
-    cambios: diferencias(plantilla, q), plantilla: q, minutos: Math.max(...q.dias.map((x) => minutosDe(x.ejercicios, catalogo))),
+    cambios: diferencias(plantilla, q), plantilla: q, minutos: Math.max(...q.dias.map((x) => minutosDe(x.ejercicios, catalogo, porSerie))),
   };
 }
 

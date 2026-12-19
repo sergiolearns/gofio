@@ -1,7 +1,7 @@
 // «Hoy»: la casa, antes de moler (lienzo: Hoy.dc.html; G76, G87-G89). Qué toca y por qué (R15), «Otro día»,
 // vuelta tras días sin ir (R14) y modo «día malo» (R21). Arriba, la muela gigante: un círculo de verdad que gira.
 import * as G from '../cerebro/index.js';
-import { rangoEnTuRutina, estado, ajuste, hoy, planDeHoy, unidadPeso, cadaUna, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
+import { ritmo, rangoEnTuRutina, estado, ajuste, hoy, planDeHoy, unidadPeso, cadaUna, porQue, prescripcion, vueltaHoy, sesionEnCurso, sesionesHechas, empezarSesion, resumen, cerrarOlvidada,
   siguienteHueco, seriesDelHueco, ordenDe, huecoVivo, musculoCorto, seriesDe, descartarSesion, descargaActiva, ponerAjuste, guardarSesion, comoHago, modoEsfuerzo,
   empezarLibre, ideaCambioHoy, aceptarCambio, apartarCambio, ideaTopeHoy, aceptarTope, apartarTope, topeActivo, seriesHechas } from '../logica.js';
 import { pesoPorSerie, el, esc, kg, icono, triangulo, grano, granos, ajustarTitulo, hoja, vibrar, escalonar, reduceMovimiento, cuandoRevelada, avisar, contar, ejConMaterial, ejEnLinea, iconoMaterial, nombreCorto, materialDe, colocarGrano } from '../ui.js';
@@ -94,7 +94,8 @@ export function hoyPantalla(params = {}, nav) {
   const totalSeries = presc.reduce((s, p) => s + p.series, 0);
   const hechasTotal = hechasHueco.reduce((a, b) => a + b, 0);
   // R15.7: ≈ 3 minutos por serie con su descanso; G187: a una mano, 4 (los dos lados).
-  const minutos = Math.round(G.minutosDe(ejercicios.map((e, i) => ({ ej: e.ej, series: Math.max(0, presc[i].series - hechasHueco[i]) }))) / 5) * 5;
+  const quedanHoy = ejercicios.map((e, i) => ({ ej: e.ej, series: Math.max(0, presc[i].series - hechasHueco[i]) }));
+  const minutos = Math.round(G.minutosDe(quedanHoy, undefined, ritmo()) / 5) * 5;   // G268: a tu ritmo
 
   // La semana en granos (G145): lleno = entrenado; el de hoy, subrayado; los que faltan, más apagados.
   const lunes = G.lunesDe(fecha);
@@ -124,6 +125,10 @@ export function hoyPantalla(params = {}, nav) {
   // G258 · Lo que cambia para variar va en su propio bloque de la hoja «Por qué», una fila por ejercicio (antes era un párrafo).
   const may = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const varia = variados.length && !diaMaloActivo ? `<ul class="pq-lista pq-varia">${variados.map((e) => { const p = G.enVezDePartes(G.ejercicio(e.ej), G.ejercicio(e.variando.de)); return `<li><b>${esc(may(p.hoy))}</b><small>en vez de ${esc(p.antes)}</small></li>`; }).join('')}</ul>` : '';
+  // G269 · Lo que te quedó estos días y entra hoy: su propio bloque en «Por qué», una fila por ejercicio.
+  const deQuedo = !enCurso && !mostrarHecho && !diaMaloActivo ? [...ejercicios.filter((e) => e.quedo), ...(sesion.diaId === plan.diaId ? (plan.quedo ?? []).filter((q) => !ejercicios.some((e) => e.ej === q.ej)).map((q) => ({ ...q, quedo: { fecha: q.fecha } })) : [])] : [];
+  const cuandoF = (f) => (G.diasEntre(f, fecha) === 1 ? 'ayer' : `el ${G.NOMBRE_DIA[G.diaSemana(f)]}`);
+  const quedoHtml = deQuedo.length ? `<ul class="pq-lista pq-varia">${deQuedo.map((e) => `<li><b>${esc(nombreCorto(G.ejercicio(e.ej)))}</b><small>${esc(cuandoF(e.quedo.fecha))} · ${e.series} series</small></li>`).join('')}</ul>` : '';
   // v1.2 (G225) · En la pantalla, solo lo que es: el estado (si hay uno especial) en una línea corta. El porqué entero,
   // con la variedad y lo que te falta, va a la hoja de «Por qué».
   const porqueLargo = porque.replace(/<b>(.*?)<\/b>/g, '$1 ').replace(/\s+/g, ' ').trim();
@@ -200,7 +205,17 @@ export function hoyPantalla(params = {}, nav) {
       ? `<div class="rd-tarjeta idea-gofio" data-idea><span class="rd-sobre">Una idea de Gofio</span><b class="titular idea-tit">¿Una semana a tope?</b><p>${idea.desde === fecha ? 'Desde hoy' : 'Desde el lunes'}, la última serie de cada ejercicio, <b>al fallo</b>. La siguiente semana, suave, para recuperar.</p><p class="idea-nota">No da más músculo que dejar 1 o 2: es para variar y medirte. Si algo molesta, para.</p><div class="idea-botones"><button class="boton plano" type="button" data-idea-no>Ahora no</button><button class="boton millo" type="button" data-idea-si>${idea.desde === fecha ? 'Desde hoy' : 'Desde el lunes'}</button></div></div>`
       : (() => { const v = G.ejercicio(idea.viejo), nu = G.ejercicio(idea.nuevo);
         return `<div class="rd-tarjeta idea-gofio" data-idea><span class="rd-sobre">Una idea de Gofio</span><p>Llevas ${idea.semanas} semanas haciendo ${esc(nombreCorto(v).toLowerCase())}. ¿Pruebas con <b>${esc(nombreCorto(nu).toLowerCase())}</b>? ${idea.distinto ? 'Trabaja el mismo músculo.' : 'Es el mismo movimiento, con otro material.'}</p><div class="idea-botones"><button class="boton plano" type="button" data-idea-no>Ahora no</button><button class="boton millo" type="button" data-idea-si>Cambiar</button></div></div>`; })();
-    cuerpo = `${tarjetaIdea}${primero}
+    // G269 · Lo que te quedó estos días: Gofio te lo propone, con lo que alarga tu día; tu día no cambia solo.
+    const quedoHoy = !enCurso && !diaMaloActivo && !mostrarHecho && !rt.quedoNo && sesion.diaId && sesion.diaId === plan.diaId
+      ? (plan.quedo ?? []).filter((q) => !ejercicios.some((e) => e.ej === q.ej) && !rt.quitados.includes(q.ej)) : [];
+    const conQuedo = Math.round(G.minutosDe([...quedanHoy, ...quedoHoy], undefined, ritmo()) / 5) * 5;
+    const uno = quedoHoy.length === 1;
+    const tarjetaQuedo = !quedoHoy.length ? '' : `<div class="rd-tarjeta idea-gofio quedo-gofio" data-quedo><span class="rd-sobre">Te quedó estos días</span><b class="titular idea-tit">¿${uno ? 'Lo sumas' : 'Los sumas'} a hoy?</b>
+      <ul class="quedo-lista">${quedoHoy.map((q) => { const d = G.diasEntre(q.fecha, fecha);
+        return `<li>${ejConMaterial(G.ejercicio(q.ej), `${q.series} series · ${d === 1 ? 'ayer' : `el ${G.NOMBRE_DIA[G.diaSemana(q.fecha)]}`}`)}</li>`; }).join('')}</ul>
+      <p class="idea-nota">${uno ? 'Está fresco y aún le falta' : 'Están frescos y aún les falta'}. Hoy dura unos ${minutos} min; con ${uno ? 'él' : 'ellos'}, unos ${conQuedo}.</p>
+      <div class="idea-botones"><button class="boton plano" type="button" data-quedo-no>Hoy no</button><button class="boton millo" type="button" data-quedo-si>${uno ? 'Sumarlo' : 'Sumarlos'}</button></div></div>`;
+    cuerpo = `${tarjetaIdea}${tarjetaQuedo}${primero}
       <div class="fila-titulo"><h2>${resto.length ? (enCurso ? 'Lo demás' : 'Después') : ''}</h2>${enCurso ? '' : '<button class="enlace" data-otro type="button">Otro día</button>'}</div>
       ${resto.length ? `<ul class="lista-hoy">${filas}</ul>` : ''}
       <button class="hoy-anadir" type="button" data-anadir data-son="0">${icono('mas')}Añadir ejercicio</button>
@@ -229,7 +244,7 @@ export function hoyPantalla(params = {}, nav) {
   nodo.querySelector('[data-porque]')?.addEventListener('click', () => {
     const cuandoTs = (ts) => { const f = G.hoyLocal(new Date(ts)); const d = G.diasEntre(fecha, f); return d <= 1 ? 'mañana' : d === 2 ? 'pasado' : G.NOMBRE_DIA[G.diaSemana(f)].slice(0, 3); };
     const falta = htmlFalta(faltaPorGrupo(plan), cuandoTs);
-    hojaPorQue({ sobre: 'Por qué hoy', titulo: `${titulo}.`, texto: porqueLargo, bloques: [varia && { titulo: 'Para variar', html: varia }, falta && { titulo: 'Lo que te falta en estos 7 días', html: falta }].filter(Boolean), capitulo: 'hoy', nav });
+    hojaPorQue({ sobre: 'Por qué hoy', titulo: `${titulo}.`, texto: porqueLargo, bloques: [quedoHtml && { titulo: 'Lo que te quedó', html: quedoHtml }, varia && { titulo: 'Para variar', html: varia }, falta && { titulo: 'Lo que te falta en estos 7 días', html: falta }].filter(Boolean), capitulo: 'hoy', nav });
   });
 
   // Quitar (a la izquierda) y cambiar (a la derecha), solo para hoy.
@@ -310,6 +325,21 @@ export function hoyPantalla(params = {}, nav) {
     vibrar(); S.suena('guardar');
     if (idea.tipo === 'tope') { await aceptarTope(idea); avisar(idea.desde === fecha ? 'Semana a tope, desde hoy. La siguiente, suave.' : 'Semana a tope desde el lunes. La siguiente, suave.'); }
     else { await aceptarCambio(idea); avisar(`${nombreCorto(G.ejercicio(idea.nuevo))}, en tu rutina.`); }
+    nav.refrescar();
+  });
+  // G269 · «Añadir a hoy»: lo que te quedó entra al final, con sus series y su rango, como lo que añades desde la tolva.
+  nodo.querySelector('[data-quedo-si]')?.addEventListener('click', async () => {
+    vibrar(); S.suena('guardar');
+    const ahora = retoques(fecha, clave), qs = (plan.quedo ?? []).filter((q) => !ejercicios.some((e) => e.ej === q.ej));
+    await ponerRetoques(fecha, clave, { ...ahora, extras: [...ahora.extras.filter((x) => !qs.some((q) => q.ej === x)), ...qs.map((q) => q.ej)],
+      extrasCfg: { ...(ahora.extrasCfg ?? {}), ...Object.fromEntries(qs.map((q) => [q.ej, { series: q.series, repMin: q.repMin, repMax: q.repMax, quedo: { fecha: q.fecha } }])) } });
+    avisar(qs.length === 1 ? 'Añadido a hoy.' : 'Añadidos a hoy.', { texto: 'Deshacer', hacer: async () => { await ponerRetoques(fecha, clave, ahora); nav.refrescar(); } });
+    nav.refrescar();
+  });
+  nodo.querySelector('[data-quedo-no]')?.addEventListener('click', async () => {
+    vibrar(); await ponerRetoques(fecha, clave, { ...retoques(fecha, clave), quedoNo: true });
+    const t = nodo.querySelector('[data-quedo]');
+    if (t && !reduceMovimiento()) await t.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px) scale(.98)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished;
     nav.refrescar();
   });
   nodo.querySelector('[data-idea-no]')?.addEventListener('click', async () => {
@@ -496,7 +526,7 @@ const FONDOS = `<span class="fondo-accion cambiar" aria-hidden="true">${icono('c
 function retoques(fecha, clave) {
   const r = ajuste('retoquesHoy');
   const x = r?.fecha === fecha ? r.por?.[clave] : null;
-  return { quitados: x?.quitados ?? [], cambios: x?.cambios ?? {}, orden: x?.orden ?? [], extras: x?.extras ?? [], extrasCfg: x?.extrasCfg ?? {} };
+  return { quitados: x?.quitados ?? [], cambios: x?.cambios ?? {}, orden: x?.orden ?? [], extras: x?.extras ?? [], extrasCfg: x?.extrasCfg ?? {}, quedoNo: x?.quedoNo ?? false };
 }
 async function ponerRetoques(fecha, clave, valor) {
   const r = ajuste('retoquesHoy');
@@ -670,6 +700,11 @@ function avisoVariante(slot, p, cambio) {
   if (slot.variando) {
     const de = G.ejercicio(slot.variando.de), d = G.diasEntre(slot.variando.fecha, hoy());
     return `<b>Para variar.</b> ${esc(nombreCorto(de))}, ${d === 1 ? 'ayer' : `el ${G.NOMBRE_DIA[G.diaSemana(slot.variando.fecha)]}`}: hoy, este, que trabaja lo mismo. Si prefieres el de tu rutina, se respeta.`;
+  }
+  // G269 · Lo que te quedó otro día y entra hoy.
+  if (slot.quedo) {
+    const d = G.diasEntre(slot.quedo.fecha, hoy());
+    return `<b>Te quedó ${d === 1 ? 'ayer' : `el ${G.NOMBRE_DIA[G.diaSemana(slot.quedo.fecha)]}`}.</b> Sus músculos están frescos y aún les falta: hoy entra con tu día. Si no te cuadra, quítalo.`;
   }
   if (slot.cuidando) {
     const de = G.ejercicio(slot.cuidando.de);

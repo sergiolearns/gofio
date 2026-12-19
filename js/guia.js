@@ -24,10 +24,12 @@ export const CAPITULOS = [
       'Gofio mira lo que hiciste en los <b>últimos 7 días</b>, no de lunes a domingo. Si un día no vas, lo recalcula para el siguiente: no hay «último día».',
       'Toca el día de tu rutina que <b>no has hecho</b> en esos 7 días y que más te falta. Si lo que te falta aún se recupera, te arma uno <b>a tu medida</b> con lo que está fresco, y lo llama por lo que lleva: brazo, torso, pierna…',
       'Si ya fuiste los días que dijiste que puedes, toca descansar. Con 3 días o menos, mejor repartidos: uno sí y uno no. Y lo que hiciste hace nada se cambia por otro que trabaja lo mismo, para variar.',
+      'Si en esos 7 días <b>te quedó algo sin hacer</b> y está fresco, Gofio te lo propone arriba, con lo que alarga el día: lo sumas o no, tú decides.',
+      'Los minutos salen de <b>tu ritmo</b>: lo que tardas por serie en tus últimas moliendas, con la serie, el descanso y los paseos. Si un día de tu rutina no cabe en tu tiempo, Gofio te propone recortarlo.',
     ],
     fuentes: [
       { cert: 'verde', texto: 'Lo que hace crecer es el total de series de la semana, con rendimientos decrecientes.', cita: 'Pelland y cols., 2026, Sports Medicine', url: 'https://doi.org/10.1007/s40279-025-02344-w' },
-      { cert: 'blanca', texto: 'Los 7 días que ruedan, el reparto y cuándo arma uno a tu medida son decisiones de Gofio.' },
+      { cert: 'blanca', texto: 'Los 7 días que ruedan, el reparto, cuándo arma uno a tu medida, cuánto te propone de lo que te quedó y el margen de tu tiempo son decisiones de Gofio.' },
     ],
   },
   {
@@ -49,7 +51,7 @@ export const CAPITULOS = [
       'Para crecer valen de <b>5 a 30 repeticiones</b> si acabas cerca del fallo. Para la fuerza máxima, mejor pesado.',
       '<b>Dejar 1 o 2 en reserva</b> es parar cuando aún podrías hacer 1 o 2 más. En los ejercicios pequeños, 0 o 1. No hace falta llegar al fallo.',
       'Cuando llegas al tope de repeticiones en todas las series, <b>sube el peso</b> y vuelves abajo del rango. Si no, una repetición más. Y si una serie sale peor, la siguiente se ajusta con lo que acabas de hacer.',
-      'Si eliges <b>ir al fallo</b> en una serie, con el mismo peso salen más: Gofio suma las que ibas a dejar en reserva. Si al fallo llegas al tope del rango, cuenta para subir; si no llegas ni al mínimo, el peso pesa y baja.',
+      'Si eliges <b>ir al fallo</b> en una serie, hay dos formas que valen igual: con el mismo peso, <b>más repes</b> (las que ibas a dejar en reserva), o con <b>más peso</b> y las repes que tocaban (o algunas menos). Si al fallo llegas al tope del rango, cuenta para subir; si no llegas ni al mínimo, el peso pesa y baja.',
     ],
     fuentes: [
       { cert: 'verde', texto: 'Acabar más cerca del fallo ayuda al músculo; a la fuerza le importa más el peso.', cita: 'Robinson y cols., 2024, Sports Medicine', url: 'https://doi.org/10.1007/s40279-024-02069-2' },

@@ -6,7 +6,7 @@
 // trabajan igual sobre ella.
 // Vistas: los días · un día · así queda · enfocar. El borrador vive aquí hasta «Guardar rutina».
 import * as G from '../cerebro/index.js';
-import { estado, ajuste, ponerAjuste, propuestas, enfocarRutina } from '../logica.js';
+import { ritmo, estado, ajuste, ponerAjuste, propuestas, enfocarRutina } from '../logica.js';
 import { el, esc, icono, hoja, vibrar, avisar, confirmar, escalonar, pop, aparecer, reduceMovimiento, colocarGrano, ajustarTitulo, GRANO_GRANDE, VOLVER_ABAJO, iconoMaterial, nombreCorto, materialDe } from '../ui.js';
 import { hojaTolva } from './serie.js';
 import { reordenable } from '../reordenar.js';
@@ -15,7 +15,7 @@ import * as S from '../sonidos.js';
 let borrador = null, token = null, foco = null, juntando = null, barrasAntes = null;
 const nuevoDia = (k) => ({ id: `m${Date.now().toString(36)}${k}`, nombre: '', ejercicios: [] });
 const nombreDia = (d, k) => (d.nombre ? `Día ${k + 1} · ${d.nombre}` : `Día ${k + 1}`);
-const minutosDia = (d) => Math.round(G.minutosDe(d.ejercicios) / 5) * 5;
+const minutosDia = (d) => Math.round(G.minutosDe(d.ejercicios, undefined, ritmo()) / 5) * 5;   // G268
 const seriesDia = (d) => d.ejercicios.reduce((s, e) => s + e.series, 0);
 const rango = (e) => (e.repMin === e.repMax ? `${e.repMin}` : `${e.repMin}-${e.repMax}`);
 const descansoPorDefecto = (ej) => (G.ejercicio(ej).tipo === 'multi' ? 'largo' : 'corto');
@@ -133,11 +133,12 @@ export function rutinaPantalla({ vista = 'dias', d = 0, desde = 'ajustes', vez =
     const total = r.dias.reduce((s, x) => s + seriesDia(x), 0), min = Math.max(...r.dias.map(minutosDia));
     const nombreDe = (c) => nombreCorto(G.ejercicio(c.ej));
     const textoProp = (p) => {
+      if (p.tipo === 'largo') return `A tu ritmo, unos ${Math.round(p.antes / 5) * 5} min. Una serie menos de ${lista(p.cambios.map((c) => `${nombreDe(c).toLowerCase()}${c.delta < -1 ? ` (${-c.delta} menos)` : ''}`))}. Queda en unos ${Math.round(p.despues / 5) * 5}.`;
       if (p.tipo === 'pasa') return `Una serie menos de ${lista(p.cambios.map((c) => nombreDe(c).toLowerCase()))}. Baja de ${num(p.antes)} a ${num(p.despues)}.`;
       const partes = p.cambios.map((c) => (c.nuevo ? `${nombreDe(c)}, ${c.delta} series, el día ${c.d + 1}` : `${nombreDe(c)}: ${c.delta === 1 ? 'una serie más' : `${c.delta} series más`}, el día ${c.d + 1}`));
       return `${partes.join('. ')}. Pasa de ${num(p.antes)} a ${num(p.despues)}.`;
     };
-    const lp = props.map((p, k) => `<li class="r-prop"><i aria-hidden="true"></i><span><b>${esc(elMusculo(p.musculo))} ${verbo(p.musculo, p.tipo)}</b><small>${esc(textoProp(p))}</small></span><button class="r-prop-b" type="button" data-prop="${k}" data-son="pop">${p.accion}</button></li>`).join('');
+    const lp = props.map((p, k) => `<li class="r-prop"><i aria-hidden="true"></i><span><b>${p.tipo === 'largo' ? `${esc(p.nombre)} no cabe` : `${esc(elMusculo(p.musculo))} ${verbo(p.musculo, p.tipo)}`}</b><small>${esc(textoProp(p))}</small></span><button class="r-prop-b" type="button" data-prop="${k}" data-son="pop">${p.accion}</button></li>`).join('');
     cuerpo = `${cab('Así queda.', `${r.dias.length} ${r.dias.length === 1 ? 'día' : 'días'}, ${total} series. Unos ${min} minutos el día más largo.`, 'Tu rutina')}
       <div class="rd-cuerpo r-semana-cuerpo primero"><div class="figs" data-fig-semana></div><p class="r-ley"><i></i>Más millo, más series. <i class="pasa"></i>Pasa de 20.</p></div>
       <div class="rd-tarjeta r-suma"><span class="rd-sobre">Series a la semana por músculo. Lo bueno, de 10 a 20.</span><ul>${principales.map(fila).join('')}</ul>
@@ -231,7 +232,7 @@ export function rutinaPantalla({ vista = 'dias', d = 0, desde = 'ajustes', vez =
       barrasAntes = [...nodo.querySelectorAll('.r-lleno')].map((x) => x.getBoundingClientRect().width);
       r.dias = G.aplicarCambios(r, p.cambios).dias;
       S.toque('barrido'); vibrar(); refrescar();
-      avisar(`${elMusculo(p.musculo)}: ${num(p.antes)} → ${num(p.despues)}.`, { texto: 'Deshacer', hacer: () => { r.dias = antes; nav.refrescar(); } });
+      avisar(p.tipo === 'largo' ? `${p.nombre}: unos ${Math.round(p.despues / 5) * 5} min.` : `${elMusculo(p.musculo)}: ${num(p.antes)} → ${num(p.despues)}.`, { texto: 'Deshacer', hacer: () => { r.dias = antes; nav.refrescar(); } });
     }));
     const sig = $('[data-sig]'); if (sig) sig.onclick = guardar;
   }

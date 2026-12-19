@@ -189,3 +189,9 @@
 
 /* G265 · Lo especial de la variante elegida (Gironda, con apoyo, convergente, peck-deck), al elegirla. */
 .mov-abre .sub.mov-detalle { margin: 10px 0 0; color: var(--millo); font-weight: 600; }
+
+/* G269 · «Te quedó»: lo que dejaste estos días, propuesto para hoy (mismas piezas que «Una idea de Gofio» y ejConMaterial). */
+.idea-gofio .quedo-lista { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.idea-gofio .quedo-lista li { display: flex; align-items: center; gap: 12px; }
+.idea-gofio .quedo-lista .ej-nom b { font-size: var(--t17); }
+.idea-gofio .quedo-lista .ej-nom small { font-size: var(--t13); }

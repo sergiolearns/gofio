@@ -132,10 +132,11 @@ export function seriePantalla(params, nav) {
   let peso = prep?.peso ?? r29?.peso ?? ultimaHoy?.peso ?? p.peso ?? pesoTrabajo ?? (lastre ? 0 : null);
   let reps = prep?.reps ?? r29?.reps ?? p.reps[Math.min(n, p.reps.length - 1)] ?? slot.repMin;
   let rir = null;   // G105: la reserva no viene marcada; la eliges al acabar la serie
+  let falloPeso = false;   // G271: al fallo con más peso (las de reserva, en kilos)
   let fallo = prep ? !!prep.fallo : falloDe(s, i, n); // R27: al fallo si lo dice «Cómo aprietas» (G178) o si lo eliges tú en esta serie (G106)
   // Moliendo a medias (iOS recargó la app a mitad de la serie) o pedido desde un aviso («¿Hecha?» abre «¿Cómo fue?»).
   const enMolienda = s.moliendo && s.moliendo.i === i && s.moliendo.n === n ? s.moliendo : null;
-  if (enMolienda) { peso = enMolienda.peso; reps = enMolienda.reps; fallo = !!enMolienda.fallo; }
+  if (enMolienda) { peso = enMolienda.peso; reps = enMolienda.reps; fallo = !!enMolienda.fallo; falloPeso = !!enMolienda.falloPeso; }
   else if (fallo && !prep && reps != null) reps += extraFallo(p.rir);   // G263 · al fallo por «Cómo aprietas»: las de reserva también
   // G124 · Arrimando a medias (iOS recargó la app a mitad de una piedra): vuelve a Arrimando con esa piedra.
   const piedraEnCurso = enMolienda?.piedra ? enMolienda : null;
@@ -160,7 +161,8 @@ export function seriePantalla(params, nav) {
   const vasFuerte = !arrimando && n === 0 && ar.vasFuerte && piedrasHechas.length > 0 && !prep?.arrimada;
   let repsMeta = reps; const pesoMeta = peso;   // G263: repsMeta se mueve con «al fallo»
   // G263 · Lo que la siguiente serie toma como objetivo es el de siempre (con margen): las de más del fallo eran de esta.
-  const repsConMargen = () => (fallo && repsMeta != null ? Math.max(1, repsMeta - extraFallo(p.rir)) : repsMeta);
+  // G271 · Al fallo con más peso, las repes que tocaban son las de siempre: no hay reserva que quitar.
+  const repsConMargen = () => (fallo && !falloPeso && repsMeta != null ? Math.max(1, repsMeta - extraFallo(p.rir)) : repsMeta);
   let aviso = avisoDe(p, slot, n);
   // G134 · A mitad del ejercicio manda lo de hoy (R29), no lo que decía el plan al empezar.
   const s29 = (prep ?? r29)?.senal;
@@ -375,22 +377,34 @@ export function seriePantalla(params, nav) {
   nodo.querySelectorAll('[data-reps]').forEach((b) => repetir(b, (v) => pasoReps(Number(b.dataset.reps), v)));
   // R27 · La píldora de la reserva: deja lo de Gofio o al fallo, solo esta serie.
   const pildora = nodo.querySelector('[data-deja]');
+  let base = null;   // G271: lo de Gofio sin el fallo (peso, repes y meta), de donde salen las tres formas
   pildora?.addEventListener('click', () => {
     if (!ajuste('reservaDescubierta')) { ponerAjuste('reservaDescubierta', true); nodo.querySelectorAll('.ahora-deja.descubre').forEach((x) => x.classList.remove('descubre')); }
     const nota = G.falloBienVisto(slot.ej) ? 'Donde mejor va: la última, en máquina o aislamiento.' : 'En libres pesados, mejor con alguien que te ayude.';
-    // G263 · Lo que cambia de verdad: con el mismo peso, las reps de reserva también.
-    const ex = extraFallo(p.rir), conMargen = fallo ? Math.max(1, reps - ex) : reps;
-    const queFallo = () => (peso ? `Con ${kg(peso)} kg, unas ${conMargen + ex} en vez de ${conMargen}: hasta que no salga ni una más` : 'Hasta que no salga ni un fisco más');
+    // G263 · Lo que cambia de verdad: con el mismo peso, las reps de reserva también. G271 · O esas repes, en kilos: más peso y
+    // las repes que tocaban (o las que salgan, dentro de tu rango). Las dos valen igual: llegar al fallo es lo que cuenta.
+    const ex = extraFallo(p.rir);
+    const menos = (x) => (x != null ? Math.max(1, x - ex) : x);
+    if (!base) base = !fallo ? { peso, reps, repsMeta } : falloPeso ? { peso: pesoMeta, reps: repsMeta, repsMeta } : { peso, reps: menos(reps), repsMeta: menos(repsMeta) };
+    const b0 = base;
+    const masPeso = b0.peso && b0.reps != null ? G.falloConMasPeso({ peso: b0.peso, reps: b0.reps, reserva: ex, repMin: slot.repMin, escalon }) : null;
+    const queFallo = () => (b0.peso ? `Con ${kg(b0.peso)} kg, unas ${b0.reps + ex} en vez de ${b0.reps}` : 'Hasta que no salga ni un fisco más');
+    const quePeso = () => `Con ${kg(masPeso.peso)} kg, unas ${masPeso.reps}${masPeso.reps === b0.reps ? ', las que tocaban' : masPeso.bajoRango ? ': bajo tu rango, vale igual' : ''}`;
+    const modo = !fallo ? 0 : falloPeso ? 2 : 1;
     const { nodo: h, cerrar } = hoja(`<h2>¿Hasta dónde?</h2><p class="sub">Solo esta serie.</p>
       <ul class="opciones elegir">
-        <li><button type="button" data-f="0" aria-pressed="${!fallo}"><span class="que"><b>${esc(dejaTxt)}</b><span>Lo que dice Gofio</span></span></button></li>
-        <li><button type="button" data-f="1" aria-pressed="${fallo}"><span class="que"><b>Al fallo</b><span>${esc(queFallo())}</span></span></button></li>
-      </ul><p class="sub nota-hoja">Al fallo no hace falta para crecer, ni resta. ${nota}</p>`);
+        <li><button type="button" data-f="0" aria-pressed="${modo === 0}"><span class="que"><b>${esc(dejaTxt)}</b><span>Lo que dice Gofio</span></span></button></li>
+        <li><button type="button" data-f="1" aria-pressed="${modo === 1}"><span class="que"><b>Al fallo, más repes</b><span>${esc(queFallo())}</span></span></button></li>
+        ${masPeso ? `<li><button type="button" data-f="2" aria-pressed="${modo === 2}"><span class="que"><b>Al fallo, más peso</b><span>${esc(quePeso())}</span></span></button></li>` : ''}
+      </ul><p class="sub nota-hoja">Las dos formas de ir al fallo valen igual: más repes o más peso, lo que cuenta es llegar. Al fallo no hace falta para crecer, ni resta. ${nota}</p>`);
     escalonar(h.querySelectorAll('.opciones li'), { desde: 100, retraso: 40 });
     h.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
-      const antes = fallo;
-      fallo = b.dataset.f === '1';
-      if (fallo !== antes && reps != null) { const d = fallo ? ex : -ex; reps = Math.max(1, reps + d); if (repsMeta != null) repsMeta = Math.max(1, repsMeta + d); pintarReps(); }   // G263
+      const f = Number(b.dataset.f);
+      fallo = f > 0; falloPeso = f === 2;
+      // G263 · G271: siempre desde lo de Gofio (sin el fallo), para que ir y volver entre las tres no acumule.
+      if (f === 2) { peso = masPeso.peso; reps = masPeso.reps; repsMeta = b0.repsMeta; }
+      else { peso = b0.peso; reps = b0.reps != null ? b0.reps + (f === 1 ? ex : 0) : reps; repsMeta = b0.repsMeta != null ? b0.repsMeta + (f === 1 ? ex : 0) : repsMeta; }
+      pintarPeso(); pintarReps();
       pildora.innerHTML = djHtml(fallo ? 'Al fallo' : dejaTxt); pildora.classList.toggle('fallo', fallo);
       pildora.setAttribute('aria-label', `Reserva: ${fallo ? 'al fallo' : dejaTxt}. Cambiar`);
       const md = nodo.querySelector('[data-mol-deja]'); if (md) md.textContent = fallo ? 'al fallo' : deja(p.rir);
@@ -421,7 +435,7 @@ export function seriePantalla(params, nav) {
       s.moliendo = { i, n, peso, reps, piedra: true, trabajo, repsTrabajo, desde: s.moliendo?.desde ?? Date.now() };
       await guardarSesion(s); return;
     }
-    s.moliendo = { i, n, peso, reps, fallo, desde: s.moliendo?.desde ?? Date.now() };
+    s.moliendo = { i, n, peso, reps, fallo, falloPeso, desde: s.moliendo?.desde ?? Date.now() };
     delete s.prep;
     await guardarSesion(s);
     molienda({ hasta: Date.now() + 180000, titulo: '¿Hecha? Apunta cómo fue.', cuerpo: `${ej.nombre}, serie ${n + 1}: ${peso == null ? rep : `${kg(peso)} × ${reps}`}` });

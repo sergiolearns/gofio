@@ -6,7 +6,8 @@ import { lunesDe, diasEntre, sumarDias } from './fechas.js';
 import { recuperacion, principalesCansados } from './recuperacion.js';
 import { sustitutos } from './sustituciones.js';
 import { EJERCICIOS, hermanos } from './ejercicios.js';
-import { cambiarHueco } from './marcha.js';
+import { cambiarHueco, slotNuevo } from './marcha.js';
+import { minutosDe } from './dia-malo.js';
 
 const HORA = 3600000;
 const r5 = (x) => Math.round(x * 2) / 2;
@@ -70,7 +71,7 @@ export const VENTANA = 7;
 // Gofio): así se respeta tu rutina y la de a medida sale cuando tus días encajan mal (lo de ellos ya lo hiciste, o se recupera).
 export const PREFERENCIA_RUTINA = 0.75;
 
-function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, minutos, quedoSinHacer = [], catalogo = CATALOGO }) {
+function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, minutos, porSerie = 3, quedoSinHacer = [], quedo = null, catalogo = CATALOGO }) {
   const desde = sumarDias(hoy, -(VENTANA - 1));
   const semana = series.filter((s) => s.fecha >= desde && s.fecha < hoy);
   const sesSemana = sesiones.filter((s) => s.fecha >= desde && s.fecha < hoy);
@@ -133,7 +134,7 @@ function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, minu
     if (olvidado) mejor = olvidado;
   }
   // 5 · A tu medida: lo más atrasado y fresco de toda tu rutina, hasta llenar tu tiempo (R15.7).
-  const medida = sesionCombinada({ pendientes: plantilla.dias, deuda, relativa, frescura, minutos: mins, quedoSinHacer, yaHechos, catalogo });
+  const medida = sesionCombinada({ pendientes: plantilla.dias, deuda, relativa, frescura, minutos: mins, porSerie, quedoSinHacer, yaHechos, catalogo });
   const pMedida = medida.length ? puntuar(volumen(medida, catalogo)) : 0;
   const sMedida = medida.reduce((n, e) => n + e.series, 0);
   const motivoDia = (d) => motivo(volumen(plantilla.dias.find((x) => x.id === d.id).ejercicios.filter((e) => !d.fuera.includes(e)), catalogo), deuda, relativa, frescura);
@@ -156,7 +157,63 @@ function planificarDia({ plantilla, series = [], sesiones = [], hoy, ahora, minu
     return { ...base, tipo: 'combinada', diaId: null, razon, nombre: nombreMedida(medida, catalogo), ejercicios: medida, fuera: mejor.fuera.map((e) => e.ej),
       motivo: motivo(volumen(medida, catalogo), deuda, relativa, frescura) };
   }
-  return { ...base, tipo: 'dia', diaId: mejor.id, razon: mejor.id === rotacion[0] ? 'rotacion' : 'puntuacion', fuera: mejor.fuera.map((e) => e.ej), motivo: motivoDia(mejor) };
+  const plan = { ...base, tipo: 'dia', diaId: mejor.id, razon: mejor.id === rotacion[0] ? 'rotacion' : 'puntuacion', fuera: mejor.fuera.map((e) => e.ej), motivo: motivoDia(mejor) };
+  // 7 · G269 · Lo que te quedó estos 7 días: si está fresco, aún falta y tu día no lo trae, Gofio te propone sumarlo.
+  const pend = quedo ?? quedoEnVentana({ sesiones, series, hoy, catalogo });
+  if (!pend.length) return plan;
+  const delDia = plantilla.dias.find((d) => d.id === mejor.id).ejercicios.filter((e) => !mejor.fuera.includes(e));
+  const propuesto = loQueQuedo({ dia: delDia, quedo: pend, deuda, relativa, frescura, catalogo });
+  return propuesto.length ? { ...plan, quedo: propuesto } : plan;
+}
+
+// ── G269 · Lo que te quedó ────────────────────────────────────────────────────────────────────────────
+// Antes Gofio solo miraba lo que se quedó sin hacer en la última sesión, y solo si salía una de a medida: si tocaba un
+// día de tu rutina, lo que dejaste (los gemelos del sábado, el abdomen del viernes) no volvía. Ahora, lo de toda tu semana
+// rodante: lo que planeaste y no hiciste (series pendientes o quitadas), salvo lo que hiciste después (el mismo ejercicio
+// u otro del mismo movimiento). Menos de 2 series pendientes no vuelven (⚪ criterio de Gofio: una suelta no merece la máquina).
+export const MIN_QUEDO = 2;
+export function quedoEnVentana({ sesiones = [], series = [], hoy, catalogo = CATALOGO }) {
+  const desde = sumarDias(hoy, -(VENTANA - 1));
+  const enVentana = sesiones.filter((s) => s.fecha >= desde && s.fecha < hoy && s.plan?.length).sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0) || (a.fecha < b.fecha ? -1 : 1));
+  const patronDe = (id) => (catalogo[id] ?? ejercicio(id, catalogo))?.patron;
+  const porId = new Map();
+  for (const s of enVentana) {
+    const suyas = series.filter((x) => x.sesionId === s.id);
+    s.plan.forEach((p, k) => {
+      const hechas = suyas.filter((x) => x.slot === k).length;
+      const faltan = (p.series ?? 0) + (p.quitadas ?? 0) - hechas;
+      // Lo que hiciste después, en esa sesión o en otra (el mismo ejercicio u otro de su movimiento), ya lo cubre.
+      const t = Math.max(0, ...suyas.filter((x) => x.slot === k).map((x) => x.ts ?? 0), s.inicio ?? 0);
+      const despues = series.some((x) => x.ts > t && x.fecha >= desde && x.fecha < hoy && (x.ejercicioId === p.ej || patronDe(x.ejercicioId) === patronDe(p.ej))
+        && !(x.sesionId === s.id && x.slot === k));
+      if (faltan >= MIN_QUEDO && !despues) porId.set(p.ej, { ej: p.ej, series: faltan, repMin: p.repMin, repMax: p.repMax, fecha: s.fecha });
+      else porId.delete(p.ej);
+    });
+  }
+  return [...porId.values()];
+}
+
+// Lo que te quedó y Gofio te propone sumar a tu día (G269, con «Añadir a hoy»: tu día no cambia solo): lo que está fresco
+// (ninguno de sus principales se recupera), aún le falta a alguno de sus principales después de tu día y no es del mismo
+// movimiento que algo de tu día. Como mucho 2 ejercicios (⚪: más máquinas, más paseos), los que más aportan: el músculo que
+// más falta, fresco y atrasado, por minuto (a una mano, la serie dura un tercio más). Con el músculo que más falta y no con la
+// suma, para que un multiarticular no gane solo por repartirse en más músculos.
+export const MAX_QUEDO = 2;
+export function loQueQuedo({ dia, quedo, deuda, relativa, frescura, catalogo = CATALOGO }) {
+  const ej = (id) => catalogo[id] ?? ejercicio(id, catalogo);
+  const ap = volumen(dia, catalogo);
+  const patrones = new Set(dia.map((e) => ej(e.ej)?.patron));
+  const vale = (e) => Math.max(0, ...Object.entries(e.musculos).map(([m, f]) => f * frescura[m] * (relativa[m] || 0)
+    * (ap[m] < deuda[m] ? Math.min(1, (deuda[m] - ap[m]) / f) : 0))) / (e.unilateral ? 4 / 3 : 1);
+  return quedo.filter((q) => {
+    const e = ej(q.ej); if (!e || patrones.has(e.patron) || dia.some((x) => x.ej === q.ej)) return false;
+    const princ = Object.entries(e.musculos).filter(([, f]) => f === 1).map(([m]) => m);
+    return princ.every((m) => frescura[m] > 0) && princ.some((m) => frescura[m] === 1 && deuda[m] - ap[m] >= 1);
+  }).map((q) => { const b = slotNuevo(q.ej, catalogo); const e = ej(q.ej);
+    // Las series: las que te quedaron, sin pasar de lo que aún le falta a su músculo principal.
+    const falta = Math.max(...Object.entries(e.musculos).filter(([, f]) => f === 1).map(([m]) => deuda[m] - ap[m]));
+    return { ej: q.ej, series: Math.max(MIN_QUEDO, Math.min(q.series, Math.round(falta))), repMin: q.repMin ?? b.repMin, repMax: q.repMax ?? b.repMax, fecha: q.fecha, v: vale(e) }; })
+    .sort((a, b) => b.v - a.v).slice(0, MAX_QUEDO).map(({ v, ...x }) => x);
 }
 
 /** G219 · El nombre de una molienda a tu medida según lo que lleva: brazo, brazo y hombro, pierna, torso o cuerpo entero. */
@@ -187,8 +244,8 @@ function motivo(ap, deuda, relativa, frescura) {
  * (≈ 3 min por serie) y sin pasar de ~11 fraccionales por músculo (R10). Si sobra tiempo, aislamiento.
  * No entra un ejercicio cuyos músculos principales estén todos cansados (R15.2), ni dos del mismo patrón.
  */
-export function sesionCombinada({ pendientes, deuda, relativa, frescura, minutos = 75, quedoSinHacer = [], yaHechos = new Set(), lista = EJERCICIOS, catalogo = CATALOGO }) {
-  const maxSeries = Math.floor(minutos / 3);
+export function sesionCombinada({ pendientes, deuda, relativa, frescura, minutos = 75, porSerie = 3, quedoSinHacer = [], yaHechos = new Set(), lista = EJERCICIOS, catalogo = CATALOGO }) {
+  const maxSeries = Math.floor(minutos / porSerie);   // G268: con tu ritmo
   const resto = { ...deuda };
   const carga = Object.fromEntries(IDS_MUSCULOS.map((m) => [m, 0]));
   const vistos = new Set();

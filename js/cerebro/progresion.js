@@ -161,3 +161,23 @@ export function estancado(e1rmPorSesion, ventana = 3) {
 }
 
 export { e1rm };
+
+/**
+ * G271 · Al fallo con más peso. Llegar al fallo vale igual con el mismo peso y más repes que con más peso y menos repes
+ * (Schoenfeld y cols. 2017; Lopez y cols. 2021: a igualdad de esfuerzo, el músculo crece parecido entre ~6 y 30 repes).
+ * Las repes que ibas a dejar en reserva se vuelven peso: el peso con el que llegarías al fallo en las repes que tocaban
+ * (fuerza estimada de R11, Epley), hacia abajo a lo que exista y, si no sube nada, un escalón. Con ese peso, las repes al fallo
+ * que salen (hacia abajo). Pueden quedar hasta 3 por debajo de tu rango (con máquinas de 5 en 5 no hay escalón más fino), nunca
+ * menos de 5 (⚪: por debajo, cada serie da menos músculo por el mismo cansancio). Si no, no se propone.
+ * @returns {{peso:number, reps:number}|null}
+ */
+export const MIN_REPS_FALLO = 5;
+export const BAJO_RANGO_FALLO = 3;
+export function falloConMasPeso({ peso, reps, reserva, repMin, escalon }) {
+  if (!(peso > 0) || !(reps > 0)) return null;
+  const fuerza = peso * (1 + (reps + reserva) / 30);
+  let nuevo = redondearAEscalon(fuerza / (1 + reps / 30), escalon, 'abajo');
+  if (!(nuevo > peso + 1e-9)) nuevo = siguienteEscalon(peso, escalon, +1);
+  const r = Math.floor(30 * (fuerza / nuevo - 1) + 1e-9);
+  return r >= Math.max(MIN_REPS_FALLO, (repMin ?? 1) - BAJO_RANGO_FALLO) ? { peso: nuevo, reps: r, bajoRango: r < (repMin ?? 1) } : null;
+}

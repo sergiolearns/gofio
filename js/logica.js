@@ -217,7 +217,7 @@ export function planDeHoy(fecha = hoy(), ahora = Date.now()) {
   else {
     plan = G.planificar({
       plantilla, series: seriesHechas(), sesiones: sesionesHechas(), hoy: fecha, ahora,
-      diasPorSemana: ajuste('diasPorSemana'), diasPorDefecto: ajuste('diasDisponibles') ?? 3, minutos: ajuste('minutos'),
+      diasPorSemana: ajuste('diasPorSemana'), diasPorDefecto: ajuste('diasDisponibles') ?? 3, minutos: ajuste('minutos'), porSerie: ritmo(),
       quedoSinHacer: quedoSinHacer(fecha),
     });
     if (fecha === hoy()) { try { ponerAjuste('planFijo', { huella, plan: JSON.parse(JSON.stringify(plan)) }); } catch { /* sin guardar, se calcula otra vez */ } }
@@ -233,13 +233,10 @@ export function planDeHoy(fecha = hoy(), ahora = Date.now()) {
   return { ...plan, nombre: plan.tipo === 'combinada' ? plan.nombre ?? 'A tu medida' : G.diaDe(plantilla, plan.diaId).nombre, ejercicios };
 }
 
-/** G133 · Lo que se quedó sin hacer en la última sesión terminada (antes de hoy): ejercicios con series pendientes o quitados. */
-export function quedoSinHacer(fecha = hoy()) {
-  const ult = sesionesHechas().filter((s) => s.fecha < fecha).sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0)).at(-1);
-  if (!ult) return [];
-  const hechas = seriesDe(ult.id);
-  return [...new Set(ult.plan.filter((p, k) => (p.quitadas ?? 0) > 0 || hechas.filter((x) => x.slot === k).length < p.series).map((p) => p.ej))];
-}
+/** G268 · Tus minutos por serie, medidos en tus moliendas (3 sin historial). */
+export const ritmo = () => G.ritmoPorSerie(sesionesHechas(), seriesHechas());
+/** G133 · Lo que se quedó sin hacer (series pendientes o quitadas). G269: de toda tu semana rodante, no solo de la última sesión. */
+export const quedoSinHacer = (fecha = hoy()) => G.quedoEnVentana({ sesiones: sesionesHechas(), series: seriesHechas(), hoy: fecha }).map((q) => q.ej);
 
 // Nombres cortos para hablar de tú a tú.
 const CORTO = { pecho: 'pecho', dorsal: 'espalda', 'hombro-anterior': 'hombro', 'hombro-lateral': 'hombro', 'hombro-posterior': 'hombro de atrás',
@@ -263,6 +260,16 @@ export function frasePierna(plan) {
   return ms.some((m) => PIERNA.includes(m)) ? 'lo de estos días' : 'lo de ayer';
 }
 /** R15.8 · El porqué en una frase corta. */
+/** G269 · «los gemelos del sábado y el abdomen del viernes». */
+export function listaQuedo(quedo, fecha = hoy()) {
+  const cuando = (f) => (G.diasEntre(f, fecha) === 1 ? 'de ayer' : `del ${G.NOMBRE_DIA[G.diaSemana(f)]}`);
+  const xs = quedo.map((q) => { const e = G.ejercicio(q.ej); const m = Object.entries(e.musculos).find(([, f]) => f === 1)?.[0];
+    return `${m ? (DEL[m] ?? musculoCorto(m)) : G.nombreCorto(e).toLowerCase()} ${cuando(q.fecha)}`; });
+  return xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0];
+}
+const DEL = { pecho: 'el pecho', dorsal: 'la espalda', 'hombro-anterior': 'el hombro', 'hombro-lateral': 'el hombro', 'hombro-posterior': 'el hombro de atrás',
+  biceps: 'el bíceps', triceps: 'el tríceps', cuadriceps: 'el cuádriceps', isquios: 'los isquios', gluteo: 'el glúteo', gemelos: 'los gemelos', abdomen: 'el abdomen',
+  trapecio: 'el trapecio', lumbares: 'los lumbares', antebrazo: 'el antebrazo', aductores: 'los aductores', tibial: 'el tibial' };
 export function porQue(plan) {
   const { musculo } = plan.motivo ?? {};
   if (plan.razon === 'semana-hecha') return plan.tusDias ? `En estos 7 días ya hiciste tus ${plan.tusDias}: lo de hoy, de regalo.` : 'En estos 7 días ya hiciste casi todo: lo de hoy, de regalo.';
@@ -270,6 +277,8 @@ export function porQue(plan) {
   if (plan.razon === 'todo-cansado' || plan.tipo === 'descanso') return 'Todo se recupera aún: hoy tocaría descansar.';
   if (!musculo) return 'En estos 7 días ya hiciste casi todo: lo de hoy, de regalo.';
   if (plan.razon === 'recuperacion') return `A tu medida, con lo fresco: ${frasePierna(plan)} aún se recupera.`;
+  // G269 · Tu día con lo que te quedó estos días.
+  if (plan.tipo === 'dia' && plan.quedo?.length && !plan.fuera?.length) return `Te toca: ${VA_CORTO[musculo] ?? `${musculoCorto(musculo)} va corto`}. Y te quedó ${listaQuedo(plan.quedo)}.`;
   if (plan.tipo === 'dia' && plan.fuera?.length) {
     const n = plan.fuera.map((id) => G.ejercicio(id).nombre.toLowerCase());
     return `Hoy sin ${n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} ni ${n.at(-1)}`}: ${frasePierna(plan)} aún se recupera.`;
@@ -600,8 +609,8 @@ export function mejorReciente(ejId, hoyF = hoy(), como = null) {
 // ── v1.1 · Terminarla (G214-G216) ──────────────────────────────────────────────────────────────────────────
 
 /** Tablero 49 · Lo que Gofio propone para una rutina (o la tuya), con tus minutos y lo que cuidas. */
-export const propuestas = (plantilla = ajuste('plantilla')) => G.propuestasRutina(plantilla, { minutos: ajuste('minutos'), cuidar: ajuste('cuidar').partes });
-export const enfocarRutina = (plantilla, foco) => G.enfocar(plantilla, foco, { minutos: ajuste('minutos'), cuidar: ajuste('cuidar').partes });
+export const propuestas = (plantilla = ajuste('plantilla')) => G.propuestasRutina(plantilla, { minutos: ajuste('minutos'), porSerie: ritmo(), cuidar: ajuste('cuidar').partes });
+export const enfocarRutina = (plantilla, foco) => G.enfocar(plantilla, foco, { minutos: ajuste('minutos'), porSerie: ritmo(), cuidar: ajuste('cuidar').partes });
 
 /** Tablero 51 · Molienda libre: empiezas en blanco y añades con la tolva. Cuenta como cualquier molienda. */
 export async function empezarLibre() {
